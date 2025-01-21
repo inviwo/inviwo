@@ -78,6 +78,7 @@ set(HEADER_FILES
     include/modules/basegl/processors/multichannelraycaster.h
     include/modules/basegl/processors/planegizmo.h
     include/modules/basegl/processors/pointrenderer.h
+    include/modules/basegl/processors/raycasting/acceleratedvolumeraycaster.h
     include/modules/basegl/processors/raycasting/analyticvolumeraycaster.h
     include/modules/basegl/processors/raycasting/atlasvolumeraycaster.h
     include/modules/basegl/processors/raycasting/multichannelvolumeraycaster.h
@@ -118,6 +119,7 @@ set(HEADER_FILES
     include/modules/basegl/properties/stipplingproperty.h
     include/modules/basegl/rendering/linerenderer.h
     include/modules/basegl/rendering/splitterrenderer.h
+    include/modules/basegl/shadercomponents/acceleratecomponent.h
     include/modules/basegl/shadercomponents/alternativeshadercomponent.h
     include/modules/basegl/shadercomponents/analyticentryexitcomponent.h
     include/modules/basegl/shadercomponents/atlascomponent.h
@@ -226,6 +228,7 @@ set(SOURCE_FILES
     src/processors/multichannelraycaster.cpp
     src/processors/planegizmo.cpp
     src/processors/pointrenderer.cpp
+    src/processors/raycasting/acceleratedvolumeraycaster.cpp
     src/processors/raycasting/analyticvolumeraycaster.cpp
     src/processors/raycasting/atlasvolumeraycaster.cpp
     src/processors/raycasting/multichannelvolumeraycaster.cpp
@@ -265,6 +268,7 @@ set(SOURCE_FILES
     src/properties/splitterproperty.cpp
     src/rendering/linerenderer.cpp
     src/rendering/splitterrenderer.cpp
+    src/shadercomponents/acceleratecomponent.cpp
     src/shadercomponents/alternativeshadercomponent.cpp
     src/shadercomponents/analyticentryexitcomponent.cpp
     src/shadercomponents/atlascomponent.cpp
