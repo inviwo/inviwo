@@ -144,11 +144,6 @@ glm::mat4 makeTickTransform(const glm::vec3& start, const glm::vec3& stop, const
 
     return M;
 }
-struct Transform : public SpatialEntity {
-    explicit Transform(const mat4& worldMatrix) : SpatialEntity(mat4{1.0f}, worldMatrix) {}
-    virtual SpatialEntity* clone() const override { return new Transform(*this); }
-    virtual const Axis* getAxis(size_t) const override { return nullptr; }
-};
 
 }  // namespace
 
@@ -191,7 +186,7 @@ void AxisRendererBase::renderAxis(Camera* camera, const vec3& start, const vec3&
                               mat4 transform = mat4(1.0f)) {
         lineShader.setUniform("lineWidth", lineWidth);
         MeshDrawerGL::DrawObject drawer(meshGL, meshGL->getDefaultMeshInfo());
-        utilgl::setShaderUniforms(lineShader, Transform{transform}, "geometry");
+        utilgl::setShaderUniforms(lineShader, SpatialIdentity{mat4{1.0f}, transform}, "geometry");
         lineShader.setUniform("antialiasing", antialiasWidth(lineWidth));
         lineShader.setUniform("roundCaps", caps);
         drawer.draw();
