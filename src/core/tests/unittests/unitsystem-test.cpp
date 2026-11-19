@@ -43,6 +43,9 @@ TEST(Unitsystem, unitsystem) {
     Unit m = units::unit_from_string("m");
     Unit km = units::unit_from_string("km");
 
+    Unit hundred{100, units::precise::m};
+    Unit ten{10, units::precise::m};
+
     EXPECT_EQ(fmt::format("{:si}", m), "m");
     EXPECT_EQ(fmt::format("{: si}", m), " m");
     EXPECT_EQ(fmt::format("{:(si}", m), "(m)");
@@ -51,6 +54,8 @@ TEST(Unitsystem, unitsystem) {
     EXPECT_EQ(fmt::format("{: [si}", m), " [m]");
     EXPECT_EQ(fmt::format("{: [psi}", km), " [km]");
     EXPECT_EQ(fmt::format("{: [Psi}", km), " [10⁺³ m]");
+    EXPECT_EQ(fmt::format("{: [Psi}", ten), " [10 m]");
+    EXPECT_EQ(fmt::format("{: [Psi}", hundred), " [10⁺² m]");
 
     EXPECT_EQ(fmt::format("{: [si}", m.pow(3)), " [m³]");
     EXPECT_EQ(fmt::format("{: [si}", m.pow(-1)), " [1/m]");
