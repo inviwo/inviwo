@@ -111,6 +111,8 @@ FileList::FileList()
     selected_.setReadOnly(true);
     highlight_.setReadOnly(true);
 
+    isSink_.setUpdate([]() { return true; });
+
     bnlOutport_.getManager().setParent(&bnlInport_.getManager());
     bnlOutport_.getManager().onBrush([this](BrushingAction action, const BrushingTarget& target,
                                             const BitSet& indices,
