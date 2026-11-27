@@ -59,6 +59,9 @@ workspace = inviwopy.app.workspaceManager.saveToString()
 inviwopy.app.workspaceManager.clear()
 inviwopy.qt.update()
 
+orgTracking = inviwopy.app.systemSettings.enableResourceTracking.value
+inviwopy.app.systemSettings.enableResourceTracking.value = True
+
 observer = ResourceObserver()
 inviwopy.app.resourceManager.addObserver(observer)
 
@@ -96,3 +99,4 @@ m.save()
 
 inviwopy.app.workspaceManager.loadFromString(workspace)
 inviwopy.qt.update()
+inviwopy.app.systemSettings.enableResourceTracking.value = orgTracking
