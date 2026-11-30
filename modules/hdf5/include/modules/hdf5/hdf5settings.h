@@ -36,6 +36,20 @@
 
 namespace inviwo::hdf5 {
 
+/**
+ * Returns true if the linked HDF5 library supports internal multithreading, i.e. it is at least
+ * version 2.3.0 and built with thread support.
+ */
+IVW_MODULE_HDF5_API bool supportsInternalThreads();
+
+/**
+ * Set the number of threads the HDF5 library may use internally to decompress chunks concurrently
+ * within a single read (see H5TSset_internal_threads). 0 or 1 disables the internal thread pool.
+ * Must be called while holding Handle::globalMutex().
+ * @return false if the library does not support internal threads or the call failed.
+ */
+IVW_MODULE_HDF5_API bool setInternalThreads(unsigned threads);
+
 class IVW_MODULE_HDF5_API HDF5Settings : public Settings {
 public:
     HDF5Settings();
@@ -46,11 +60,6 @@ public:
      * internal thread pool. Requires HDF5 >= 2.3.0, otherwise the setting has no effect.
      */
     IntProperty internalThreads_;
-
-    /**
-     * Returns true if the linked HDF5 library supports internal multithreading.
-     */
-    static bool supportsInternalThreads();
 
     /**
      * Apply the current internalThreads_ value to the HDF5 library. Must be called while holding

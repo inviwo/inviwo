@@ -62,6 +62,16 @@ int defaultThreads() {
 
 }  // namespace
 
+bool supportsInternalThreads() { return IVW_HDF5_INTERNAL_THREADS != 0; }
+
+bool setInternalThreads([[maybe_unused]] unsigned threads) {
+#if IVW_HDF5_INTERNAL_THREADS
+    return H5TSset_internal_threads(threads) >= 0;
+#else
+    return false;
+#endif
+}
+
 HDF5Settings::HDF5Settings()
     : Settings("HDF5")
     , internalThreads_("internalThreads", "Internal Decompression Threads",
@@ -78,22 +88,20 @@ HDF5Settings::HDF5Settings()
     load();
 }
 
-bool HDF5Settings::supportsInternalThreads() { return IVW_HDF5_INTERNAL_THREADS != 0; }
-
 void HDF5Settings::apply() const {
-#if IVW_HDF5_INTERNAL_THREADS
+    if (!supportsInternalThreads()) {
+        log::info("HDF5: internal multithreading not available (HDF5 {}.{}.{})", H5_VERS_MAJOR,
+                  H5_VERS_MINOR, H5_VERS_RELEASE);
+        return;
+    }
     const auto threads = static_cast<unsigned>(std::max(0, internalThreads_.get()));
-    if (H5TSset_internal_threads(threads) < 0) {
+    if (!setInternalThreads(threads)) {
         log::warn("HDF5: failed to set the number of internal threads to {}", threads);
     } else if (threads > 1) {
         log::info("HDF5: using {} internal threads for chunk decompression", threads);
     } else {
         log::info("HDF5: internal multithreading disabled");
     }
-#else
-    log::info("HDF5: internal multithreading not available (HDF5 {}.{}.{})", H5_VERS_MAJOR,
-              H5_VERS_MINOR, H5_VERS_RELEASE);
-#endif
 }
 
 }  // namespace inviwo::hdf5
