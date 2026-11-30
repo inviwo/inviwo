@@ -27,13 +27,7 @@
  * 
  *********************************************************************************/
 
-#ifndef GLSL_VERSION_150
-#extension GL_EXT_gpu_shader4: enable
-#extension GL_EXT_geometry_shader4: enable
-#endif
-
 #include "utils/structs.glsl"
-#include "utils/sampler3d.glsl"
 
 layout(triangles) in;
 layout(triangle_strip, max_vertices = 3) out;
@@ -46,25 +40,18 @@ uniform mat4 permMatInvSec;
 in int instanceID[3];
 in vec2 texCoord2D[3];
 
-out vec4 texCoord;
-
 out vec4 permutedPosInv;
 out vec4 permutedPosInvSec;
 
 void main() {
-    int i;
-    texCoord.z = (instanceID[0] * lightVolumeParameters.reciprocalDimensions.z) 
-                    + (0.5 * lightVolumeParameters.reciprocalDimensions.z);
-    texCoord.w = 1.f;
+    // center of the slice in texture coordinates
+    float texCoordz = (instanceID[0] + 0.5) * lightVolumeParameters.reciprocalDimensions.z;
+
     gl_Layer = instanceID[0];
 
-    for (i = 0; i<gl_in.length(); ++i) {
-#ifndef GLSL_VERSION_150
-        gl_Position = gl_PositionIn[i];
-#else
+    for (int i = 0; i < gl_in.length(); ++i) {
         gl_Position = gl_in[i].gl_Position;
-#endif
-        texCoord.xy = texCoord2D[i];
+        vec4 texCoord = vec4(texCoord2D[i], texCoordz, 1.0);
         permutedPosInv = permMatInv * texCoord;
         permutedPosInvSec = permMatInvSec * texCoord;
         EmitVertex();

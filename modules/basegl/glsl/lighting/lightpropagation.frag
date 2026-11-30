@@ -28,7 +28,6 @@
  *********************************************************************************/
 
 #include "utils/structs.glsl"
-#include "utils/sampler2d.glsl"
 #include "utils/sampler3d.glsl"
 #include "utils/classification.glsl"
 #include "utils/compositing.glsl"
@@ -48,36 +47,41 @@ uniform mat4 permutedLightMatrix;
 uniform vec4 permutedLightDirection;
 #endif
 
+// coordinate in the permuted light volume, slices are propagated along z
 in vec4 texCoord;
+// corresponding coordinate in the input volume
 in vec4 permutedTexCoord;
 
-//Perform light propagation
+// Direction towards the light in the permuted light volume space
+vec4 lightDirection(in vec3 coordPerm) {
+#ifdef POINT_LIGHT
+    return permutedLightMatrix * vec4(normalize(coordPerm - lightPos), 1.0);
+#else
+    return permutedLightDirection;
+#endif
+}
+
 vec4 propagateLight(in vec3 coord, in vec3 coordPerm) {
-    //Retrieve voxel color
     vec4 voxel = getNormalizedVoxel(volume, volumeParameters, coordPerm);
     vec4 color = applyTF(transferFunc, voxel);
-    //Calculate previous permuted coordinate
-#ifdef POINT_LIGHT
-    vec4 permLightDir = permutedLightMatrix * vec4(normalize(coordPerm - lightPos), 1.0);
-    vec3 previousPermutedCoord = vec3(coord.xy - permLightDir.xy * lightVolumeParameters.reciprocalDimensions.z/max(1e-4,abs(permLightDir.z)),
-                                      coord.z - lightVolumeParameters.reciprocalDimensions.z);
-#else
-    vec3 previousPermutedCoord = vec3(coord.xy - permutedLightDirection.xy * lightVolumeParameters.reciprocalDimensions.z/max(1e-4,abs(permutedLightDirection.z)),
-                                      coord.z - lightVolumeParameters.reciprocalDimensions.z);
-#endif
-    
-    float dt = distance(coord, previousPermutedCoord);
+
+    // Position in the previous slice along the light direction
+    vec4 lightDir = lightDirection(coordPerm);
+    float sliceDist = lightVolumeParameters.reciprocalDimensions.z;
+    vec3 previousCoord = vec3(coord.xy - lightDir.xy * sliceDist / max(1e-4, abs(lightDir.z)),
+                              coord.z - sliceDist);
+
+    // Opacity correction for the distance traveled between the slices
+    float dt = distance(coord, previousCoord);
     color.a = 1.0 - pow(1.0 - color.a, dt * REF_SAMPLING_INTERVAL);
-    //Retrieve previous light value
-    vec4 lightVoxel = getNormalizedVoxel(lightVolume, lightVolumeParameters, previousPermutedCoord);
-    //Return newly calculated propagate light value
+
+    vec4 lightVoxel = getNormalizedVoxel(lightVolume, lightVolumeParameters, previousCoord);
+
 #ifdef SUPPORT_LIGHT_COLOR
-    vec4 newCol = vec4((1.0 - color.a)*lightVoxel.a);
-    newCol.rgb = (1.0 - color.a)*lightVoxel.rgb;
+    return (1.0 - color.a) * lightVoxel;
 #else
-    vec4 newCol = vec4((1.0 - color.a)*lightVoxel.r);
+    return vec4((1.0 - color.a) * lightVoxel.r);
 #endif
-    return newCol;
 }
 
 void main() {

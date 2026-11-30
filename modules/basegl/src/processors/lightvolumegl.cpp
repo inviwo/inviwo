@@ -29,59 +29,117 @@
 
 #include <modules/basegl/processors/lightvolumegl.h>
 
+#include <inviwo/core/algorithm/markdown.h>
 #include <inviwo/core/datastructures/coordinatetransformer.h>
-#include <inviwo/core/datastructures/image/layer.h>
 #include <inviwo/core/datastructures/light/lightsource.h>
-#include <inviwo/core/datastructures/representationconverter.h>
-#include <inviwo/core/datastructures/representationconverterfactory.h>
 #include <inviwo/core/datastructures/transferfunction.h>
 #include <inviwo/core/datastructures/volume/volume.h>
-#include <inviwo/core/ports/datainport.h>
-#include <inviwo/core/ports/volumeport.h>
-#include <inviwo/core/processors/processor.h>
 #include <inviwo/core/processors/processorinfo.h>
 #include <inviwo/core/processors/processorstate.h>
 #include <inviwo/core/processors/processortags.h>
-#include <inviwo/core/properties/boolproperty.h>
 #include <inviwo/core/properties/invalidationlevel.h>
-#include <inviwo/core/properties/optionproperty.h>
-#include <inviwo/core/properties/transferfunctionproperty.h>
+#include <inviwo/core/util/exception.h>
 #include <inviwo/core/util/formats.h>
 #include <inviwo/core/util/glmvec.h>
-#include <inviwo/core/util/logcentral.h>
-#include <modules/opengl/buffer/framebufferobject.h>
+#include <inviwo/core/util/glmmat.h>
+#include <inviwo/core/util/sourcecontext.h>
 #include <modules/opengl/geometry/meshgl.h>
-#include <modules/opengl/image/layergl.h>
+#include <modules/opengl/glformats.h>
+#include <modules/opengl/inviwoopengl.h>
 #include <modules/opengl/openglutils.h>
-#include <modules/opengl/shader/shader.h>
 #include <modules/opengl/shader/shaderobject.h>
-#include <modules/opengl/shader/shaderutils.h>
 #include <modules/opengl/sharedopenglresources.h>
-#include <modules/opengl/texture/texture3d.h>
 #include <modules/opengl/texture/textureunit.h>
 #include <modules/opengl/texture/textureutils.h>
 #include <modules/opengl/volume/volumegl.h>
 #include <modules/opengl/volume/volumeutils.h>
 
+#include <array>
 #include <cmath>
 #include <cstddef>
-#include <functional>
-#include <string_view>
-#include <type_traits>
-#include <unordered_map>
-#include <unordered_set>
 #include <numbers>
+#include <utility>
+#include <variant>
 
-#include <fmt/base.h>
+#include <glbinding/Binding.h>
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-#include <glm/mat4x4.hpp>
+#include <glm/gtc/type_ptr.hpp>
 #include <glm/matrix.hpp>
-#include <glm/vec3.hpp>
-#include <glm/vec4.hpp>
 #include <glm/vector_relational.hpp>
 
 namespace inviwo {
+
+namespace {
+
+constexpr std::array<int, 6> faceAxis{0, 0, 1, 1, 2, 2};
+
+constexpr std::array<vec3, 6> faceNormals{vec3{1.0f, 0.0f, 0.0f}, vec3{-1.0f, 0.0f, 0.0f},
+                                          vec3{0.0f, 1.0f, 0.0f}, vec3{0.0f, -1.0f, 0.0f},
+                                          vec3{0.0f, 0.0f, 1.0f}, vec3{0.0f, 0.0f, -1.0f}};
+
+struct PermutationMatrices {
+    mat4 axis;
+    mat4 light;
+};
+
+// Defines the permutation matrices for the propagation axis given by the face index.
+PermutationMatrices permutationMatrices(int faceIndex) {
+    const int axis = faceAxis[faceIndex];
+
+    mat4 permMat{0.0f};
+    permMat[3][3] = 1.0f;
+
+    // Permutation of x and y
+    switch (axis) {
+        case 0:
+            permMat[0][2] = 1.0f;
+            permMat[1][1] = 1.0f;
+            break;
+        case 1:
+            permMat[0][0] = 1.0f;
+            permMat[1][2] = 1.0f;
+            break;
+        case 2:
+            permMat[0][0] = 1.0f;
+            permMat[1][1] = 1.0f;
+            break;
+        default: break;
+    }
+
+    mat4 permLightMat = permMat;
+
+    // Permutation of z
+    const float closestAxisZ = faceNormals[faceIndex][axis];
+    permMat[2][axis] = closestAxisZ;
+    permLightMat[2][axis] = glm::abs(closestAxisZ);
+
+    // For reverse axis-aligned
+    if (closestAxisZ < 0.0f) {
+        permMat[3][axis] = 1.0f;
+    }
+
+    return {.axis = permMat, .light = permLightMat};
+}
+
+void setBorderColor(const Texture3D& tex, const vec4& color) {
+    tex.bind();
+    glTexParameterfv(GL_TEXTURE_3D, GL_TEXTURE_BORDER_COLOR, glm::value_ptr(color));
+    tex.unbind();
+}
+
+// Each slice samples the previously rendered slice of the texture that is attached to the FBO.
+// glTextureBarrier (GL 4.5 / ARB_texture_barrier) makes those writes visible to subsequent
+// texture fetches. It is not available on all platforms (e.g. macOS), fall back to glFlush there.
+void sliceBarrier(bool hasTextureBarrier) {
+    if (hasTextureBarrier) {
+        glTextureBarrier();
+    } else {
+        glFlush();
+    }
+}
+
+}  // namespace
 
 const ProcessorInfo LightVolumeGL::processorInfo_{
     "org.inviwo.LightVolumeGL",  // Class identifier
@@ -89,90 +147,63 @@ const ProcessorInfo LightVolumeGL::processorInfo_{
     "Illumination",              // Category
     CodeState::Experimental,     // Code state
     Tags::GL,                    // Tags
+    R"(Computes a light volume for a scalar volume using slice-based light propagation.
+
+    Light is propagated slice by slice along the two volume axes closest to the light direction.
+    The two results are blended based on the angle between the light direction and the closest
+    axis. The transfer function determines the absorption inside the volume. Point and
+    directional light sources are supported. The resulting light volume can be used by the
+    Lighting Raycaster to render volumetric shadows.
+    )"_unindentHelp,
 };
 const ProcessorInfo& LightVolumeGL::getProcessorInfo() const { return processorInfo_; }
 
-const vec4 LightVolumeGL::borderColor_{1.f, 1.f, 1.f, 1.f};
+LightVolumeGL::PropagationParameters::PropagationParameters(const vec4& borderColor)
+    : fbo{}, tex{createLightTexture(size3_t{1}, DataUInt8::id(), borderColor)} {}
 
-static const int faceAxis_[6] = {0, 0, 1, 1, 2, 2};
-
-static const vec3 faceNormals_[6] = {vec3(1.f, 0.f, 0.f), vec3(-1.f, 0.f, 0.f),
-                                     vec3(0.f, 1.f, 0.f), vec3(0.f, -1.f, 0.f),
-                                     vec3(0.f, 0.f, 1.f), vec3(0.f, 0.f, -1.f)};
-
-// Defines permutation axis based on face index for chosen propagation axis.
-static inline void definePermutationMatrices(mat4& permMat, mat4& permLightMat, int permFaceIndex) {
-    permMat = mat4(0.f);
-    permMat[3][3] = 1.f;
-
-    // Permutation of x and y
-    switch (faceAxis_[permFaceIndex]) {
-        case 0:
-            permMat[0][2] = 1.f;
-            permMat[1][1] = 1.f;
-            break;
-
-        case 1:
-            permMat[0][0] = 1.f;
-            permMat[1][2] = 1.f;
-            break;
-
-        case 2:
-            permMat[0][0] = 1.f;
-            permMat[1][1] = 1.f;
-            break;
-    }
-
-    permLightMat = permMat;
-    // Permutation of z
-    const float closestAxisZ = faceNormals_[permFaceIndex][faceAxis_[permFaceIndex]];
-    permMat[2][faceAxis_[permFaceIndex]] = closestAxisZ;
-    permLightMat[2][faceAxis_[permFaceIndex]] = glm::abs<float>(closestAxisZ);
-
-    // For reverse axis-aligned
-    if (closestAxisZ < 0.f) {
-        permMat[3][faceAxis_[permFaceIndex]] = 1.f;
-    }
+Texture3D LightVolumeGL::createLightTexture(size3_t dim, DataFormatId format,
+                                            const vec4& borderColor) {
+    Texture3D tex{
+        dim, GLFormats::get(format), GL_LINEAR, swizzlemasks::rgba,
+        std::array<GLenum, 3>{GL_CLAMP_TO_BORDER, GL_CLAMP_TO_BORDER, GL_CLAMP_TO_BORDER}};
+    setBorderColor(tex, borderColor);
+    tex.initialize(nullptr);
+    return tex;
 }
 
 LightVolumeGL::LightVolumeGL()
-    : Processor()
-    , inport_("inport")
-    , outport_("outport")
-    , lightSource_("lightSource")
-    , supportColoredLight_("supportColoredLight", "Support Light Color", false)
-    , volumeSizeOption_("volumeSizeOption", "Light Volume Size")
-    , transferFunction_("transferFunction", "Transfer function", &inport_)
-    , floatPrecision_("floatPrecision", "Float Precision", false)
-    , propagationShader_("lighting/lightpropagation.vert", "lighting/lightpropagation.geom",
-                         "lighting/lightpropagation.frag")
-    , mergeShader_("lighting/lightvolumeblend.vert", "lighting/lightvolumeblend.geom",
-                   "lighting/lightvolumeblend.frag")
-    , lightColor_(1.f)
-    , propParams_{{{supportColoredLight_ ? lightColor_ : borderColor_},
-                   {supportColoredLight_ ? lightColor_ : borderColor_}}}
-    , mergeFBO_{}
-    , internalVolumesInvalid_(false)
-    , volumeDimOut_(0)
-    , lightDir_(0.f)
-    , lightPos_(0.f)
-    , calculatedOnes_(false) {
+    : Processor{}
+    , inport_{"inport", "Input scalar volume"_help}
+    , outport_{"outport", "Light volume holding the incoming light intensity for each voxel"_help}
+    , lightSource_{"lightSource", "Point or directional light source"_help}
+    , supportColoredLight_{"supportColoredLight", "Support Light Color",
+                           "Store RGBA light intensities instead of a single scalar"_help, false}
+    , volumeSizeOption_{"volumeSizeOption",
+                        "Light Volume Size",
+                        "Resolution of the light volume relative to the input volume"_help,
+                        {{"1", "Full of incoming volume", 1},
+                         {"1/2", "Half of incoming volume", 2},
+                         {"1/4", "Quarter of incoming volume", 4}},
+                        1}
+    , transferFunction_{"transferFunction", "Transfer function",
+                        "Determines the absorption of light inside the volume"_help,
+                        TransferFunction{
+                            {{.pos = 0.0, .color = vec4{0.0f}}, {.pos = 1.0, .color = vec4{1.0f}}}},
+                        &inport_}
+    , floatPrecision_{"floatPrecision", "Float Precision",
+                      "Use 32-bit float instead of 8-bit storage for the light volume"_help, false}
+    , propagationShader_{"lighting/lightpropagation.vert", "lighting/lightpropagation.geom",
+                         "lighting/lightpropagation.frag"}
+    , mergeShader_{"lighting/lightvolumeblend.vert", "lighting/lightvolumeblend.geom",
+                   "lighting/lightvolumeblend.frag"}
+    , propParams_{PropagationParameters{borderColor()}, PropagationParameters{borderColor()}} {
 
-    addPort(inport_);
-    addPort(outport_);
-    addPort(lightSource_);
+    addPorts(inport_, outport_, lightSource_);
+    addProperties(supportColoredLight_, volumeSizeOption_, transferFunction_, floatPrecision_);
+
     supportColoredLight_.onChange([this]() { supportColoredLightChanged(); });
-    addProperty(supportColoredLight_);
-    volumeSizeOption_.addOption("1", "Full of incoming volume", 1);
-    volumeSizeOption_.addOption("1/2", "Half of incoming volume", 2);
-    volumeSizeOption_.addOption("1/4", "Quarter of incoming volume", 4);
-    volumeSizeOption_.setSelectedIndex(1);
-    volumeSizeOption_.setCurrentStateAsDefault();
     volumeSizeOption_.onChange([this]() { volumeSizeOptionChanged(); });
-    addProperty(volumeSizeOption_);
-    addProperty(transferFunction_);
-    floatPrecision_.onChange([this]() { floatPrecisionChanged(); });
-    addProperty(floatPrecision_);
+    floatPrecision_.onChange([this]() { internalVolumesInvalid_ = true; });
 
     propagationShader_.onReload([this]() { invalidate(InvalidationLevel::InvalidResources); });
     mergeShader_.onReload([this]() { invalidate(InvalidationLevel::InvalidResources); });
@@ -181,283 +212,255 @@ LightVolumeGL::LightVolumeGL()
 }
 
 void LightVolumeGL::process() {
-    bool lightColorChanged = false;
-
-    if (lightSource_.isChanged()) {
-        lightColorChanged = lightSourceChanged();
-    }
+    const bool lightColorChanged = lightSource_.isChanged() && lightSourceChanged();
 
     bool reattach = false;
-
     if (internalVolumesInvalid_ || lightColorChanged || inport_.isChanged()) {
         reattach = volumeChanged(lightColorChanged);
     }
 
-    const auto* outVolumeGL = volume_->getEditableRepresentation<VolumeGL>();
-    const TextureUnit volUnit;
-    const auto* inVolumeGL = inport_.getData()->getRepresentation<VolumeGL>();
-    inVolumeGL->bindTexture(volUnit.getEnum());
-    const TextureUnit transFuncUnit;
-    const auto* tfLayer = transferFunction_.getRepresentation<LayerGL>();
-    tfLayer->bindTexture(transFuncUnit.getEnum());
+    // Always request the editable representation, this invalidates any other representations
+    auto* outVolumeGL = volume_->getEditableRepresentation<VolumeGL>();
 
-    const TextureUnit lightVolUnit[2];
-    glActiveTexture(lightVolUnit[0].getEnum());
-    propParams_[0].tex.bind();
-    glActiveTexture(lightVolUnit[1].getEnum());
-    propParams_[1].tex.bind();
-    glActiveTexture(GL_TEXTURE0);
+    TextureUnitContainer units;
+    const std::array<TextureUnit, 2> lightVolUnits{};
+    for (std::size_t i = 0; i < propParams_.size(); ++i) {
+        lightVolUnits[i].activate();
+        propParams_[i].tex.bind();
+    }
+    TextureUnit::setZeroUnit();
 
     propagationShader_.activate();
-    propagationShader_.setUniform("volume", volUnit.getUnitNumber());
-    utilgl::setShaderUniforms(propagationShader_, *inport_.getData(), "volumeParameters");
-    propagationShader_.setUniform("transferFunc", transFuncUnit.getUnitNumber());
-    propagationShader_.setUniform("lightVolumeParameters.dimensions", volumeDimOutF_);
-    propagationShader_.setUniform("lightVolumeParameters.reciprocalDimensions", volumeDimOutFRCP_);
-    utilgl::setShaderUniforms(propagationShader_, volume_->dataMap, volume_->getDataFormat(),
-                              "lightVolumeParameters");
+    utilgl::bindAndSetUniforms(propagationShader_, units, *inport_.getData(), "volume");
+    {
+        TextureUnit tfUnit;
+        utilgl::bindTexture(transferFunction_, tfUnit);
+        propagationShader_.setUniform("transferFunc", tfUnit.getUnitNumber());
+        units.push_back(std::move(tfUnit));
+    }
+    utilgl::setShaderUniforms(propagationShader_, *volume_, "lightVolumeParameters");
 
+    const utilgl::ViewportState viewport{0, 0, static_cast<GLsizei>(volumeDimOut_.x),
+                                         static_cast<GLsizei>(volumeDimOut_.y)};
     {
         const auto* rect = SharedOpenGLResources::getPtr()->imagePlaneRect();
         const utilgl::Enable<MeshGL> enable(rect);
         const utilgl::DepthFuncState depth(GL_ALWAYS);
+        const bool hasTextureBarrier = glbinding::Binding::TextureBarrier.isResolved();
 
         // Perform propagation passes
-        for (int i = 0; i < 2; ++i) {
-            propParams_[i].fbo.activate();
-            glViewport(0, 0, static_cast<GLsizei>(volumeDimOut_.x),
-                       static_cast<GLsizei>(volumeDimOut_.y));
+        for (std::size_t i = 0; i < propParams_.size(); ++i) {
+            auto& params = propParams_[i];
+            params.fbo.activate();
 
-            if (reattach) {
-                propParams_[i].fbo.attachColorTexture(&propParams_[i].tex, 0);
-            }
+            propagationShader_.setUniform("lightVolume", lightVolUnits[i].getUnitNumber());
+            propagationShader_.setUniform("permutationMatrix", params.axisPermutation);
 
-            propagationShader_.setUniform("lightVolume", lightVolUnit[i].getUnitNumber());
-            propagationShader_.setUniform("permutationMatrix", propParams_[i].axisPermutation);
-
-            if (lightSource_.getData()->type() == LightSourceType::Point) {
+            if (lightType_ == LightSourceType::Point) {
                 propagationShader_.setUniform("lightPos", lightPos_);
-                propagationShader_.setUniform("permutedLightMatrix",
-                                              propParams_[i].axisPermutationLight);
+                propagationShader_.setUniform("permutedLightMatrix", params.axisPermutationLight);
             } else {
                 propagationShader_.setUniform("permutedLightDirection",
-                                              propParams_[i].permutedLightDirection);
+                                              params.permutedLightDirection);
             }
 
-            for (unsigned int z = 0; z < volumeDimOut_.z; ++z) {
-                glFramebufferTexture3DEXT(GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT,
-                                          GL_TEXTURE_3D, propParams_[i].tex.getID(), 0, z);
+            for (std::size_t z = 0; z < volumeDimOut_.z; ++z) {
+                params.fbo.attachTextureLayer(&params.tex, GL_COLOR_ATTACHMENT0,
+                                              static_cast<int>(z));
                 propagationShader_.setUniform("sliceNum", static_cast<GLint>(z));
                 glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-                glFlush();
+                sliceBarrier(hasTextureBarrier);
             }
 
-            propParams_[i].fbo.deactivate();
+            params.fbo.deactivate();
         }
     }
-
     propagationShader_.deactivate();
+
+    // Perform merge pass
     mergeShader_.activate();
-    mergeShader_.setUniform("lightVolume", lightVolUnit[0].getUnitNumber());
-    mergeShader_.setUniform("lightVolumeSec", lightVolUnit[1].getUnitNumber());
-    mergeShader_.setUniform("lightVolumeParameters.dimensions", volumeDimOutF_);
-    mergeShader_.setUniform("lightVolumeParameters.reciprocalDimensions", volumeDimOutFRCP_);
-    utilgl::setShaderUniforms(mergeShader_, volume_->dataMap, volume_->getDataFormat(),
-                              "lightVolumeParameters");
+    mergeShader_.setUniform("lightVolume", lightVolUnits[0].getUnitNumber());
+    mergeShader_.setUniform("lightVolumeSec", lightVolUnits[1].getUnitNumber());
+    utilgl::setShaderUniforms(mergeShader_, *volume_, "lightVolumeParameters");
     mergeShader_.setUniform("permMatInv", propParams_[0].axisPermutationINV);
     mergeShader_.setUniform("permMatInvSec", propParams_[1].axisPermutationINV);
     mergeShader_.setUniform("blendingFactor", blendingFactor_);
-    // Perform merge pass
+
     mergeFBO_.activate();
-    glViewport(0, 0, static_cast<GLsizei>(volumeDimOut_.x), static_cast<GLsizei>(volumeDimOut_.y));
-
-    if (reattach) mergeFBO_.attachColorTexture(outVolumeGL->getTexture().get(), 0);
-
+    if (reattach) {
+        mergeFBO_.attachColorTexture(outVolumeGL->getTexture().get(), 0);
+    }
     utilgl::multiDrawImagePlaneRect(static_cast<int>(volumeDimOut_.z));
+
     mergeShader_.deactivate();
     mergeFBO_.deactivate();
 }
 
 bool LightVolumeGL::lightSourceChanged() {
-    vec3 color = vec3(1.f);
-    vec3 lightDirection = vec3(0.f);
-
     const auto& lightSource = *lightSource_.getData();
     const auto& transformer = inport_.getData()->getCoordinateTransformer();
 
-    if (std::holds_alternative<light::Directional>(lightSource.light)) {
-        if (lightType_ != LightSourceType::Directional) {
-            lightType_ = LightSourceType::Directional;
-            propagationShader_.getFragmentShaderObject()->removeShaderDefine("POINT_LIGHT");
-            propagationShader_.getFragmentShaderObject()->build();
-            propagationShader_.link();
-        }
+    const auto setPointLightDefine = [this](bool pointLight) {
+        auto* frag = propagationShader_.getFragmentShaderObject();
+        frag->setShaderDefine("POINT_LIGHT", pointLight);
+        frag->build();
+        propagationShader_.link();
+    };
 
-        // Transform the direction as a vector (w = 0, no translation). Not a normal, so the
-        // inverse transpose of transformNormal would be wrong for anisotropic volumes. Negated to
-        // point from the volume towards the light, like the point light case below.
-        lightDirection = -vec3{transformer.transformPositionHomogeneous(
-            dvec4{lightSource.direction(), 0.0}, CoordinateSpace::World, CoordinateSpace::Data)};
-        if (glm::length(lightDirection) == 0) {
-            lightDirection = vec3{1, 0, 0};
-        } else {
-            lightDirection = glm::normalize(lightDirection);
-        }
-        lightPos_ = lightDirection + vec3{0.5f};
-        color = vec3{lightSource.intensity};
+    const auto normalizeOrDefault = [](const vec3& dir) {
+        return glm::length(dir) == 0.0f ? vec3{1.0f, 0.0f, 0.0f} : glm::normalize(dir);
+    };
 
-    } else if (std::holds_alternative<light::Point>(lightSource.light)) {
-        if (lightType_ != LightSourceType::Point) {
-            lightType_ = LightSourceType::Point;
-            propagationShader_.getFragmentShaderObject()->addShaderDefine("POINT_LIGHT");
-            propagationShader_.getFragmentShaderObject()->build();
-            propagationShader_.link();
-        }
+    vec3 lightDirection{0.0f};
 
-        lightPos_ = vec3{transformer.transformPosition(
-            lightSource.position(), CoordinateSpace::World, CoordinateSpace::Data)};
-        lightDirection = lightPos_ - vec3(0.5f);
-        if (glm::length(lightDirection) == 0) {
-            lightDirection = vec3(1, 0, 0);
-        } else {
-            lightDirection = glm::normalize(lightDirection);
-        }
-        color = vec3{lightSource.intensity};
-
-    } else {
-        throw Exception(SourceContext{}, "unsupported light source '{}', expected '{}' or '{}'",
-                        lightSource.type(), LightSourceType::Point, LightSourceType::Directional);
-    }
-
-    updatePermuationMatrices(lightDirection, propParams_.data(), &propParams_[1]);
-
-    bool lightColorChanged = false;
-    if (glm::any(glm::notEqual(color, vec3(lightColor_)))) {
-        lightColor_ = vec4{color, lightColor_.a};
-        lightColorChanged = true;
-    }
-
-    return lightColorChanged;
-}
-
-bool LightVolumeGL::volumeChanged(bool lightColorChanged) {
-    const auto input = inport_.getData();
-    const size3_t inDim = input->getDimensions();
-    const size3_t outDim{inDim.x / volumeSizeOption_.get(), inDim.y / volumeSizeOption_.get(),
-                         inDim.z / volumeSizeOption_.get()};
-
-    if (internalVolumesInvalid_ || (volumeDimOut_ != outDim)) {
-        volumeDimOut_ = outDim;
-        volumeDimOutF_ = vec3(volumeDimOut_);
-        volumeDimOutFRCP_ = vec3(1.0f) / volumeDimOutF_;
-        volumeDimInF_ = vec3(inDim);
-        volumeDimInFRCP_ = vec3(1.0f) / volumeDimInF_;
-        DataFormatId format;
-
-        if (supportColoredLight_) {
-            format = floatPrecision_ ? DataVec4Float32::id() : DataVec4UInt8::id();
-        } else {
-            format = floatPrecision_ ? DataFloat32::id() : DataUInt8::id();
-        }
-
-        for (auto& elem : propParams_) {
-            if (elem.tex.getDataFormat()->getId() != format) {
-                elem.tex = PropagationParameters::makeTex(
-                    volumeDimOut_, format, supportColoredLight_ ? lightColor_ : borderColor_);
-            } else {
-                elem.tex.uploadAndResize(nullptr, volumeDimOut_);
+    switch (lightSource.type()) {
+        case LightSourceType::Directional: {
+            if (lightType_ != LightSourceType::Directional) {
+                lightType_ = LightSourceType::Directional;
+                setPointLightDefine(false);
             }
-        }
 
-        outport_.setData(nullptr);
-        const auto volumeGL =
-            std::make_shared<VolumeGL>(volumeDimOut_, DataFormatBase::get(format));
-        volumeGL->getTexture()->initialize(nullptr);
-        volume_ = std::make_shared<Volume>(volumeGL);
-        outport_.setData(volume_);
-
-        internalVolumesInvalid_ = false;
-        return true;
-    } else if (lightColorChanged) {
-        for (const auto& elem : propParams_) {
-            elem.tex.bind();
-            glTexParameterfv(GL_TEXTURE_3D, GL_TEXTURE_BORDER_COLOR,
-                             glm::value_ptr(supportColoredLight_ ? lightColor_ : borderColor_));
-            elem.tex.unbind();
+            // Transform the direction as a vector (w = 0, no translation). Not a normal, so the
+            // inverse transpose of transformNormal would be wrong for anisotropic volumes. Negated
+            // to point from the volume towards the light, like the point light case below.
+            lightDirection = normalizeOrDefault(-vec3{transformer.transformPositionHomogeneous(
+                dvec4{lightSource.direction(), 0.0}, CoordinateSpace::World,
+                CoordinateSpace::Data)});
+            lightPos_ = lightDirection + vec3{0.5f};
+            break;
         }
+        case LightSourceType::Point: {
+            if (lightType_ != LightSourceType::Point) {
+                lightType_ = LightSourceType::Point;
+                setPointLightDefine(true);
+            }
+
+            lightPos_ = vec3{transformer.transformPosition(
+                lightSource.position(), CoordinateSpace::World, CoordinateSpace::Data)};
+            lightDirection = normalizeOrDefault(lightPos_ - vec3{0.5f});
+            break;
+        }
+        default:
+            throw Exception(SourceContext{}, "unsupported light source '{}', expected '{}' or '{}'",
+                            lightSource.type(), LightSourceType::Point,
+                            LightSourceType::Directional);
     }
 
+    updatePermutationMatrices(lightDirection);
+
+    const vec3 color{lightSource.intensity};
+    if (glm::any(glm::notEqual(color, vec3{lightColor_}))) {
+        lightColor_ = vec4{color, lightColor_.a};
+        return true;
+    }
     return false;
 }
 
+bool LightVolumeGL::volumeChanged(bool lightColorChanged) {
+    const auto outDim = outputDimensions(inport_.getData()->getDimensions());
+
+    if (!internalVolumesInvalid_ && volumeDimOut_ == outDim) {
+        if (lightColorChanged) {
+            for (const auto& params : propParams_) {
+                setBorderColor(params.tex, borderColor());
+            }
+        }
+        return false;
+    }
+
+    volumeDimOut_ = outDim;
+    const auto format = lightVolumeFormat();
+
+    for (auto& params : propParams_) {
+        if (params.tex.getDataFormat()->getId() != format) {
+            params.tex = createLightTexture(volumeDimOut_, format, borderColor());
+        } else {
+            params.tex.uploadAndResize(nullptr, volumeDimOut_);
+        }
+    }
+
+    outport_.setData(nullptr);
+    auto volumeGL = std::make_shared<VolumeGL>(volumeDimOut_, DataFormatBase::get(format));
+    volumeGL->getTexture()->initialize(nullptr);
+    volume_ = std::make_shared<Volume>(volumeGL);
+    outport_.setData(volume_);
+
+    internalVolumesInvalid_ = false;
+    return true;
+}
+
 void LightVolumeGL::volumeSizeOptionChanged() {
-    if (inport_.hasData() && ((inport_.getData()->getDimensions() /
-                               size3_t(volumeSizeOption_.get())) != volumeDimOut_)) {
+    if (inport_.hasData() &&
+        outputDimensions(inport_.getData()->getDimensions()) != volumeDimOut_) {
         internalVolumesInvalid_ = true;
     }
 }
 
 void LightVolumeGL::supportColoredLightChanged() {
-    propagationShader_.getFragmentShaderObject()->setShaderDefine("SUPPORT_LIGHT_COLOR",
-                                                                  supportColoredLight_);
-
-    propagationShader_.getFragmentShaderObject()->build();
+    auto* frag = propagationShader_.getFragmentShaderObject();
+    frag->setShaderDefine("SUPPORT_LIGHT_COLOR", supportColoredLight_);
+    frag->build();
     propagationShader_.link();
 
     if (volume_) {
         const std::size_t components = volume_->getDataFormat()->getComponents();
-
-        if ((components < 3 && supportColoredLight_.get()) ||
-            (components > 1 && !supportColoredLight_.get())) {
+        if ((components < 3 && supportColoredLight_) || (components > 1 && !supportColoredLight_)) {
             internalVolumesInvalid_ = true;
         }
     }
 }
 
-void LightVolumeGL::floatPrecisionChanged() { internalVolumesInvalid_ = true; }
-
-void LightVolumeGL::updatePermuationMatrices(const vec3& lightDir, PropagationParameters* closest,
-                                             PropagationParameters* secondClosest) {
-    if (calculatedOnes_ && lightDir == lightDir_) return;
-
+void LightVolumeGL::updatePermutationMatrices(const vec3& lightDir) {
+    if (lightDir_ == lightDir) return;
     lightDir_ = lightDir;
 
-    // Calculate closest and second closest axis-aligned face.
-    float thisVal = glm::dot(faceNormals_[0], -lightDir);
-    float closestVal = thisVal;
-    float secondClosestVal = 0.f;
+    // Find the closest and second closest axis-aligned face.
+    float closestVal = glm::dot(faceNormals[0], -lightDir);
+    float secondClosestVal = 0.0f;
     int closestFace = 0;
     int secondClosestFace = 0;
-    for (int i = 1; i < 6; ++i) {
-        thisVal = glm::dot(faceNormals_[i], -lightDir);
-        if (thisVal > closestVal) {
+    for (int i = 1; i < static_cast<int>(faceNormals.size()); ++i) {
+        const float val = glm::dot(faceNormals[i], -lightDir);
+        if (val > closestVal) {
             secondClosestVal = closestVal;
             secondClosestFace = closestFace;
-            closestVal = thisVal;
+            closestVal = val;
             closestFace = i;
-        } else if (thisVal > secondClosestVal) {
-            secondClosestVal = thisVal;
+        } else if (val > secondClosestVal) {
+            secondClosestVal = val;
             secondClosestFace = i;
         }
     }
 
-    const vec4 tmpLightDir = vec4(-lightDir.x, -lightDir.y, -lightDir.z, 1.f);
+    const vec4 tmpLightDir{-lightDir, 1.0f};
 
-    // Perform permutation calculation for closest face
-    definePermutationMatrices(closest->axisPermutation, closest->axisPermutationLight, closestFace);
-    closest->axisPermutationINV = glm::inverse(closest->axisPermutation);
-    closest->permutedLightDirection = closest->axisPermutationLight * tmpLightDir;
+    const auto update = [&](PropagationParameters& params, int face) {
+        const auto [axis, light] = permutationMatrices(face);
+        params.axisPermutation = axis;
+        params.axisPermutationLight = light;
+        params.axisPermutationINV = glm::inverse(axis);
+        params.permutedLightDirection = light * tmpLightDir;
+    };
+    update(propParams_[0], closestFace);
+    update(propParams_[1], secondClosestFace);
 
-    // Perform permutation calculation for second closest face
-    definePermutationMatrices(secondClosest->axisPermutation, secondClosest->axisPermutationLight,
-                              secondClosestFace);
-    secondClosest->axisPermutationINV = glm::inverse(secondClosest->axisPermutation);
-    secondClosest->permutedLightDirection = secondClosest->axisPermutationLight * tmpLightDir;
+    blendingFactor_ = 1.0f - (2.0f * std::acos(closestVal) / std::numbers::pi_v<float>);
+}
 
-    // Calculate the blending factor
-    blendingFactor_ = 1.f - (2.f * std::acos(closestVal) / std::numbers::pi_v<float>);
+size3_t LightVolumeGL::outputDimensions(const size3_t& inputDimensions) const {
+    return inputDimensions / size3_t{static_cast<std::size_t>(volumeSizeOption_.get())};
+}
 
-    calculatedOnes_ = true;
+DataFormatId LightVolumeGL::lightVolumeFormat() const {
+    if (supportColoredLight_) {
+        return floatPrecision_ ? DataVec4Float32::id() : DataVec4UInt8::id();
+    } else {
+        return floatPrecision_ ? DataFloat32::id() : DataUInt8::id();
+    }
+}
+
+const vec4& LightVolumeGL::borderColor() const {
+    return supportColoredLight_ ? lightColor_ : defaultBorderColor_;
 }
 
 }  // namespace inviwo
