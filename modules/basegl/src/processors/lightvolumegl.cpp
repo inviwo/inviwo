@@ -31,9 +31,7 @@
 
 #include <inviwo/core/datastructures/coordinatetransformer.h>
 #include <inviwo/core/datastructures/image/layer.h>
-#include <inviwo/core/datastructures/light/baselightsource.h>
-#include <inviwo/core/datastructures/light/directionallight.h>
-#include <inviwo/core/datastructures/light/pointlight.h>
+#include <inviwo/core/datastructures/light/lightsource.h>
 #include <inviwo/core/datastructures/representationconverter.h>
 #include <inviwo/core/datastructures/representationconverterfactory.h>
 #include <inviwo/core/datastructures/transferfunction.h>
@@ -237,7 +235,7 @@ void LightVolumeGL::process() {
             propagationShader_.setUniform("lightVolume", lightVolUnit[i].getUnitNumber());
             propagationShader_.setUniform("permutationMatrix", propParams_[i].axisPermutation);
 
-            if (lightSource_.getData()->getLightSourceType() == LightSourceType::Point) {
+            if (lightSource_.getData()->type() == LightSourceType::Point) {
                 propagationShader_.setUniform("lightPos", lightPos_);
                 propagationShader_.setUniform("permutedLightMatrix",
                                               propParams_[i].axisPermutationLight);
@@ -284,67 +282,51 @@ bool LightVolumeGL::lightSourceChanged() {
     vec3 color = vec3(1.f);
     vec3 lightDirection = vec3(0.f);
 
-    switch (lightSource_.getData()->getLightSourceType()) {
-        case LightSourceType::Directional: {
-            if (lightType_ != LightSourceType::Directional) {
-                lightType_ = LightSourceType::Directional;
-                propagationShader_.getFragmentShaderObject()->removeShaderDefine("POINT_LIGHT");
-                propagationShader_.getFragmentShaderObject()->build();
-                propagationShader_.link();
-            }
+    const auto& lightSource = *lightSource_.getData();
+    const auto& transformer = inport_.getData()->getCoordinateTransformer();
 
-            if (const auto* directionLight =
-                    dynamic_cast<const DirectionalLight*>(lightSource_.getData().get())) {
-
-                const auto& transformer = inport_.getData()->getCoordinateTransformer();
-                lightDirection =
-                    transformer.transformPosition(vec3{0.0f}, CoordinateSpace::World,
-                                                  CoordinateSpace::Data) -
-                    transformer.transformPosition(directionLight->getDirection(),
-                                                  CoordinateSpace::World, CoordinateSpace::Data);
-                if (glm::length(lightDirection) == 0) {
-                    lightDirection = vec3{1, 0, 0};
-                } else {
-                    lightDirection = glm::normalize(lightDirection);
-                }
-                lightPos_ = lightDirection + vec3{0.5f};
-                color = directionLight->getIntensity();
-            }
-
-            break;
+    if (std::holds_alternative<light::Directional>(lightSource.light)) {
+        if (lightType_ != LightSourceType::Directional) {
+            lightType_ = LightSourceType::Directional;
+            propagationShader_.getFragmentShaderObject()->removeShaderDefine("POINT_LIGHT");
+            propagationShader_.getFragmentShaderObject()->build();
+            propagationShader_.link();
         }
 
-        case LightSourceType::Point: {
-            if (lightType_ != LightSourceType::Point) {
-                lightType_ = LightSourceType::Point;
-                propagationShader_.getFragmentShaderObject()->addShaderDefine("POINT_LIGHT");
-                propagationShader_.getFragmentShaderObject()->build();
-                propagationShader_.link();
-            }
+        // Transform the direction as a vector (w = 0, no translation). Not a normal, so the
+        // inverse transpose of transformNormal would be wrong for anisotropic volumes. Negated to
+        // point from the volume towards the light, like the point light case below.
+        lightDirection = -vec3{transformer.transformPositionHomogeneous(
+            dvec4{lightSource.direction(), 0.0}, CoordinateSpace::World, CoordinateSpace::Data)};
+        if (glm::length(lightDirection) == 0) {
+            lightDirection = vec3{1, 0, 0};
+        } else {
+            lightDirection = glm::normalize(lightDirection);
+        }
+        lightPos_ = lightDirection + vec3{0.5f};
+        color = vec3{lightSource.intensity};
 
-            if (auto pointLight = dynamic_cast<const PointLight*>(lightSource_.getData().get())) {
-                const auto& transformer = inport_.getData()->getCoordinateTransformer();
-                lightPos_ = transformer.transformPosition(
-                    pointLight->getPosition(), CoordinateSpace::World, CoordinateSpace::Data);
-                lightDirection = lightPos_ - vec3(0.5f);
-                if (glm::length(lightDirection) == 0) {
-                    lightDirection = vec3(1, 0, 0);
-                } else {
-                    lightDirection = glm::normalize(lightDirection);
-                }
-                color = pointLight->getIntensity();
-            }
-
-            break;
+    } else if (std::holds_alternative<light::Point>(lightSource.light)) {
+        if (lightType_ != LightSourceType::Point) {
+            lightType_ = LightSourceType::Point;
+            propagationShader_.getFragmentShaderObject()->addShaderDefine("POINT_LIGHT");
+            propagationShader_.getFragmentShaderObject()->build();
+            propagationShader_.link();
         }
 
-        case LightSourceType::SpotLight:
-        case LightSourceType::Area:
-        default:
-            throw Exception(SourceContext{}, "unsupported light source '{}', expected '{}' or '{}'",
-                            lightSource_.getData()->getLightSourceType(), LightSourceType::Point,
-                            LightSourceType::Directional);
-            break;
+        lightPos_ = vec3{transformer.transformPosition(
+            lightSource.position(), CoordinateSpace::World, CoordinateSpace::Data)};
+        lightDirection = lightPos_ - vec3(0.5f);
+        if (glm::length(lightDirection) == 0) {
+            lightDirection = vec3(1, 0, 0);
+        } else {
+            lightDirection = glm::normalize(lightDirection);
+        }
+        color = vec3{lightSource.intensity};
+
+    } else {
+        throw Exception(SourceContext{}, "unsupported light source '{}', expected '{}' or '{}'",
+                        lightSource.type(), LightSourceType::Point, LightSourceType::Directional);
     }
 
     updatePermuationMatrices(lightDirection, propParams_.data(), &propParams_[1]);

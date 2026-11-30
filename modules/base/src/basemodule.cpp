@@ -76,8 +76,6 @@
 #include <modules/base/processors/camerafrustum.h>
 #include <modules/base/processors/convexhull2dprocessor.h>
 #include <modules/base/processors/cubeproxygeometryprocessor.h>
-#include <modules/base/processors/diffuselightsourceprocessor.h>
-#include <modules/base/processors/directionallightsourceprocessor.h>
 #include <modules/base/processors/distancetransformram.h>
 #include <modules/base/processors/filecache.h>
 #include <modules/base/processors/gridplanes.h>
@@ -105,6 +103,7 @@
 #include <modules/base/processors/layersource.h>
 #include <modules/base/processors/layertoimage.h>
 #include <modules/base/processors/layertospatialsampler.h>
+#include <modules/base/processors/lightsourceprocessor.h>
 #include <modules/base/processors/meshclipping.h>
 #include <modules/base/processors/meshcolorfromnormals.h>
 #include <modules/base/processors/meshconverterprocessor.h>
@@ -122,12 +121,10 @@
 #include <modules/base/processors/pixeltobufferprocessor.h>
 #include <modules/base/processors/pixelvalue.h>
 #include <modules/base/processors/pointgenerationprocessor.h>
-#include <modules/base/processors/pointlightsourceprocessor.h>
 #include <modules/base/processors/randommeshgenerator.h>
 #include <modules/base/processors/randomspheregenerator.h>
 #include <modules/base/processors/singlevoxel.h>
 #include <modules/base/processors/spatialboundingbox.h>
-#include <modules/base/processors/spotlightsourceprocessor.h>
 #include <modules/base/processors/stereocamerasyncer.h>
 #include <modules/base/processors/surfaceextractionprocessor.h>
 #include <modules/base/processors/temporalvolumedummy.h>
@@ -179,9 +176,11 @@
 #include <modules/base/properties/valueaxisproperty.h>
 #include <modules/base/properties/volumeinformationproperty.h>
 
+#include <array>
 #include <functional>
 #include <initializer_list>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
@@ -219,11 +218,10 @@ BaseModule::BaseModule(InviwoApplication* app) : InviwoModule(app, "Base") {
     registerProcessor<CameraFrustum>();
     registerProcessor<ConvexHull2DProcessor>();
     registerProcessor<CubeProxyGeometry>();
-    registerProcessor<DiffuseLightSourceProcessor>();
-    registerProcessor<DirectionalLightSourceProcessor>();
     registerProcessor<DistanceTransformRAM>();
     registerProcessor<GridPlanes>();
     registerProcessor<HeightFieldMapper>();
+    registerProcessor<LightSourceProcessor>();
     registerProcessor<VolumeHistogram2D>();
     registerProcessor<ImageContourProcessor>();
     registerProcessor<ImageDistanceTransform>();
@@ -264,12 +262,10 @@ BaseModule::BaseModule(InviwoApplication* app) : InviwoModule(app, "Base") {
     registerProcessor<PixelToBufferProcessor>();
     registerProcessor<PixelValue>();
     registerProcessor<Point3DGenerationProcessor>();
-    registerProcessor<PointLightSourceProcessor>();
     registerProcessor<RandomMeshGenerator>();
     registerProcessor<RandomSphereGenerator>();
     registerProcessor<SingleVoxel>();
     registerProcessor<SpatialBoundingBox>();
-    registerProcessor<SpotLightSourceProcessor>();
     registerProcessor<StereoCameraSyncer>();
     registerProcessor<SurfaceExtraction>();
     registerProcessor<TFSelector>();
@@ -379,7 +375,7 @@ BaseModule::BaseModule(InviwoApplication* app) : InviwoModule(app, "Base") {
     util::for_each_type<OrdinalPropertyAnimator::Types>{}(RegHelper{}, *this);
 }
 
-int BaseModule::getVersion() const { return 12; }
+int BaseModule::getVersion() const { return 13; }
 
 std::unique_ptr<VersionConverter> BaseModule::getConverter(int version) const {
     return std::make_unique<Converter>(version);
@@ -642,6 +638,52 @@ bool updateV11(TxElement* root) {
     return res;
 }
 
+// Merge the four light source processors into LightSourceProcessor, selecting the matching
+// light type. The port and the common property identifiers of the point light are kept.
+bool updateV12(TxElement* root) {
+    constexpr std::string_view newType = "org.inviwo.LightSourceProcessor";
+    constexpr std::array<std::tuple<std::string_view, std::string_view, std::string_view>, 4>
+        oldProcessors{{
+            {"org.inviwo.Diffuselightsource", "DiffuseLightSource", "area"},
+            {"org.inviwo.Spotlightsource", "SpotLightSource", "spot"},
+            {"org.inviwo.Pointlightsource", "PointLightSource", "point"},
+            {"org.inviwo.Directionallightsource", "DirectionalLightSource", "directional"},
+        }};
+
+    bool res = false;
+    for (const auto& [oldType, oldPort, typeOption] : oldProcessors) {
+        res |= xml::renamePortIdentifier(root, oldType, oldPort, "lightSource");
+
+        xml::visitMatchingNodesRecursive(
+            root,
+            {
+                {.name = "ProcessorNetwork", .attributes = {}},
+                {.name = "Processors", .attributes = {}},
+                {.name = "Processor",
+                 .attributes = {{.name = "type", .value = std::string{oldType}}}},
+            },
+            [&](TxElement* processor) {
+                processor->SetAttribute("type", newType);
+                if (auto* props = xml::getElement(processor, "Properties")) {
+                    if (auto* events =
+                            xml::getElement(props, "Property&identifier=interactionEvents")) {
+                        events->SetAttribute("type",
+                                             "org.inviwo.OptionPropertyLightInteractionMode");
+                    }
+                    TxElement typeNode{"Property"};
+                    typeNode.SetAttribute("type", "org.inviwo.OptionPropertyLightSourceType");
+                    typeNode.SetAttribute("identifier", "lightType");
+                    TxElement selected{"selectedIdentifier"};
+                    selected.SetAttribute("content", typeOption);
+                    typeNode.InsertEndChild(selected);
+                    props->InsertEndChild(typeNode);
+                }
+                res = true;
+            });
+    }
+    return res;
+}
+
 }  // namespace
 
 bool BaseModule::Converter::convert(TxElement* root) {
@@ -720,6 +762,10 @@ bool BaseModule::Converter::convert(TxElement* root) {
         }
         case 11: {
             res |= updateV11(root);
+            [[fallthrough]];
+        }
+        case 12: {
+            res |= updateV12(root);
             return res;
         }
 

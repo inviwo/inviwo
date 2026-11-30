@@ -71,7 +71,7 @@
 #include <inviwo/core/ports/layerport.h>
 #include <inviwo/core/ports/volumeport.h>
 #include <inviwo/core/ports/bufferport.h>
-#include <inviwo/core/datastructures/light/baselightsource.h>
+#include <inviwo/core/datastructures/light/lightsource.h>
 
 // PortInspectors
 #include <inviwo/core/ports/portinspector.h>

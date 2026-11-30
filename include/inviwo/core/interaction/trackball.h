@@ -131,9 +131,9 @@ protected:
     void moveBackward(Event* event);
 
     dvec3 getWorldUp() const;
-    dmat4 roll(float radians) const;
-    dmat4 pitch(float radians) const;
-    dmat4 yaw(float radians) const;
+    dmat4 roll(double radians) const;
+    dmat4 pitch(double radians) const;
+    dmat4 yaw(double radians) const;
 
     void stepRotate(Direction dir);
     void stepZoom(Direction dir, int numSteps = 1);

@@ -30,7 +30,7 @@
 #pragma once
 
 #include <modules/opencl/openclmoduledefine.h>
-#include <inviwo/core/datastructures/light/baselightsource.h>
+#include <inviwo/core/datastructures/light/lightsource.h>
 
 namespace inviwo {
 
@@ -54,12 +54,12 @@ typedef struct {
     int padding[7];  // OpenCL requires sizes that are power of two (32, 64, 128 and so on)
 } PackedLightSource;
 
-// Transform a BaseLightSource to PackedLightSource
+// Transform a LightSource to PackedLightSource
 IVW_MODULE_OPENCL_API PackedLightSource baseLightToPackedLight(const LightSource* lightsource,
                                                                float radianceScale);
 
 /**
- * \brief Transform a BaseLightSource to PackedLightSource and apply the transformation matrix to
+ * \brief Transform a LightSource to PackedLightSource and apply the transformation matrix to
  * the light source transformation matrix. Also transforms the width and height of the light source
  * to match the supplied transformation extent, which means that a light size of (1,1) can be
  * specified and it will be as large as the volume if transformLightMat == worldToTexture.
