@@ -37,15 +37,12 @@ uniform VolumeParameters lightVolumeParameters;
 
 uniform float blendingFactor;
 
-in vec4 texCoord;
-
 in vec4 permutedPosInv;
 in vec4 permutedPosInvSec;
 
 void main() {
-    //Lookup light values
     vec4 lightValue = getNormalizedVoxel(lightVolume, lightVolumeParameters, permutedPosInv.xyz);
-    vec4 lightValueSec = getNormalizedVoxel(lightVolumeSec, lightVolumeParameters, permutedPosInvSec.xyz);
-    //Output blend between light volumes
+    vec4 lightValueSec =
+        getNormalizedVoxel(lightVolumeSec, lightVolumeParameters, permutedPosInvSec.xyz);
     FragData0 = mix(lightValueSec, lightValue, blendingFactor);
 }

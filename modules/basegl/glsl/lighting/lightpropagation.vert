@@ -27,13 +27,9 @@
  * 
  *********************************************************************************/
 
-uniform int sliceNum;
-
 out vec2 texCoord2D;
-out int instanceID;
 
 void main() {
     texCoord2D = in_TexCoord.xy;
-    instanceID = sliceNum;
     gl_Position = in_Vertex;
 }

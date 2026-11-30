@@ -31,7 +31,6 @@
 
 #include <modules/basegl/baseglmoduledefine.h>
 
-#include <inviwo/core/datastructures/camera/camera.h>
 #include <inviwo/core/datastructures/light/lightsource.h>
 #include <inviwo/core/ports/datainport.h>
 #include <inviwo/core/ports/volumeport.h>
@@ -42,23 +41,27 @@
 #include <inviwo/core/properties/transferfunctionproperty.h>
 #include <inviwo/core/util/formats.h>
 #include <inviwo/core/util/glmvec.h>
+#include <inviwo/core/util/glmmat.h>
 #include <modules/opengl/buffer/framebufferobject.h>
-#include <modules/opengl/glformats.h>
-#include <modules/opengl/inviwoopengl.h>
 #include <modules/opengl/shader/shader.h>
 #include <modules/opengl/texture/texture3d.h>
 
 #include <array>
 #include <memory>
-#include <string>
-#include <vector>
-
-#include <fmt/base.h>
-#include <glm/gtc/type_ptr.hpp>
+#include <optional>
 
 namespace inviwo {
+
 class Volume;
 
+/**
+ * @brief Computes a light volume for a scalar volume using slice-based light propagation.
+ *
+ * Light is propagated slice by slice along the two volume axes that are closest to the light
+ * direction and the two results are blended based on the angle between the light direction and
+ * the closest axis. The transfer function is used to determine the absorption inside the volume.
+ * Supports point and directional light sources.
+ */
 class IVW_MODULE_BASEGL_API LightVolumeGL : public Processor {
 public:
     LightVolumeGL();
@@ -68,45 +71,39 @@ public:
     static const ProcessorInfo processorInfo_;
 
 protected:
-    void process() override;
+    virtual void process() override;
 
+private:
+    /// State for one of the two axis-aligned propagation passes
     struct PropagationParameters {
+        explicit PropagationParameters(const vec4& borderColor);
+
         FrameBufferObject fbo;
         Texture3D tex;
-        mat4 axisPermutation{};
-        mat4 axisPermutationINV{};
-        mat4 axisPermutationLight{};
-        vec4 permutedLightDirection{};
-
-        PropagationParameters(vec4 borderColor)
-            : fbo{}, tex{makeTex(size3_t{1}, DataUInt8::id(), borderColor)} {}
-        ~PropagationParameters() = default;
-
-        static Texture3D makeTex(size3_t dim, DataFormatId format, vec4 borderColor) {
-            Texture3D tex{dim, GLFormats::get(format), GL_LINEAR};
-            tex.bind();
-            glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-            glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-            glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_BORDER);
-            glTexParameterfv(GL_TEXTURE_3D, GL_TEXTURE_BORDER_COLOR, glm::value_ptr(borderColor));
-            tex.initialize(nullptr);
-            return tex;
-        }
+        mat4 axisPermutation{1.0f};
+        mat4 axisPermutationINV{1.0f};
+        mat4 axisPermutationLight{1.0f};
+        vec4 permutedLightDirection{0.0f};
     };
 
+    static Texture3D createLightTexture(size3_t dim, DataFormatId format, const vec4& borderColor);
+
+    /// @return true if the light color changed
     bool lightSourceChanged();
-    bool volumeChanged(bool);
+    /// @return true if the internal textures were recreated and need to be reattached
+    bool volumeChanged(bool lightColorChanged);
 
     void volumeSizeOptionChanged();
     void supportColoredLightChanged();
-    void floatPrecisionChanged();
 
-    void updatePermuationMatrices(const vec3&, PropagationParameters*, PropagationParameters*);
+    void updatePermutationMatrices(const vec3& lightDir);
 
-private:
+    size3_t outputDimensions(const size3_t& inputDimensions) const;
+    DataFormatId lightVolumeFormat() const;
+    const vec4& borderColor() const;
+
     VolumeInport inport_;
     VolumeOutport outport_;
-    std::shared_ptr<Volume> volume_;
     DataInport<LightSource> lightSource_;
 
     BoolProperty supportColoredLight_;
@@ -117,24 +114,20 @@ private:
     Shader propagationShader_;
     Shader mergeShader_;
 
-    static const vec4 borderColor_;
-    vec4 lightColor_;
+    static constexpr vec4 defaultBorderColor_{1.0f, 1.0f, 1.0f, 1.0f};
+    vec4 lightColor_{1.0f};
 
     std::array<PropagationParameters, 2> propParams_;
-
     FrameBufferObject mergeFBO_;
-    float blendingFactor_{};
+    std::shared_ptr<Volume> volume_;
 
-    bool internalVolumesInvalid_;
-    size3_t volumeDimOut_;
-    vec3 volumeDimOutF_{};
-    vec3 volumeDimOutFRCP_{};
-    vec3 volumeDimInF_{};
-    vec3 volumeDimInFRCP_{};
-    vec3 lightDir_;
-    vec3 lightPos_;
-    LightSourceType lightType_;
-    bool calculatedOnes_;
+    float blendingFactor_{0.0f};
+    bool internalVolumesInvalid_{false};
+    size3_t volumeDimOut_{0};
+    /// Light direction the permutation matrices were last computed for
+    std::optional<vec3> lightDir_;
+    vec3 lightPos_{0.0f};
+    LightSourceType lightType_{LightSourceType::Directional};
 };
 
 }  // namespace inviwo
