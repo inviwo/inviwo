@@ -67,14 +67,13 @@ HDF5Module::HDF5Module(InviwoApplication* app) : InviwoModule(app, "HDF5") {
     registerProcessor<hdf5::PathSelection>();
 
     auto settings = std::make_unique<hdf5::HDF5Settings>();
-    settings->internalThreads_.onChange([s = settings.get()]() {
+    const auto apply = [s = settings.get()]() {
         const std::scoped_lock lock{hdf5::Handle::globalMutex()};
         s->apply();
-    });
-    {
-        const std::scoped_lock lock{hdf5::Handle::globalMutex()};
-        settings->apply();
-    }
+    };
+    settings->internalThreads_.onChange(apply);
+    settings->directChunkRead_.onChange(apply);
+    apply();
     registerSettings(std::move(settings));
 }
 

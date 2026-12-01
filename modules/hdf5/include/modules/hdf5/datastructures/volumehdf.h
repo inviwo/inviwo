@@ -37,7 +37,9 @@
 #include <inviwo/core/datastructures/volume/volumeconfig.h>
 #include <inviwo/core/util/glmvec.h>
 
+#include <array>
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <typeindex>
 #include <vector>
@@ -118,13 +120,33 @@ public:
      */
     void readInto(std::span<std::byte> dst) const;
 
+    /**
+     * Read the z-slices `[zStart, zStart + zCount)` of the selected volume into @p dst, converting
+     * it to @p format. @p dst must hold exactly `dims.x * dims.y * zCount` elements of @p format.
+     * Reading a volume in slabs bounds the memory needed for staging buffers, e.g. when
+     * streaming the data into a texture.
+     * @throws Exception if the range is out of bounds or the data could not be read.
+     */
+    void readInto(std::span<std::byte> dst, const DataFormatBase* format, size_t zStart,
+                  size_t zCount) const;
+
     /// The size in bytes needed to hold the selected data in @p format
     size_t getSizeInBytes(const DataFormatBase* format) const;
+
+    /**
+     * The chunk extents of the dataset along the x, y, and z axis of the volume, or std::nullopt
+     * if the dataset is not chunked. Reading slabs that are aligned to the chunks along z avoids
+     * decoding chunks more than once.
+     */
+    std::optional<size3_t> getChunkDimensions() const;
 
 private:
     Handle handle_;
     std::vector<Selection> selection_;
+    std::vector<Selection> resolvedSelection_;         // selection_ clamped to the dataset extent
+    std::array<std::optional<size_t>, 3> volumeAxes_;  // index into selection_ per volume axis
     size3_t dimensions_;
+    std::optional<size3_t> chunkDimensions_;
     const DataFormatBase* format_;
     SwizzleMask swizzleMask_;
     InterpolationType interpolation_;

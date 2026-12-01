@@ -63,10 +63,8 @@ std::shared_ptr<Volume> HDF5TemporalVolumeLoader::load(size_t index, std::shared
         throw Exception(SourceContext{}, "Frame index {} out of range [0, {})", index, size());
     }
 
-    // All HDF5 access is serialized, so prefetches queue up here. Bail out both before and after
-    // acquiring the lock.
-    if (stop.stop_requested()) return nullptr;
-    const std::scoped_lock lock{Handle::globalMutex()};
+    // getVolumeAtPathAsType serializes the HDF5 access itself, and releases the lock while the
+    // bulk of the data is read when the dataset supports direct chunk reading.
     if (stop.stop_requested()) return nullptr;
 
     auto sel = selection_;

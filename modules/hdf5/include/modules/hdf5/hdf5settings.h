@@ -31,6 +31,7 @@
 
 #include <modules/hdf5/hdf5moduledefine.h>
 
+#include <inviwo/core/properties/boolproperty.h>
 #include <inviwo/core/properties/ordinalproperty.h>
 #include <inviwo/core/util/settings/settings.h>
 
@@ -43,10 +44,12 @@ namespace inviwo::hdf5 {
 IVW_MODULE_HDF5_API bool supportsInternalThreads();
 
 /**
- * Set the number of threads the HDF5 library may use internally to decompress chunks concurrently
- * within a single read (see H5TSset_internal_threads). 0 or 1 disables the internal thread pool.
+ * Set the number of threads used to decompress chunks concurrently, both by the HDF5 library
+ * within a single read (see H5TSset_internal_threads, requires HDF5 >= 2.3.0) and by the direct
+ * chunk reader (see ChunkedRead). 0 or 1 disables the HDF5 internal thread pool.
  * Must be called while holding Handle::globalMutex().
- * @return false if the library does not support internal threads or the call failed.
+ * @return false if the HDF5 library does not support internal threads or the call failed. The
+ *         direct chunk reader thread count is updated regardless.
  */
 IVW_MODULE_HDF5_API bool setInternalThreads(unsigned threads);
 
@@ -55,14 +58,18 @@ public:
     HDF5Settings();
 
     /**
-     * Number of worker threads the HDF5 library may use internally to decompress chunks
-     * concurrently within a single read (see H5TSset_internal_threads). 0 or 1 disables the
-     * internal thread pool. Requires HDF5 >= 2.3.0, otherwise the setting has no effect.
+     * Number of worker threads used to decompress chunks concurrently, see setInternalThreads.
      */
     IntProperty internalThreads_;
 
     /**
-     * Apply the current internalThreads_ value to the HDF5 library. Must be called while holding
+     * Read chunked datasets directly from the file, bypassing the HDF5 library for the bulk of
+     * the data, see ChunkedRead.
+     */
+    BoolProperty directChunkRead_;
+
+    /**
+     * Apply the current settings to the HDF5 library. Must be called while holding
      * Handle::globalMutex().
      */
     void apply() const;

@@ -35,9 +35,11 @@
 #include <inviwo/core/util/exception.h>
 #include <inviwo/core/util/formats.h>
 #include <inviwo/core/util/glmfmt.h>
+#include <inviwo/core/util/raiiutils.h>
 
 #include <algorithm>
 #include <iterator>
+#include <optional>
 
 #include <fmt/format.h>
 #include <fmt/std.h>
@@ -108,8 +110,6 @@ std::shared_ptr<Volume> HDF5MultiFileTemporalVolumeLoader::load(size_t index,
     const auto [fileIndex, localIndex] = locate(index);
 
     if (stop.stop_requested()) return nullptr;
-    const std::scoped_lock lock{Handle::globalMutex()};
-    if (stop.stop_requested()) return nullptr;
 
     const auto& file = files_[fileIndex];
     const auto& timeSelection = timeSelections_[fileIndex];
@@ -119,9 +119,21 @@ std::shared_ptr<Volume> HDF5MultiFileTemporalVolumeLoader::load(size_t index,
         .start = timeSelection.start + timeSelection.stride * localIndex, .count = 1, .stride = 1};
 
     try {
-        const Handle handle = Handle{file} + path_;
+        // Opening and closing the file must be serialized, but getVolumeAtPathAsType takes the
+        // lock itself and releases it while the bulk of the data is read when the dataset
+        // supports direct chunk reading. Hence only hold the lock for the Handle lifetime.
+        std::optional<Handle> handle;
+        {
+            const std::scoped_lock lock{Handle::globalMutex()};
+            handle.emplace(Handle{file} + path_);
+        }
+        const ::inviwo::util::OnScopeExit closeHandle{[&] {
+            const std::scoped_lock lock{Handle::globalMutex()};
+            handle.reset();
+        }};
+
         return getVolumeAtPathAsType(
-            handle, sel, prototype_,
+            *handle, sel, prototype_,
             [&](const VolumeConfig& cfg) {
                 const auto expectedDims =
                     prototype_.dimensions.value_or(VolumeConfig::defaultDimensions);

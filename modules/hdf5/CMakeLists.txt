@@ -9,6 +9,7 @@ set(HEADER_FILES
     include/modules/hdf5/datastructures/layerhdfconverter.h
     include/modules/hdf5/datastructures/volumehdf.h
     include/modules/hdf5/datastructures/volumehdfconverter.h
+    include/modules/hdf5/hdf5chunkedread.h
     include/modules/hdf5/hdf5exception.h
     include/modules/hdf5/hdf5module.h
     include/modules/hdf5/hdf5moduledefine.h
@@ -39,6 +40,7 @@ set(SOURCE_FILES
     src/datastructures/layerhdfconverter.cpp
     src/datastructures/volumehdf.cpp
     src/datastructures/volumehdfconverter.cpp
+    src/hdf5chunkedread.cpp
     src/hdf5exception.cpp
     src/hdf5module.cpp
     src/hdf5multifiletemporalvolumeloader.cpp
@@ -63,6 +65,7 @@ ivw_group("Source Files" ${SOURCE_FILES})
 # Add Unittests
 set(TEST_FILES
     tests/unittests/hdf5-unittest-main.cpp
+    tests/unittests/chunkedread-test.cpp
     tests/unittests/dimselection-test.cpp
     tests/unittests/layerhdf-test.cpp
     tests/unittests/multifiletemporalvolumeloader-test.cpp
@@ -94,4 +97,8 @@ else()
             hdf5::hdf5_cpp$<IF:$<BOOL:${BUILD_SHARED_LIBS}>,,-static>
     )
 endif()
+
+# The direct chunk reader inflates chunks itself
+find_package(ZLIB REQUIRED)
+target_link_libraries(inviwo-module-hdf5 PRIVATE ZLIB::ZLIB)
 

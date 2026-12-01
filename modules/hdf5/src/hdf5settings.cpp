@@ -28,6 +28,7 @@
  *********************************************************************************/
 
 #include <modules/hdf5/hdf5settings.h>
+#include <modules/hdf5/hdf5chunkedread.h>
 
 #include <inviwo/core/properties/constraintbehavior.h>
 #include <inviwo/core/properties/invalidationlevel.h>
@@ -36,6 +37,8 @@
 
 #include <algorithm>
 #include <thread>
+
+#include <fmt/format.h>
 
 #include <warn/push>
 #include <warn/ignore/all>
@@ -53,18 +56,17 @@ namespace inviwo::hdf5 {
 namespace {
 
 int defaultThreads() {
-    if constexpr (IVW_HDF5_INTERNAL_THREADS) {
-        return static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
-    } else {
-        return 1;
-    }
+    // The direct chunk reader scales to many cores. The HDF5 internal pool does not scale beyond
+    // ~8 threads, but is only used as a fallback.
+    return static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 1u, 32u));
 }
 
 }  // namespace
 
 bool supportsInternalThreads() { return IVW_HDF5_INTERNAL_THREADS != 0; }
 
-bool setInternalThreads([[maybe_unused]] unsigned threads) {
+bool setInternalThreads(unsigned threads) {
+    setDecodeThreads(std::max(1u, threads));
 #if IVW_HDF5_INTERNAL_THREADS
     return H5TSset_internal_threads(threads) >= 0;
 #else
@@ -74,34 +76,35 @@ bool setInternalThreads([[maybe_unused]] unsigned threads) {
 
 HDF5Settings::HDF5Settings()
     : Settings("HDF5")
-    , internalThreads_("internalThreads", "Internal Decompression Threads",
-                       "Number of threads HDF5 uses to decompress chunks concurrently within a "
-                       "single read. 0 or 1 disables the internal thread pool. Requires HDF5 >= "
-                       "2.3.0."_help,
+    , internalThreads_("internalThreads", "Decompression Threads",
+                       "Number of threads used to decompress chunks concurrently, both by the "
+                       "direct chunk reader and by HDF5 within a single read (HDF5 >= 2.3.0). "
+                       "0 or 1 disables the HDF5 internal thread pool."_help,
                        defaultThreads(), {0, ConstraintBehavior::Immutable},
                        {256, ConstraintBehavior::Editable}, 1, InvalidationLevel::Valid,
-                       PropertySemantics::Text) {
+                       PropertySemantics::Text)
+    , directChunkRead_("directChunkRead", "Direct Chunk Reading",
+                       "Read chunked, shuffle/deflate compressed datasets directly from the file "
+                       "with large sequential reads and parallel decompression, bypassing the "
+                       "HDF5 library for the bulk of the data. Falls back to HDF5 for datasets "
+                       "that need type conversion or use other filters."_help,
+                       true, InvalidationLevel::Valid) {
 
-    addProperty(internalThreads_);
-    internalThreads_.setReadOnly(!supportsInternalThreads());
+    addProperties(internalThreads_, directChunkRead_);
 
     load();
 }
 
 void HDF5Settings::apply() const {
-    if (!supportsInternalThreads()) {
-        log::info("HDF5: internal multithreading not available (HDF5 {}.{}.{})", H5_VERS_MAJOR,
-                  H5_VERS_MINOR, H5_VERS_RELEASE);
-        return;
-    }
+    setDirectChunkRead(directChunkRead_.get());
     const auto threads = static_cast<unsigned>(std::max(0, internalThreads_.get()));
-    if (!setInternalThreads(threads)) {
-        log::warn("HDF5: failed to set the number of internal threads to {}", threads);
-    } else if (threads > 1) {
-        log::info("HDF5: using {} internal threads for chunk decompression", threads);
-    } else {
-        log::info("HDF5: internal multithreading disabled");
-    }
+    const bool internal = setInternalThreads(threads);
+    log::info("HDF5: direct chunk reading {}, {} decode threads, HDF5 internal threads {}",
+              directChunkRead_.get() ? "enabled" : "disabled", decodeThreads(),
+              !supportsInternalThreads() ? "not available"
+              : !internal                ? "failed"
+              : threads > 1              ? fmt::to_string(threads)
+                                         : "disabled");
 }
 
 }  // namespace inviwo::hdf5

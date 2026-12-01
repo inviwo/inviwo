@@ -45,7 +45,10 @@ VolumeHDF::VolumeHDF(Handle handle, std::vector<Selection> selection,
     : VolumeRepresentation{}
     , handle_{std::move(handle)}
     , selection_{std::move(selection)}
+    , resolvedSelection_{}
+    , volumeAxes_{}
     , dimensions_{}
+    , chunkDimensions_{}
     , format_{nullptr}
     , swizzleMask_{config.swizzleMask.value_or(VolumeConfig::defaultSwizzleMask)}
     , interpolation_{config.interpolation.value_or(VolumeConfig::defaultInterpolation)}
@@ -60,6 +63,21 @@ VolumeHDF::VolumeHDF(Handle handle, std::vector<Selection> selection,
     }
     dimensions_ = resolved.dimensions.value_or(VolumeConfig::defaultDimensions);
     format_ = DataFormatBase::get(*resolved.formatId);
+
+    // The volume axes are the (at most three) selected dimensions with more than one element
+    resolvedSelection_ = resolveSelection(handle_, selection_);
+    size_t axis = 0;
+    for (size_t i = 0; i < resolvedSelection_.size() && axis < 3; ++i) {
+        if (resolvedSelection_[i].count > 1) volumeAxes_[axis++] = i;
+    }
+
+    if (const auto chunks = ::inviwo::hdf5::getChunkDimensions(handle_)) {
+        size3_t chunkDims{1};
+        for (size_t a = 0; a < 3; ++a) {
+            if (volumeAxes_[a]) chunkDims[a] = (*chunks)[*volumeAxes_[a]];
+        }
+        chunkDimensions_ = chunkDims;
+    }
 }
 
 VolumeHDF* VolumeHDF::clone() const { return new VolumeHDF(*this); }
@@ -98,6 +116,25 @@ void VolumeHDF::readInto(std::span<std::byte> dst, const DataFormatBase* format)
 }
 
 void VolumeHDF::readInto(std::span<std::byte> dst) const { readInto(dst, format_); }
+
+void VolumeHDF::readInto(std::span<std::byte> dst, const DataFormatBase* format, size_t zStart,
+                         size_t zCount) const {
+    if (zCount == 0 || zStart + zCount > dimensions_.z) {
+        throw Exception{SourceContext{}, "Slab [{}, {}) out of range, volume has {} slices", zStart,
+                        zStart + zCount, dimensions_.z};
+    }
+    if (!volumeAxes_[2]) {  // single slice volume, nothing to narrow
+        readInto(dst, format);
+        return;
+    }
+    auto selection = resolvedSelection_;
+    auto& z = selection[*volumeAxes_[2]];
+    z.start += zStart * z.stride;
+    z.count = zCount;
+    readVolumeData(handle_, selection, size3_t{dimensions_.x, dimensions_.y, zCount}, format, dst);
+}
+
+std::optional<size3_t> VolumeHDF::getChunkDimensions() const { return chunkDimensions_; }
 
 size_t VolumeHDF::getSizeInBytes(const DataFormatBase* format) const {
     return glm::compMul(dimensions_) * format->getSizeInBytes();

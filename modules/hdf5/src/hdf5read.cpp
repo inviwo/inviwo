@@ -39,10 +39,13 @@
 
 #include <modules/hdf5/hdf5types.h>
 #include <modules/hdf5/hdf5exception.h>
+#include <modules/hdf5/hdf5chunkedread.h>
 #include <modules/hdf5/datastructures/volumehdf.h>
 #include <modules/hdf5/datastructures/layerhdf.h>
 
 #include <modules/base/algorithm/algorithmoptions.h>
+
+#include <inviwo/core/util/raiiutils.h>
 
 #include <algorithm>
 #include <mutex>
@@ -50,6 +53,8 @@
 namespace inviwo::hdf5 {
 
 namespace {
+
+using Lock = std::unique_lock<std::recursive_mutex>;
 
 // Read the standard value attributes (units, long_name, missing_value) into a Volume or Layer and
 // record the missing value in @p ignore.
@@ -145,8 +150,14 @@ DimConfig<N> getDimConfig(const H5::DataSpace& dataSpace,
         throw Exception{SourceContext{}, "Invalid selection, resulting rank {} > {}",
                         config.selectedDimensions.size(), N};
     }
-    // Extend with 1 element dims to correct rank.
-    config.selectedDimensions.resize(N, 1uz);
+    // Extend with 1 element dims to correct rank. The padding goes in front (the slowest
+    // changing dims in row major order) so that the fastest changing dim keeps its extent, a
+    // single slice resolves to [X, Y, 1] rather than [1, X, Y]. Besides giving the expected
+    // dimensions this matters for performance: HDF5 can not coalesce rows of a memory space
+    // whose innermost dimension has extent 1, which makes such reads an order of magnitude
+    // slower.
+    config.selectedDimensions.insert(config.selectedDimensions.begin(),
+                                     N - config.selectedDimensions.size(), 1uz);
 
     return config;
 }
@@ -173,9 +184,11 @@ LayerConfig getLayerConfig(const DataSet& dataset, const DimConfig<2>& config,
 }
 
 // Read the hyperslab described by @p config into @p dst converting the data to @p format.
+// If the dataset is eligible for direct chunk reading (see ChunkedRead) the @p lock is released
+// while the data is read and decoded outside of the HDF5 library.
 template <size_t N>
-void readData(const DataSet& dataset, const DimConfig<N>& config, const DataFormatBase* format,
-              std::span<std::byte> dst) {
+void readData(Lock& lock, const DataSet& dataset, const DimConfig<N>& config,
+              const DataFormatBase* format, std::span<std::byte> dst) {
     const H5::DataSpace dataSpace = dataset.getSpace();
     dataSpace.selectHyperslab(H5S_SELECT_SET, config.count.data(), config.start.data(),
                               config.stride.data(), nullptr);
@@ -201,6 +214,16 @@ void readData(const DataSet& dataset, const DimConfig<N>& config, const DataForm
                         format->getString()};
     }
 
+    if (const auto plan = ChunkedRead::plan(dataset, dataset.getFileName(), config.start,
+                                            config.count, config.stride, format)) {
+        // Note: if the caller holds the recursive mutex as well this does not release it, the
+        // read is still correct but will not overlap with other HDF5 access.
+        lock.unlock();
+        const ::inviwo::util::OnScopeExit relock{[&] { lock.lock(); }};
+        plan->execute(dst);
+        return;
+    }
+
     try {
         dataset.read(dst.data(), util::getPredType(format), memorySpace, dataSpace);
     } catch (H5::DataSetIException& e) {
@@ -214,33 +237,78 @@ std::span<std::byte> asBytes(auto* repr) {
         glm::compMul(repr->getDimensions()) * repr->getDataFormat()->getSizeInBytes()};
 }
 
+// Dimensions with the same linear (column major) memory layout, i.e. equal after dropping all
+// axes of extent 1. A selection of a single slice resolves to [1, X, Y] while the caller may
+// describe the same data as [X, Y, 1].
+template <glm::length_t N>
+bool sameLayout(const glm::vec<N, size_t>& a, const glm::vec<N, size_t>& b) {
+    const auto squeeze = [](const glm::vec<N, size_t>& v) {
+        std::vector<size_t> result;
+        for (glm::length_t i = 0; i < N; ++i) {
+            if (v[i] != 1) result.push_back(v[i]);
+        }
+        return result;
+    };
+    return squeeze(a) == squeeze(b);
+}
+
 }  // namespace
 
 void readVolumeData(const Handle& handle, const std::vector<Selection>& selection,
                     size3_t dimensions, const DataFormatBase* format, std::span<std::byte> dst) {
-    const std::scoped_lock lock{Handle::globalMutex()};
+    Lock lock{Handle::globalMutex()};
     const auto dataset = handle.open();
     const auto config = getDimConfig<3>(dataset.getSpace(), selection);
     const auto dims = size3_t{config.selectedDimensions[2], config.selectedDimensions[1],
                               config.selectedDimensions[0]};
-    if (dims != dimensions) {
+    if (!sameLayout(dims, dimensions)) {
         throw Exception{SourceContext{}, "Selection resolves to dimensions {}, expected {}", dims,
                         dimensions};
     }
-    readData<3>(dataset, config, format, dst);
+    readData<3>(lock, dataset, config, format, dst);
 }
 
 void readLayerData(const Handle& handle, const std::vector<Selection>& selection,
                    size2_t dimensions, const DataFormatBase* format, std::span<std::byte> dst) {
-    const std::scoped_lock lock{Handle::globalMutex()};
+    Lock lock{Handle::globalMutex()};
     const auto dataset = handle.open();
     const auto config = getDimConfig<2>(dataset.getSpace(), selection);
     const auto dims = size2_t{config.selectedDimensions[1], config.selectedDimensions[0]};
-    if (dims != dimensions) {
+    if (!sameLayout(dims, dimensions)) {
         throw Exception{SourceContext{}, "Selection resolves to dimensions {}, expected {}", dims,
                         dimensions};
     }
-    readData<2>(dataset, config, format, dst);
+    readData<2>(lock, dataset, config, format, dst);
+}
+
+std::vector<Selection> resolveSelection(const Handle& handle,
+                                        const std::vector<Selection>& selection) {
+    const auto dataset = handle.open();
+    const H5::DataSpace dataSpace = dataset.getSpace();
+    const size_t rank = dataSpace.getSimpleExtentNdims();
+    if (selection.size() != rank) {
+        throw Exception("Selection not of the same rank as the data");
+    }
+    std::vector<hsize_t> dims(rank);
+    dataSpace.getSimpleExtentDims(dims.data());
+
+    std::vector<Selection> resolved;
+    resolved.reserve(rank);
+    // column major selection vs row major dims
+    for (auto&& [sel, dim] : std::views::zip(selection, dims | std::views::reverse)) {
+        resolved.push_back(clamp(sel, dim));
+    }
+    return resolved;
+}
+
+std::optional<std::vector<size_t>> getChunkDimensions(const Handle& handle) {
+    const auto dataset = handle.open();
+    const H5::DSetCreatPropList dcpl = dataset.getCreatePlist();
+    if (dcpl.getLayout() != H5D_CHUNKED) return std::nullopt;
+    const int rank = dataset.getSpace().getSimpleExtentNdims();
+    std::vector<hsize_t> chunk(static_cast<size_t>(rank));
+    dcpl.getChunk(rank, chunk.data());
+    return std::vector<size_t>(chunk.rbegin(), chunk.rend());
 }
 
 std::pair<VolumeConfig, Selection> getTemporalVolumeConfig(const Handle& handle,
@@ -281,7 +349,7 @@ std::shared_ptr<Volume> getVolumeAtPathAsType(
     const Handle& handle, const std::vector<Selection>& selection, VolumeConfig volumeConfig,
     const std::function<std::shared_ptr<Volume>(const VolumeConfig&)>& getVolume, Loading loading) {
 
-    const std::scoped_lock lock{Handle::globalMutex()};
+    Lock lock{Handle::globalMutex()};
     auto dataset = handle.open();
     const auto config = getDimConfig<3>(dataset.getSpace(), selection);
 
@@ -296,7 +364,7 @@ std::shared_ptr<Volume> getVolumeAtPathAsType(
         volume->invalidateAllOther(hdf.get());
     } else {
         auto* volumeRam = volume->getEditableRepresentation<VolumeRAM>();
-        readData<3>(dataset, config, volumeRam->getDataFormat(), asBytes(volumeRam));
+        readData<3>(lock, dataset, config, volumeRam->getDataFormat(), asBytes(volumeRam));
     }
 
     log::info("{} HDF Volume: Dimensions {}, Selection: {}, Type: {}, File: {}",
@@ -333,7 +401,7 @@ std::shared_ptr<Volume> reuseOrCreateVolume(const VolumeConfig& config,
 std::shared_ptr<Layer> getLayerAtPathAsType(const Handle& handle,
                                             const std::vector<Selection>& selection,
                                             LayerConfig layerConfig, Loading loading) {
-    const std::scoped_lock lock{Handle::globalMutex()};
+    Lock lock{Handle::globalMutex()};
     auto dataset = handle.open();
     const auto config = getDimConfig<2>(dataset.getSpace(), selection);
 
@@ -347,7 +415,7 @@ std::shared_ptr<Layer> getLayerAtPathAsType(const Handle& handle,
         layer->addRepresentation(hdf);
     } else {
         auto* layerRam = layer->getEditableRepresentation<LayerRAM>();
-        readData<2>(dataset, config, layerRam->getDataFormat(), asBytes(layerRam));
+        readData<2>(lock, dataset, config, layerRam->getDataFormat(), asBytes(layerRam));
     }
 
     log::info("{} HDF Layer: Dimensions {}, Selection: {}, Type: {}, File: {}",

@@ -46,8 +46,13 @@
  *   --include=REGEX   only use files in a directory matching the regex
  *   --time-dim=N      column major index of the time dimension (default: last)
  *   --frames=N        number of time steps in the Temporal benchmarks (default 4)
- *   --threads=A,B,..  HDF5 internal thread counts to test (default: 1,4,8,hardware concurrency)
+ *   --threads=A,B,..  decompression thread counts to test (default: 1,4,8,hardware concurrency)
+ *   --direct=0|1|both read chunks directly, bypassing HDF5 (1), through HDF5 (0), or both
  *   --pool=N          size of the application thread pool used by Temporal/Prefetch (default 4)
+ *
+ * Each case is run for every combination of thread count and direct/HDF5 reading. With direct
+ * reading the thread count is the number of decode threads of ChunkedRead, otherwise it is the
+ * size of the HDF5 internal thread pool (HDF5 >= 2.3.0).
  *
  * Results are on a warm OS file cache unless the inputs exceed the available memory.
  */
@@ -84,6 +89,7 @@
 #include <modules/hdf5/datastructures/hdf5selection.h>
 #include <modules/hdf5/hdf5read.h>
 #include <modules/hdf5/hdf5settings.h>
+#include <modules/hdf5/hdf5chunkedread.h>
 #include <modules/hdf5/hdf5utils.h>
 #include <modules/hdf5/hdf5multifiletemporalvolumeloader.h>
 
@@ -137,7 +143,9 @@ struct Options {
     std::optional<size_t> timeDim;
     size_t frames = 4;
     std::vector<unsigned> threads;
+    std::vector<bool> direct{false, true};
     size_t poolSize = 4;
+    LogVerbosity verbosity = LogVerbosity::Warn;
 };
 
 /// A resolved input: the files, the dataset and the selections used by the benchmarks.
@@ -163,8 +171,10 @@ void printUsage() {
         "  --include=REGEX   only use files in a directory matching the regex\n"
         "  --time-dim=N      column major index of the time dimension (default: last)\n"
         "  --frames=N        time steps per Temporal benchmark iteration (default 4)\n"
-        "  --threads=A,B,..  HDF5 internal thread counts to test\n"
+        "  --threads=A,B,..  decompression thread counts to test\n"
+        "  --direct=0|1|both read chunks directly (1) or through HDF5 (0), default both\n"
         "  --pool=N          application thread pool size for Temporal/Prefetch (default 4)\n"
+        "  --log=info|warn   log verbosity, info shows e.g. chunk index timings (default warn)\n"
         "Without --input a synthetic dataset is generated in the temp directory.\n\n");
 }
 
@@ -224,8 +234,18 @@ Options parseOptions(int& argc, char** argv) {
             options.frames = std::max<size_t>(1, parseNumber<size_t>(*frames, "--frames"));
         } else if (const auto threads = value("--threads")) {
             options.threads = parseThreads(*threads);
+        } else if (const auto direct = value("--direct")) {
+            if (*direct == "0") {
+                options.direct = {false};
+            } else if (*direct == "1") {
+                options.direct = {true};
+            } else if (*direct != "both") {
+                throw Exception{SourceContext{}, "Invalid value '{}' for --direct", *direct};
+            }
         } else if (const auto pool = value("--pool")) {
             options.poolSize = parseNumber<size_t>(*pool, "--pool");
+        } else if (const auto log = value("--log")) {
+            options.verbosity = *log == "info" ? LogVerbosity::Info : LogVerbosity::Warn;
         } else if (arg == "--help" || arg == "-h") {
             printUsage();
             remaining.push_back(argv[i]);  // let google benchmark print its flags too
@@ -238,7 +258,6 @@ Options parseOptions(int& argc, char** argv) {
         options.inputs[i].dataset = datasets[std::min(i, datasets.size() - 1)];
     }
     if (options.threads.empty()) options.threads = defaultThreads();
-    if (!supportsInternalThreads()) options.threads = {1u};
 
     argc = static_cast<int>(remaining.size());
     std::ranges::copy(remaining, argv);
@@ -377,13 +396,15 @@ Case resolveCase(const Input& input, const Options& options) {
     return c;
 }
 
-void setThreads(benchmark::State& state) {
+// Apply the benchmark arguments: range(0) = decompression threads, range(1) = direct chunk read
+void configureRead(benchmark::State& state) {
     const auto threads = static_cast<unsigned>(state.range(0));
+    const bool direct = state.range(1) != 0;
     const std::scoped_lock lock{Handle::globalMutex()};
-    if (threads > 1 && !setInternalThreads(threads)) {
+    setDirectChunkRead(direct);
+    const bool internal = setInternalThreads(threads <= 1 ? 0 : threads);
+    if (!direct && threads > 1 && !internal) {
         state.SkipWithError("HDF5 internal threads not supported");
-    } else if (threads <= 1) {
-        setInternalThreads(0);
     }
 }
 
@@ -402,7 +423,7 @@ void materialize(Volume& volume, Target target) {
 }
 
 void bmSingle(benchmark::State& state, const Case& c, Target target, Loading loading) {
-    setThreads(state);
+    configureRead(state);
     const auto handle = openDataset(c);
 
     for (auto _ : state) {
@@ -426,7 +447,7 @@ std::unique_ptr<HDF5MultiFileTemporalVolumeLoader> makeLoader(const Case& c, Loa
 
 void bmTemporal(benchmark::State& state, const Case& c, Target target, Loading loading,
                 size_t frames) {
-    setThreads(state);
+    configureRead(state);
     const auto loader = makeLoader(c, loading);
     frames = std::min(frames, loader->size());
 
@@ -447,7 +468,7 @@ void bmTemporal(benchmark::State& state, const Case& c, Target target, Loading l
 }
 
 void bmPrefetch(benchmark::State& state, const Case& c, size_t frames) {
-    setThreads(state);
+    configureRead(state);
     frames = std::min(frames, makeLoader(c, Loading::Eager)->size());
 
     for (auto _ : state) {
@@ -468,8 +489,12 @@ void bmPrefetch(benchmark::State& state, const Case& c, size_t frames) {
 
 void registerBenchmarks(const Case& c, const Options& options) {
     const auto configure = [&](benchmark::internal::Benchmark* bm) {
-        bm->ArgName("hdf5threads")->Unit(benchmark::kMillisecond)->UseRealTime();
-        for (const auto threads : options.threads) bm->Arg(threads);
+        bm->ArgNames({"threads", "direct"})->Unit(benchmark::kMillisecond)->UseRealTime();
+        for (const auto direct : options.direct) {
+            for (const auto threads : options.threads) {
+                bm->Args({static_cast<int64_t>(threads), direct ? 1 : 0});
+            }
+        }
     };
 
     for (const auto target : {Target::RAM, Target::GL}) {
@@ -522,7 +547,8 @@ int main(int argc, char** argv) try {
 
     LogCentral logCentral;
     LogCentral::init(&logCentral);
-    logCentral.registerLogger(std::make_shared<ConsoleLogger>());
+    const auto logger = std::make_shared<ConsoleLogger>();
+    logCentral.registerLogger(logger);
     logCentral.setVerbosity(LogVerbosity::Warn);
 
     auto options = parseOptions(argc, argv);
@@ -533,6 +559,7 @@ int main(int argc, char** argv) try {
     app.registerModules(moduleList());
     app.resizePool(options.poolSize);
     RenderContext::getPtr()->activateDefaultRenderContext();
+    logCentral.setVerbosity(options.verbosity);
 
     if (options.inputs.empty()) {
         options.inputs.push_back(Input{.path = createSyntheticFile(), .dataset = {}});
@@ -543,9 +570,13 @@ int main(int argc, char** argv) try {
         cases.push_back(resolveCase(input, options));
         fmt::print("{}\n", cases.back().description);
     }
-    fmt::print("HDF5 {}.{}.{}, internal threads: {}, pool size: {}, temporal frames: {}\n\n",
-               H5_VERS_MAJOR, H5_VERS_MINOR, H5_VERS_RELEASE, fmt::join(options.threads, ","),
-               app.getPoolSize(), options.frames);
+    fmt::print(
+        "HDF5 {}.{}.{} (internal threads {}), threads: {}, direct: {}, pool size: {}, temporal "
+        "frames: {}\n\n",
+        H5_VERS_MAJOR, H5_VERS_MINOR, H5_VERS_RELEASE,
+        supportsInternalThreads() ? "supported" : "not supported", fmt::join(options.threads, ","),
+        fmt::join(options.direct | std::views::transform([](bool b) { return b ? 1 : 0; }), ","),
+        app.getPoolSize(), options.frames);
 
     for (const auto& c : cases) registerBenchmarks(c, options);
 
