@@ -61,6 +61,12 @@ class Volume;
  * direction and the two results are blended based on the angle between the light direction and
  * the closest axis. The transfer function is used to determine the absorption inside the volume.
  * Supports point and directional light sources.
+ *
+ * The propagation scheme and the axis blending follow Ropinski, Döring, Rezk-Salama: "Interactive
+ * Volumetric Lighting Simulating Scattering and Shadowing", IEEE PacificVis 2010, but only the
+ * shadowing (luminance) part is implemented. The scattering of the chromaticity within a cone and
+ * the second pass towards the camera are not, hence the colored light volume only holds the light
+ * color multiplied by the attenuation. See LightScatteringVolumeGL for a complete implementation.
  */
 class IVW_MODULE_BASEGL_API LightVolumeGL : public Processor {
 public:

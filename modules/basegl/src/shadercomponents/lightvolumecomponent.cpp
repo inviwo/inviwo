@@ -30,7 +30,9 @@
 #include <modules/basegl/shadercomponents/lightvolumecomponent.h>
 
 #include <inviwo/core/datastructures/light/lightingconfig.h>
+#include <inviwo/core/datastructures/light/lightingstate.h>
 #include <inviwo/core/datastructures/light/lightsource.h>
+#include <inviwo/core/properties/invalidationlevel.h>
 #include <inviwo/core/processors/processor.h>
 #include <inviwo/core/util/stringconversion.h>
 #include <modules/opengl/shader/shader.h>
@@ -48,6 +50,11 @@ LightVolumeComponent::LightVolumeComponent(Processor& processor, std::string_vie
     , lightVolume_{"lightVolume"}
     , lightSource_{"lightSource"}
     , scaling_{"lightIntensityScaling", "Light Intensity Scaling", util::ordinalScale(1.0f, 2.0f)}
+    , unshadowedAmbient_{"unshadowedAmbient", "Unshadowed Ambient",
+                         "Only modulate the diffuse and specular terms with the light volume and "
+                         "keep the ambient term unshadowed. Prevents pitch-black shadows. Only "
+                         "applies to shading modes with an ambient term."_help,
+                         false, InvalidationLevel::InvalidResources}
     , shadingMode_("shadingMode", "Shading",
                    OptionPropertyState<ShadingMode>{
                        .options =
@@ -106,8 +113,10 @@ void LightVolumeComponent::process(Shader& shader, TextureUnitContainer& cont) {
 
 void LightVolumeComponent::initializeResources(Shader& shader) {
     utilgl::addShaderDefines(shader, shadingMode_);
-    shader.getFragmentShaderObject()->addShaderDefine("APPLY_LIGHTING_FUNC",
-                                                      "applyLightVolumeLighting");
+    auto* frag = shader.getFragmentShaderObject();
+    frag->addShaderDefine("APPLY_LIGHTING_FUNC", "applyLightVolumeLighting");
+    frag->setShaderDefine("LIGHT_VOLUME_UNSHADOWED_AMBIENT",
+                          unshadowedAmbient_ && hasAmbientTerm(shadingMode_));
 }
 
 std::vector<std::tuple<Inport*, std::string>> LightVolumeComponent::getInports() {
@@ -115,7 +124,7 @@ std::vector<std::tuple<Inport*, std::string>> LightVolumeComponent::getInports()
 }
 
 std::vector<Property*> LightVolumeComponent::getProperties() {
-    return {&scaling_, &shadingMode_, &material_};
+    return {&scaling_, &unshadowedAmbient_, &shadingMode_, &material_};
 }
 
 namespace {
@@ -131,8 +140,12 @@ constexpr std::string_view lightVolFunc = util::trim(R"(
 vec3 applyLightVolumeLighting(in LightParameters lightsource, in ShadingParameters shading,
                               in vec3 viewDir) {{
     vec3 color = applyLighting(lightsource, shading, viewDir);
-    color *= shading.lightIntensity;
-    return color;
+#ifdef LIGHT_VOLUME_UNSHADOWED_AMBIENT
+    vec3 ambient = shadeAmbient(lightsource, shading.colors.ambient);
+    return ambient + (color - ambient) * shading.lightIntensity;
+#else
+    return color * shading.lightIntensity;
+#endif
 }}
 )");
 

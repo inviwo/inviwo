@@ -51,6 +51,26 @@ enum class ShadingMode : std::uint8_t {
 
 IVW_CORE_API std::string_view enumToStr(ShadingMode sm);
 
+/**
+ * @return true if the shading mode includes an ambient term, i.e. a contribution that does not
+ * depend on the light direction.
+ */
+constexpr bool hasAmbientTerm(ShadingMode mode) {
+    switch (mode) {
+        case ShadingMode::Ambient:
+        case ShadingMode::BlinnPhong:
+        case ShadingMode::Phong:
+        case ShadingMode::BlinnPhongFront:
+        case ShadingMode::BlinnPhongBack:
+        case ShadingMode::PhongFront:
+        case ShadingMode::PhongBack:       return true;
+        case ShadingMode::None:
+        case ShadingMode::Diffuse:
+        case ShadingMode::Specular:
+        default:                           return false;
+    }
+}
+
 struct IVW_CORE_API LightingState {
     ShadingMode shadingMode;
     vec3 position;

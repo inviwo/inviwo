@@ -73,6 +73,7 @@ private:
 
     BoolProperty enableLightColor_;
     FloatProperty lightVolumeScaling_;
+    BoolProperty unshadowedAmbient_;
     TransferFunctionProperty transferFunction_;
     OptionPropertyInt channel_;
 

@@ -88,6 +88,7 @@
 #include <modules/basegl/processors/layerprocessing/layernormalization.h>
 #include <modules/basegl/processors/layerrenderer.h>
 #include <modules/basegl/processors/lightingraycaster.h>
+#include <modules/basegl/processors/lightscatteringvolumegl.h>
 #include <modules/basegl/processors/lightvolumegl.h>
 #include <modules/basegl/processors/lightvolumeraycaster.h>
 #include <modules/basegl/processors/linerendererprocessor.h>
@@ -171,6 +172,7 @@ BaseGLModule::BaseGLModule(InviwoApplication* app) : InviwoModule(app, "BaseGL")
     registerProcessor<HeightFieldProcessor>();
     registerProcessor<ISORaycaster>();
     registerProcessor<LightingRaycaster>();
+    registerProcessor<LightScatteringVolumeGL>();
     registerProcessor<LightVolumeGL>();
     registerProcessor<LineRendererProcessor>();
     registerProcessor<Mesh2DRenderProcessorGL>();
