@@ -72,13 +72,6 @@ std::string_view internDescription(std::string_view desc) {
     }
 }
 
-std::string toString(const Resource& resource) {
-    return fmt::format("Resource(dims={}, format={}, desc='{}', meta={}, sizeInBytes={})",
-                       resource.dims, resource.format, resource.desc,
-                       resource.meta ? fmt::format("'{}'", resource.meta->source) : "None",
-                       resource.sizeInBytes());
-}
-
 #include <warn/push>
 #include <warn/ignore/attributes>
 // Allow implementing a ResourceManagerObserver in Python by overriding the virtual functions
@@ -202,7 +195,12 @@ void exposeResourceManager(pybind11::module& m) {
         .def_readwrite("meta", &Resource::meta, "Optional meta data, e.g. the source file")
         .def("sizeInBytes", &Resource::sizeInBytes,
              "Size of the resource in bytes, i.e. the product of dims and format size")
-        .def("__repr__", &toString);
+        .def("__repr__", [](const Resource& resource) {
+            return fmt::format("Resource(dims={}, format={}, desc='{}', meta={}, sizeInBytes={})",
+                               resource.dims, resource.format, resource.desc,
+                               resource.meta ? fmt::format("'{}'", resource.meta->source) : "None",
+                               resource.sizeInBytes());
+        });
 
     py::classh<ResourceManagerObserver, ResourceManagerObserverTrampoline>(
         m, "ResourceManagerObserver",
