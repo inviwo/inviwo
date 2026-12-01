@@ -31,6 +31,7 @@
 
 #include <inviwo/core/algorithm/boundingbox.h>
 #include <inviwo/core/datastructures/image/imagetypes.h>
+#include <inviwo/core/datastructures/light/lightingstate.h>
 #include <inviwo/core/io/serialization/deserializer.h>
 #include <inviwo/core/io/serialization/ticpp.h>
 #include <inviwo/core/io/serialization/versionconverter.h>
@@ -90,6 +91,11 @@ LightingRaycaster::LightingRaycaster()
                         InvalidationLevel::InvalidResources)
     , lightVolumeScaling_("lightVolumeScaling", "Light Volume Scaling",
                           util::ordinalScale(1.0f, 2.0f))
+    , unshadowedAmbient_("unshadowedAmbient", "Unshadowed Ambient",
+                         "Only modulate the diffuse and specular terms with the light volume and "
+                         "keep the ambient term unshadowed. Prevents pitch-black shadows. Only "
+                         "applies to shading modes with an ambient term."_help,
+                         false, InvalidationLevel::InvalidResources)
     , transferFunction_("transferFunction", "Transfer function", &volumePort_)
     , channel_("channel", "Render Channel", util::enumeratedOptions("Channel", 4))
     , raycasting_("raycaster", "Raycasting")
@@ -111,13 +117,15 @@ LightingRaycaster::LightingRaycaster()
     backgroundPort_.onDisconnect([&]() { this->invalidate(InvalidationLevel::InvalidResources); });
 
     addProperties(raycasting_, camera_, lighting_, channel_, transferFunction_);
-    lighting_.addProperties(enableLightColor_, lightVolumeScaling_);
+    lighting_.addProperties(enableLightColor_, lightVolumeScaling_, unshadowedAmbient_);
 }
 
 void LightingRaycaster::initializeResources() {
     utilgl::addDefines(shader_, raycasting_, camera_, lighting_);
     utilgl::addShaderDefinesBGPort(shader_, backgroundPort_);
     shader_.getFragmentShaderObject()->setShaderDefine("LIGHT_COLOR_ENABLED", enableLightColor_);
+    shader_.getFragmentShaderObject()->setShaderDefine(
+        "UNSHADOWED_AMBIENT", unshadowedAmbient_ && hasAmbientTerm(lighting_.shadingMode_));
 
     shader_.build();
 }

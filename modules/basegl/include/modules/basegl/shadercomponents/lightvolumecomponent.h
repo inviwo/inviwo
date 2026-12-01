@@ -34,6 +34,7 @@
 #include <inviwo/core/datastructures/light/lightingstate.h>
 #include <inviwo/core/ports/volumeport.h>
 #include <inviwo/core/ports/datainport.h>
+#include <inviwo/core/properties/boolproperty.h>
 #include <inviwo/core/properties/ordinalproperty.h>
 #include <inviwo/core/properties/optionproperty.h>
 #include <inviwo/core/properties/compositeproperty.h>
@@ -78,6 +79,7 @@ private:
     DataInport<LightSource> lightSource_;
 
     FloatProperty scaling_;
+    BoolProperty unshadowedAmbient_;
     OptionProperty<ShadingMode> shadingMode_;
     CompositeProperty material_;
     FloatVec3Property ambientColor_;
