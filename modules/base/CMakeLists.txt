@@ -68,8 +68,6 @@ set(HEADER_FILES
     include/modules/base/processors/cubeproxygeometryprocessor.h
     include/modules/base/processors/dataexport.h
     include/modules/base/processors/datasource.h
-    include/modules/base/processors/diffuselightsourceprocessor.h
-    include/modules/base/processors/directionallightsourceprocessor.h
     include/modules/base/processors/distancetransformram.h
     include/modules/base/processors/filecache.h
     include/modules/base/processors/gridplanes.h
@@ -97,6 +95,7 @@ set(HEADER_FILES
     include/modules/base/processors/layersource.h
     include/modules/base/processors/layertoimage.h
     include/modules/base/processors/layertospatialsampler.h
+    include/modules/base/processors/lightsourceprocessor.h
     include/modules/base/processors/meshclipping.h
     include/modules/base/processors/meshcolorfromnormals.h
     include/modules/base/processors/meshconverterprocessor.h
@@ -115,13 +114,11 @@ set(HEADER_FILES
     include/modules/base/processors/pixeltobufferprocessor.h
     include/modules/base/processors/pixelvalue.h
     include/modules/base/processors/pointgenerationprocessor.h
-    include/modules/base/processors/pointlightsourceprocessor.h
     include/modules/base/processors/randommeshgenerator.h
     include/modules/base/processors/randomspheregenerator.h
     include/modules/base/processors/sequencesource.h
     include/modules/base/processors/singlevoxel.h
     include/modules/base/processors/spatialboundingbox.h
-    include/modules/base/processors/spotlightsourceprocessor.h
     include/modules/base/processors/stereocamerasyncer.h
     include/modules/base/processors/surfaceextractionprocessor.h
     include/modules/base/processors/temporalvolumedummy.h
@@ -237,8 +234,6 @@ set(SOURCE_FILES
     src/processors/convexhull2dprocessor.cpp
     src/processors/cubeproxygeometryprocessor.cpp
     src/processors/datasource.cpp
-    src/processors/diffuselightsourceprocessor.cpp
-    src/processors/directionallightsourceprocessor.cpp
     src/processors/distancetransformram.cpp
     src/processors/filecache.cpp
     src/processors/gridplanes.cpp
@@ -266,6 +261,7 @@ set(SOURCE_FILES
     src/processors/layersource.cpp
     src/processors/layertoimage.cpp
     src/processors/layertospatialsampler.cpp
+    src/processors/lightsourceprocessor.cpp
     src/processors/meshclipping.cpp
     src/processors/meshcolorfromnormals.cpp
     src/processors/meshconverterprocessor.cpp
@@ -284,13 +280,11 @@ set(SOURCE_FILES
     src/processors/pixeltobufferprocessor.cpp
     src/processors/pixelvalue.cpp
     src/processors/pointgenerationprocessor.cpp
-    src/processors/pointlightsourceprocessor.cpp
     src/processors/randommeshgenerator.cpp
     src/processors/randomspheregenerator.cpp
     src/processors/sequencesource.cpp
     src/processors/singlevoxel.cpp
     src/processors/spatialboundingbox.cpp
-    src/processors/spotlightsourceprocessor.cpp
     src/processors/stereocamerasyncer.cpp
     src/processors/surfaceextractionprocessor.cpp
     src/processors/temporalvolumedummy.cpp
@@ -346,6 +340,7 @@ set(TEST_FILES
     tests/unittests/convexhull-test.cpp
     tests/unittests/filesequenceloader-test.cpp
     tests/unittests/kdtree-test.cpp
+    tests/unittests/lighttrackball-test.cpp
     tests/unittests/marchingcubes-test.cpp
     tests/unittests/marchingsquares-test.cpp
     tests/unittests/meshcutting-test.cpp

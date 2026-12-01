@@ -266,10 +266,10 @@ dvec3 Trackball::getLookRight() const {
 /* @brief Returns the World Up Vector according to `worldUp_` property. */
 dvec3 Trackball::getWorldUp() const {
     switch (worldUp_) {
-        case 0:  return {1, 0, 0};
-        case 1:  return {0, 1, 0};
-        case 2:  return {0, 0, 1};
-        case 3:  return glm::normalize(dvec3(customWorldUp_.get()));
+        case 0: return {1, 0, 0};
+        case 1: return {0, 1, 0};
+        case 2: return {0, 0, 1};
+        case 3: return glm::normalize(customWorldUp_.get());
         default: return {0, 1, 0};
     }
 }
@@ -294,8 +294,8 @@ void Trackball::setLook(dvec3 lookFrom, dvec3 lookTo, dvec3 lookUp) {
 
 dvec3 Trackball::mapNormalizedMousePosToTrackball(const dvec2& mousePos, double r) {
     // set x and y to lie in interval [-r, r]
-    const dvec2 centerOffset = dvec2(2. * mousePos.x - 1., 2. * (1. - mousePos.y) - 1.);
-    const double norm = glm::length2(centerOffset);
+    const auto centerOffset = dvec2(2. * mousePos.x - 1., 2. * (1. - mousePos.y) - 1.);
+    const auto norm = glm::length2(centerOffset);
     double z = 0;
     // Mapping according to Holroyds trackball
     // Piece-wise sphere + hyperbolic sheet
@@ -310,7 +310,7 @@ dvec3 Trackball::mapNormalizedMousePosToTrackball(const dvec2& mousePos, double 
 }
 
 dvec3 Trackball::getWorldSpaceTranslationFromNDCSpace(const dvec3& fromNDC, const dvec3& toNDC) {
-    const auto prevWorldPos = object_->getWorldPosFromNormalizedDeviceCoords(dvec3(fromNDC));
+    const auto prevWorldPos = object_->getWorldPosFromNormalizedDeviceCoords(fromNDC);
     const auto worldPos = object_->getWorldPosFromNormalizedDeviceCoords(toNDC);
     return worldPos - prevWorldPos;
 }
@@ -359,27 +359,27 @@ void Trackball::rotateTAV(MouseEvent* mouseEvent) {
         const dvec3 wUp = getWorldUp();  // world up
         // Get vector to camera
         dvec3 camDir = getLookFrom() - getLookTo();
-        const double dist =
-            glm::length(camDir);  // distance between from and to (to scale camDir vec later)
+
+        // distance between from and to (to scale camDir vec later)
+        const double dist = glm::length(camDir);
         camDir = glm::normalize(camDir);
 
         double vAngle = static_cast<double>(sensitivity_) * diff.y;
-        if (fixUp_) {  // Clamp vertical angle to not come closer to world up than
-                       // verticalAngleLimit
-            const double vAngle_lb =
-                -acos(glm::dot(wUp, camDir)) + verticalAngleLimit_;  // lower bound
-            const double vAngle_ub =
-                acos(glm::dot(-wUp, camDir)) - verticalAngleLimit_;  // upper bound
-            vAngle = glm::clamp(vAngle, vAngle_lb, vAngle_ub);       // clamp vertical angle
+        if (fixUp_) {
+            // Clamp vertical angle to not come closer to world up than verticalAngleLimit
+            const double vAngleLowerBound = -acos(glm::dot(wUp, camDir)) + verticalAngleLimit_;
+            const double vAngleUpperBound = acos(glm::dot(-wUp, camDir)) - verticalAngleLimit_;
+            vAngle = glm::clamp(vAngle, vAngleLowerBound, vAngleUpperBound);
         }
-        // Build rotation quaternions
-        const glm::dquat rot_around_up =
-            glm::angleAxis(-sensitivity_ * diff.x, fixUp_ ? wUp : getLookUp());
-        const glm::dquat rot_around_right = glm::angleAxis(vAngle, getLookRight());
 
-        const dvec3 newFrom =
-            rot_around_right * rot_around_up * camDir;  // Rotate camDir (normalized lookFrom)
-        dvec3 newUp = rot_around_right * rot_around_up * getLookUp();  // Rotate up accordingly
+        // Build rotation quaternions
+        const glm::dquat rotAroundUp =
+            glm::angleAxis(-sensitivity_ * diff.x, fixUp_ ? wUp : getLookUp());
+        const glm::dquat rotAroundRight = glm::angleAxis(vAngle, getLookRight());
+
+        // Rotate camDir (normalized lookFrom)
+        const dvec3 newFrom = rotAroundRight * rotAroundUp * camDir;
+        dvec3 newUp = rotAroundRight * rotAroundUp * getLookUp();  // Rotate up accordingly
         if (fixUp_) {
             newUp = glm::cross(glm::cross(-camDir, wUp), -camDir);  // let up point along world up
         }
@@ -403,34 +403,33 @@ void Trackball::rotateArc(MouseEvent* mouseEvent, bool followObjectDuringRotatio
     const auto ndc = mouseEvent->ndc();
 
     const auto curNDC =
-        dvec3(allowHorizontalRotation_ ? ndc.x : 0.0, allowVerticalRotation_ ? ndc.y : 0.0,
-              followObjectDuringRotation ? ndc.z : 1.0);
+        dvec3{allowHorizontalRotation_ ? ndc.x : 0.0, allowVerticalRotation_ ? ndc.y : 0.0,
+              followObjectDuringRotation ? ndc.z : 1.0};
 
-    const auto& to = getLookTo();
-    const auto& from = getLookFrom();
-    const auto& up = getLookUp();
+    const auto to = getLookTo();
+    const auto from = getLookFrom();
+    const auto up = getLookUp();
 
     // disable movements on first press
     if (!isMouseBeingPressedAndHold_) {
         isMouseBeingPressedAndHold_ = true;
         pressNDC_ = curNDC;
-        trackBallWorldSpaceRadius_ = static_cast<float>(
-            glm::distance(to, object_->getWorldPosFromNormalizedDeviceCoords(curNDC)));
+        trackBallWorldSpaceRadius_ =
+            glm::distance(to, object_->getWorldPosFromNormalizedDeviceCoords(curNDC));
     } else {
         // Compute coordinates on a sphere to rotate from and to
-        const auto lastTBI = getTrackBallIntersection(vec2(lastNDC_));
-        const auto curTBI = getTrackBallIntersection(vec2(curNDC));
+        const auto lastTBI = getTrackBallIntersection(dvec2(lastNDC_));
+        const auto curTBI = getTrackBallIntersection(dvec2(curNDC));
 
         if (lastTBI.first && curTBI.first && pressNDC_.z < 1) {
             const auto Pa = glm::normalize(lastTBI.second - to);
             const auto Pc = glm::normalize(curTBI.second - to);
-            lastRot_ = glm::quat(vec3(Pc), vec3(Pa));
+            lastRot_ = glm::dquat(Pc, Pa);
         } else {
-            const auto rot = glm::half_pi<float>() * vec3(curNDC - lastNDC_);
-            const auto Pa = glm::normalize(vec3(from - to));
-            const auto Pc =
-                glm::rotate(glm::rotate(Pa, rot.y, glm::cross(Pa, vec3(up))), rot.x, vec3(up));
-            lastRot_ = glm::quat(Pc, Pa);
+            const auto rot = glm::half_pi<double>() * (curNDC - lastNDC_);
+            const auto Pa = glm::normalize(from - to);
+            const auto Pc = glm::rotate(glm::rotate(Pa, rot.y, glm::cross(Pa, up)), rot.x, up);
+            lastRot_ = glm::dquat(Pc, Pa);
         }
         lastRotTime_ = std::chrono::system_clock::now();
 
@@ -446,17 +445,17 @@ void Trackball::rotateFPS(MouseEvent* mouseEvent) {
     const auto ndc = mouseEvent->ndc();
 
     const auto curNDC =
-        dvec3(allowHorizontalRotation_ ? ndc.x : 0.0, allowVerticalRotation_ ? ndc.y : 0.0, 1.0);
+        dvec3{allowHorizontalRotation_ ? ndc.x : 0.0, allowVerticalRotation_ ? ndc.y : 0.0, 1.0};
 
     // disable movements on first press
     if (!isMouseBeingPressedAndHold_) {
         isMouseBeingPressedAndHold_ = true;
     } else {
-        const dvec3 from = this->getLookFrom();
-        const dvec3 to = this->getLookTo();
-        const dvec3 diff = static_cast<double>(sensitivity_.get()) * 0.5 * (curNDC - lastNDC_);
-        const dmat4 matYaw = yaw(static_cast<float>(-diff.x));
-        const dmat4 matPitch = pitch(static_cast<float>(diff.y));
+        const dvec3 from = getLookFrom();
+        const dvec3 to = getLookTo();
+        const dvec3 diff = sensitivity_.get() * 0.5 * (curNDC - lastNDC_);
+        const dmat4 matYaw = yaw(-diff.x);
+        const dmat4 matPitch = pitch(diff.y);
         const dvec3 newLookTo = dvec3(matYaw * matPitch * dvec4(to, 1.0));
         const dvec3 wUp = getWorldUp();
         const dvec3 viewDir = glm::normalize(newLookTo - from);
@@ -469,65 +468,64 @@ void Trackball::rotateFPS(MouseEvent* mouseEvent) {
     mouseEvent->markAsUsed();
 }
 
-dmat4 Trackball::pitch(const float radians) const {
-    return glm::translate(dvec3(getLookFrom()))                         // to origin
-           * glm::rotate(static_cast<double>(radians), getLookRight())  // rotate
-           * glm::translate(-dvec3(getLookFrom()));                     // translate back
+dmat4 Trackball::pitch(double radians) const {
+    return glm::translate(getLookFrom())           // to origin
+           * glm::rotate(radians, getLookRight())  // rotate
+           * glm::translate(-getLookFrom());       // translate back
 }
 
-dmat4 Trackball::yaw(const float radians) const {
-    return glm::translate(dvec3(getLookFrom()))  // to origin
-           * glm::rotate(static_cast<double>(radians), fixUp_ ? getWorldUp() : getLookUp()) *
-           glm::translate(-dvec3(getLookFrom()));  // translate back
+dmat4 Trackball::yaw(double radians) const {
+    return glm::translate(getLookFrom())  // to origin
+           * glm::rotate(radians, fixUp_ ? getWorldUp() : getLookUp()) *
+           glm::translate(-getLookFrom());  // translate back
 }
 
-dmat4 Trackball::roll(const float radians) const {
-    return glm::translate(dvec3(getLookFrom()))  // to origin
-           *
-           glm::rotate(static_cast<double>(radians), glm::normalize(getLookTo() - getLookFrom())) *
-           glm::translate(-dvec3(getLookFrom()));  // translate back
+dmat4 Trackball::roll(double radians) const {
+    return glm::translate(getLookFrom())  // to origin
+           * glm::rotate(radians, glm::normalize(getLookTo() - getLookFrom())) *
+           glm::translate(-getLookFrom());  // translate back
 }
 
 /* @brief Moves camera along -cam_right */
 void Trackball::moveLeft(Event*) {
     const dvec3 right = getLookRight();
-    setLook(getLookFrom() - static_cast<double>(movementSpeed_.get()) * right,
-            getLookTo() - static_cast<double>(movementSpeed_.get()) * right, getLookUp());
+    setLook(getLookFrom() - movementSpeed_.get() * right,
+            getLookTo() - movementSpeed_.get() * right, getLookUp());
 }
 
 /* @brief Moves camera along cam_right */
 void Trackball::moveRight(Event*) {
     const dvec3 right = getLookRight();
-    setLook(getLookFrom() + static_cast<double>(movementSpeed_.get()) * right,
-            getLookTo() + static_cast<double>(movementSpeed_.get()) * right, getLookUp());
+    setLook(getLookFrom() + movementSpeed_.get() * right,
+            getLookTo() + movementSpeed_.get() * right, getLookUp());
 }
 
 /* @brief Moves camera along cam_up */
 void Trackball::moveUp(Event*) {
     const dvec3 up = getLookUp();
-    setLook(getLookFrom() + static_cast<double>(movementSpeed_.get()) * up,
-            getLookTo() + static_cast<double>(movementSpeed_.get()) * up, getLookUp());
+    setLook(getLookFrom() + movementSpeed_.get() * up, getLookTo() + movementSpeed_.get() * up,
+            getLookUp());
 }
 
 /* @brief Moves camera along -cam_up */
 void Trackball::moveDown(Event*) {
     const dvec3 up = getLookUp();
-    setLook(getLookFrom() - static_cast<double>(movementSpeed_.get()) * up,
-            getLookTo() - static_cast<double>(movementSpeed_.get()) * up, getLookUp());
+    setLook(getLookFrom() - movementSpeed_.get() * up, getLookTo() - movementSpeed_.get() * up,
+            getLookUp());
 }
 
 /* @brief Moves camera along view_dir */
 void Trackball::moveForward(Event*) {
     const dvec3 viewDir = glm::normalize(getLookTo() - getLookFrom());
-    setLook(getLookFrom() + static_cast<double>(movementSpeed_.get()) * viewDir,
-            getLookTo() + static_cast<double>(movementSpeed_.get()) * viewDir, getLookUp());
+    setLook(getLookFrom() + movementSpeed_.get() * viewDir,
+            getLookTo() + movementSpeed_.get() * viewDir, getLookUp());
 }
 
 /* @brief Moves camera along -view_dir */
 void Trackball::moveBackward(Event*) {
     const dvec3 viewDir = glm::normalize(getLookTo() - getLookFrom());
-    setLook(getLookFrom() - static_cast<double>(movementSpeed_.get()) * viewDir,
-            getLookTo() - static_cast<double>(movementSpeed_.get()) * viewDir, getLookUp());
+    setLook(getLookFrom() - movementSpeed_.get() * viewDir,
+            getLookTo() - movementSpeed_.get() * viewDir, getLookUp());
 }
 
 /* @brief zoom based on mouse move event
@@ -578,13 +576,13 @@ void Trackball::pan(MouseEvent* mouseEvent) {
         pressNDC_ = curNDC;
 
     } else {
-        const auto fromNDC = dvec3(lastNDC_.x, lastNDC_.y, pressNDC_.z);
-        const auto toNDC = dvec3(allowHorizontalPanning_ ? curNDC.x : fromNDC.x,
-                                 allowVerticalPanning_ ? curNDC.y : fromNDC.y, pressNDC_.z);
+        const auto fromNDC = dvec3{lastNDC_.x, lastNDC_.y, pressNDC_.z};
+        const auto toNDC = dvec3{allowHorizontalPanning_ ? curNDC.x : fromNDC.x,
+                                 allowVerticalPanning_ ? curNDC.y : fromNDC.y, pressNDC_.z};
 
-        const auto& to = getLookTo();
-        const auto& from = getLookFrom();
-        const auto& up = getLookUp();
+        const auto to = getLookTo();
+        const auto from = getLookFrom();
+        const auto up = getLookUp();
 
         const auto translation = getWorldSpaceTranslationFromNDCSpace(fromNDC, toNDC);
         const auto boundedTranslation = getBoundedTranslation(from, to, translation);
@@ -613,12 +611,9 @@ void Trackball::stepRotate(Direction dir) {
     dvec2 direction = origin;
 
     switch (dir) {
-        case Direction::Up:    direction.y -= stepSize; break;
-
-        case Direction::Down:  direction.y += stepSize; break;
-
-        case Direction::Left:  direction.x -= stepSize; break;
-
+        case Direction::Up: direction.y -= stepSize; break;
+        case Direction::Down: direction.y += stepSize; break;
+        case Direction::Left: direction.x -= stepSize; break;
         case Direction::Right: direction.x += stepSize; break;
     }
     if (!allowHorizontalRotation_) direction.y = origin.y;
@@ -644,12 +639,9 @@ void Trackball::stepPan(Direction dir) {
     dvec2 destination = origin;
 
     switch (dir) {
-        case Direction::Up:    destination.y += stepSize; break;
-
-        case Direction::Down:  destination.y -= stepSize; break;
-
-        case Direction::Left:  destination.x -= stepSize; break;
-
+        case Direction::Up: destination.y += stepSize; break;
+        case Direction::Down: destination.y -= stepSize; break;
+        case Direction::Left: destination.x -= stepSize; break;
         case Direction::Right: destination.x += stepSize; break;
     }
     if (!allowHorizontalPanning_) destination.x = origin.x;
@@ -715,31 +707,30 @@ void Trackball::touchGesture(Event* event) {
         const auto curNDC = dvec3(allowHorizontalRotation_ ? ndc.x : 0.0,
                                   allowVerticalRotation_ ? ndc.y : 0.0, ndc.z);
 
-        const auto& to = getLookTo();
-        const auto& from = getLookFrom();
-        const auto& up = getLookUp();
+        const auto to = getLookTo();
+        const auto from = getLookFrom();
+        const auto up = getLookUp();
 
         // disable movements on first press
         if (!isMouseBeingPressedAndHold_ || point.state() == TouchState::Started) {
             isMouseBeingPressedAndHold_ = true;
             pressNDC_ = curNDC;
-            trackBallWorldSpaceRadius_ = static_cast<float>(
-                glm::distance(to, object_->getWorldPosFromNormalizedDeviceCoords(curNDC)));
+            trackBallWorldSpaceRadius_ =
+                glm::distance(to, object_->getWorldPosFromNormalizedDeviceCoords(curNDC));
         } else {
             // Compute coordinates on a sphere to rotate from and to
-            const auto lastTBI = getTrackBallIntersection(vec2(lastNDC_));
-            const auto curTBI = getTrackBallIntersection(vec2(curNDC));
+            const auto lastTBI = getTrackBallIntersection(dvec2(lastNDC_));
+            const auto curTBI = getTrackBallIntersection(dvec2(curNDC));
 
             if (lastTBI.first && curTBI.first && pressNDC_.z < 1) {
                 const auto Pa = glm::normalize(lastTBI.second - to);
                 const auto Pc = glm::normalize(curTBI.second - to);
-                lastRot_ = glm::quat(vec3(Pc), vec3(Pa));
+                lastRot_ = glm::dquat(Pc, Pa);
             } else {
-                const auto rot = glm::half_pi<float>() * vec3(curNDC - lastNDC_);
-                const auto Pa = glm::normalize(vec3(from - to));
-                const auto Pc =
-                    glm::rotate(glm::rotate(Pa, rot.y, glm::cross(Pa, vec3(up))), rot.x, vec3(up));
-                lastRot_ = glm::quat(Pc, Pa);
+                const auto rot = glm::half_pi<double>() * (curNDC - lastNDC_);
+                const auto Pa = glm::normalize(from - to);
+                const auto Pc = glm::rotate(glm::rotate(Pa, rot.y, glm::cross(Pa, up)), rot.x, up);
+                lastRot_ = glm::dquat(Pc, Pa);
             }
             lastRotTime_ = std::chrono::system_clock::now();
             setLook(getLookTo() + glm::rotate(lastRot_, from - to), to, glm::rotate(lastRot_, up));
@@ -809,7 +800,7 @@ void Trackball::touchGesture(Event* event) {
         auto direction = zoomToWorldPos - getLookFrom();
         zoom *= glm::length(direction);
         direction = glm::normalize(direction);
-        zoom = getBoundedZoom(getLookFrom(), getLookTo(), static_cast<float>(zoom));
+        zoom = getBoundedZoom(getLookFrom(), getLookTo(), zoom);
         const dvec3 newLookFrom = getLookFrom() + zoom * direction;
 
         const dvec3 boundedWorldSpaceTranslation(
@@ -926,8 +917,8 @@ double Trackball::getBoundedZoom(const dvec3& lookFrom, const dvec3& zoomTo, dou
         // Clamp so that the user does not zoom outside of the bounds and not
         // further than, or onto, the lookTo point.
 
-        return static_cast<float>(glm::clamp(
-            zoom, maxZoomOut, directionLength - std::max(0.0, object_->getNearPlaneDist())));
+        return glm::clamp(zoom, maxZoomOut,
+                          directionLength - std::max(0.0, object_->getNearPlaneDist()));
     }
 }
 
@@ -1041,8 +1032,8 @@ void Trackball::animate() {
                 lastRot_ = identity;
             }
 
-            setLook(getLookTo() + dvec3(glm::rotate(lastRot_, dvec3(getLookFrom() - getLookTo()))),
-                    getLookTo(), dvec3(glm::rotate(lastRot_, dvec3(getLookUp()))));
+            setLook(getLookTo() + glm::rotate(lastRot_, getLookFrom() - getLookTo()), getLookTo(),
+                    glm::rotate(lastRot_, getLookUp()));
 
             if ((lastRot_.x - identity.x) * (lastRot_.x - identity.x) +
                     (lastRot_.y - identity.y) * (lastRot_.y - identity.y) +

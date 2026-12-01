@@ -30,7 +30,7 @@
 
 #include <modules/basegl/baseglmoduledefine.h>
 
-#include <inviwo/core/datastructures/light/baselightsource.h>
+#include <inviwo/core/datastructures/light/lightsource.h>
 #include <inviwo/core/datastructures/light/lightingstate.h>
 #include <inviwo/core/ports/volumeport.h>
 #include <inviwo/core/ports/datainport.h>

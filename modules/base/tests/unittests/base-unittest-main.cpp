@@ -33,8 +33,15 @@
 
 #include <inviwo/testutil/configurablegtesteventlistener.h>
 
-#include <inviwo/core/datastructures/representationutil.h>
-#include <inviwo/core/datastructures/representationfactorymanager.h>
+#include <inviwo/core/common/inviwoapplication.h>
+#include <inviwo/core/common/coremodulesharedlibrary.h>
+#include <inviwo/core/common/inviwomodulefactoryobject.h>
+#include <inviwo/core/util/consolelogger.h>
+#include <inviwo/core/util/logcentral.h>
+#include <inviwo/core/util/settings/systemsettings.h>
+
+#include <memory>
+#include <vector>
 
 #include <warn/push>
 #include <warn/ignore/all>
@@ -44,8 +51,20 @@
 using namespace inviwo;
 
 int main(int argc, char** argv) {
-    RepresentationFactoryManager rfm;
-    util::registerCoreRepresentations(rfm);
+    LogCentral::init();
+    const auto logger = std::make_shared<ConsoleLogger>();
+    LogCentral::getPtr()->setVerbosity(LogVerbosity::Error);
+    LogCentral::getPtr()->registerLogger(logger);
+    InviwoApplication app(argc, argv, "Inviwo-Unittests-Base");
+    app.getSystemSettings().stackTraceInException_.set(true);
+
+    {
+        std::vector<std::unique_ptr<InviwoModuleFactoryObject>> modules;
+        modules.emplace_back(createInviwoCore());
+        app.registerModules(std::move(modules));
+    }
+
+    app.processFront();
 
     int ret = -1;
     {

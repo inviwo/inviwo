@@ -87,13 +87,9 @@ set(HEADER_FILES
     ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/image/layerutil.h
     ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/isovaluecollection.h
     ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/lcstring.h
-    ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/light/baselightsource.h
-    ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/light/diffuselight.h
-    ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/light/directionallight.h
     ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/light/lightingconfig.h
     ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/light/lightingstate.h
-    ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/light/pointlight.h
-    ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/light/spotlight.h
+    ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/light/lightsource.h
     ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/nodata.h
     ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/path.h
     ${IVW_INCLUDE_DIR}/inviwo/core/datastructures/representationconverter.h
@@ -527,13 +523,9 @@ set(SOURCE_FILES
     datastructures/image/layerutil.cpp
     datastructures/isovaluecollection.cpp
     datastructures/lcstring.cpp
-    datastructures/light/baselightsource.cpp
-    datastructures/light/diffuselight.cpp
-    datastructures/light/directionallight.cpp
     datastructures/light/lightingconfig.cpp
     datastructures/light/lightingstate.cpp
-    datastructures/light/pointlight.cpp
-    datastructures/light/spotlight.cpp
+    datastructures/light/lightsource.cpp
     datastructures/path.cpp
     datastructures/representationconvertermetafactory.cpp
     datastructures/representationfactory.cpp
@@ -897,6 +889,7 @@ set(TEST_FILES
     tests/unittests/interpolation-tests.cpp
     tests/unittests/intersection-test.cpp
     tests/unittests/inviwo-core-unittest-main.cpp
+    tests/unittests/lightsource-test.cpp
     tests/unittests/metadata-test.cpp
     tests/unittests/network-evaluator-test.cpp
     tests/unittests/optimaltransport-test.cpp

@@ -30,7 +30,7 @@
 #include <modules/basegl/shadercomponents/lightvolumecomponent.h>
 
 #include <inviwo/core/datastructures/light/lightingconfig.h>
-#include <inviwo/core/datastructures/light/pointlight.h>
+#include <inviwo/core/datastructures/light/lightsource.h>
 #include <inviwo/core/processors/processor.h>
 #include <inviwo/core/util/stringconversion.h>
 #include <modules/opengl/shader/shader.h>
@@ -84,18 +84,18 @@ std::string_view LightVolumeComponent::getName() const { return lightVolume_.get
 void LightVolumeComponent::process(Shader& shader, TextureUnitContainer& cont) {
     using namespace fmt::literals;
 
-    if (auto type = lightSource_.getData()->getLightSourceType(); type != LightSourceType::Point) {
-        throw Exception(SourceContext{}, "unsupported light source '{}', expected '{}'", type,
-                        LightSourceType::Point);
+    const auto& lightSource = *lightSource_.getData();
+    if (!std::holds_alternative<light::Point>(lightSource.light)) {
+        throw Exception(SourceContext{}, "unsupported light source '{}', expected '{}'",
+                        lightSource.type(), LightSourceType::Point);
     }
 
     utilgl::bindAndSetUniforms(shader, cont, lightVolume_);
     utilgl::setShaderUniforms(shader, scaling_);
-    const auto* pointlight = dynamic_cast<const PointLight*>(lightSource_.getData().get());
     utilgl::setShaderUniforms(shader,
                               LightingState{
                                   .shadingMode = shadingMode_,
-                                  .position = pointlight ? pointlight->getPosition() : vec3{1.0f},
+                                  .position = vec3{lightSource.position()},
                                   .ambient = ambientColor_,
                                   .diffuse = diffuseColor_,
                                   .specular = specularColor_,

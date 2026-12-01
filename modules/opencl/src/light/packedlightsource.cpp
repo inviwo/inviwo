@@ -29,18 +29,48 @@
 
 #include <modules/opencl/light/packedlightsource.h>
 
+#include <inviwo/core/util/stdextensions.h>
+
 #include <glm/trigonometric.hpp>
 
 namespace inviwo {
 
+namespace {
+
+float lightArea(const LightSource& ls) {
+    return std::visit(util::overloaded{
+                          [](const light::Area& a) { return static_cast<float>(a.area()); },
+                          [](const light::Point& p) { return static_cast<float>(p.area()); },
+                          [](const auto&) { return 0.0f; },
+                      },
+                      ls.light);
+}
+
+// cos(fov / 2), only meaningful for the cone light
+float lightCosFOV(const LightSource& ls) {
+    if (const auto* spot = std::get_if<light::Spot>(&ls.light)) {
+        return static_cast<float>(spot->partialVisibilityCos());
+    }
+    return 0.0f;
+}
+
+vec2 lightSize(const LightSource& ls) {
+    if (const auto* area = std::get_if<light::Area>(&ls.light)) {
+        return vec2{area->size};
+    }
+    return vec2{0.0f};
+}
+
+}  // namespace
+
 PackedLightSource baseLightToPackedLight(const LightSource* lightsource, float radianceScale) {
     PackedLightSource light;
     light.tm = mat4{lightsource->getCoordinateTransformer().getModelToWorldMatrix()};
-    light.radiance = vec4(radianceScale * lightsource->getIntensity(), 1.f);
-    light.type = static_cast<int>(lightsource->getLightSourceType());
-    light.area = lightsource->getArea();
-    light.cosFOV = std::cos(glm::radians(lightsource->getFieldOfView() / 2.f));
-    light.size = lightsource->getSize();
+    light.radiance = vec4(radianceScale * vec3{lightsource->intensity}, 1.f);
+    light.type = static_cast<int>(lightsource->type());
+    light.area = lightArea(*lightsource);
+    light.cosFOV = lightCosFOV(*lightsource);
+    light.size = lightSize(*lightsource);
     return light;
 }
 
@@ -49,14 +79,15 @@ PackedLightSource baseLightToPackedLight(const LightSource* lightsource, float r
     PackedLightSource light;
     light.tm =
         transformLightMat * mat4{lightsource->getCoordinateTransformer().getModelToWorldMatrix()};
-    light.radiance = vec4(radianceScale * lightsource->getIntensity(), 1.f);
-    light.type = static_cast<int>(lightsource->getLightSourceType());
-    light.area = lightsource->getArea();
-    light.cosFOV = std::cos(glm::radians(lightsource->getFieldOfView() / 2.f));
+    light.radiance = vec4(radianceScale * vec3{lightsource->intensity}, 1.f);
+    light.type = static_cast<int>(lightsource->type());
+    light.area = lightArea(*lightsource);
+    light.cosFOV = lightCosFOV(*lightsource);
     // Transform width and height.
-    mat4 invTransform = glm::inverse(light.tm);
-    vec4 transformedWidth = invTransform * vec4(lightsource->getSize().x, 0.f, 0.f, 0.f);
-    vec4 transformedHeight = invTransform * vec4(0.f, lightsource->getSize().y, 0.f, 0.f);
+    const mat4 invTransform = glm::inverse(light.tm);
+    const vec2 size = lightSize(*lightsource);
+    const vec4 transformedWidth = invTransform * vec4(size.x, 0.f, 0.f, 0.f);
+    const vec4 transformedHeight = invTransform * vec4(0.f, size.y, 0.f, 0.f);
     light.size.x = glm::length(vec3(transformedWidth));
     light.size.y = glm::length(vec3(transformedHeight));
 
