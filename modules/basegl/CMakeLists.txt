@@ -69,6 +69,7 @@ set(HEADER_FILES
     include/modules/basegl/processors/layerprocessing/layernormalization.h
     include/modules/basegl/processors/layerrenderer.h
     include/modules/basegl/processors/lightingraycaster.h
+    include/modules/basegl/processors/lightscatteringvolumegl.h
     include/modules/basegl/processors/lightvolumegl.h
     include/modules/basegl/processors/lightvolumeraycaster.h
     include/modules/basegl/processors/linerendererprocessor.h
@@ -219,6 +220,7 @@ set(SOURCE_FILES
     src/processors/layerprocessing/layernormalization.cpp
     src/processors/layerrenderer.cpp
     src/processors/lightingraycaster.cpp
+    src/processors/lightscatteringvolumegl.cpp
     src/processors/lightvolumegl.cpp
     src/processors/lightvolumeraycaster.cpp
     src/processors/linerendererprocessor.cpp
@@ -343,6 +345,9 @@ set(SHADER_FILES
     glsl/lighting/lightvolumeblend.frag
     glsl/lighting/lightvolumeblend.geom
     glsl/lighting/lightvolumeblend.vert
+    glsl/lighting/scatteringblend.frag
+    glsl/lighting/scatteringblend.geom
+    glsl/lighting/scatteringpropagation.frag
     glsl/linerenderer.frag
     glsl/linerenderer.geom
     glsl/linerenderer.vert

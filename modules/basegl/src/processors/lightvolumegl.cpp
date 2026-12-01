@@ -153,7 +153,15 @@ const ProcessorInfo LightVolumeGL::processorInfo_{
     The two results are blended based on the angle between the light direction and the closest
     axis. The transfer function determines the absorption inside the volume. Point and
     directional light sources are supported. The resulting light volume can be used by the
-    Lighting Raycaster to render volumetric shadows.
+    Lighting Raycaster or the Light Volume Raycaster to render volumetric shadows.
+
+    The propagation scheme and the axis blending follow Ropinski, Döring, Rezk-Salama:
+    *Interactive Volumetric Lighting Simulating Scattering and Shadowing*, IEEE Pacific
+    Visualization 2010. Only the shadowing (luminance) part of the paper is implemented, the
+    scattering of the chromaticity within a cone and the second pass towards the camera are not.
+    Consequently, with *Support Light Color* enabled the RGB channels only hold the light color
+    multiplied by the attenuation. Point lights located inside the volume are not handled. See
+    the Light Scattering Volume processor for a complete implementation of the paper.
     )"_unindentHelp,
 };
 const ProcessorInfo& LightVolumeGL::getProcessorInfo() const { return processorInfo_; }
