@@ -98,6 +98,26 @@ TEST(StorageFormat, VolumeFloat32ToFloat16) {
     }
 }
 
+TEST(StorageFormat, VolumeVec3Float32ToFloat16) {
+    auto ram = std::make_shared<VolumeRAMPrecision<vec3>>(size3_t{4, 4, 4});
+    for (auto& v : ram->getView()) {
+        v = vec3{0.5f, 1.5f, 2.5f};
+    }
+    Volume volume{ram};
+    utilgl::setStorageFormat(volume, utilgl::StorageFormat::Float16);
+
+    const auto* gl = volume.getRepresentation<VolumeGL>();
+    EXPECT_TRUE(gl->isLossy());
+    EXPECT_EQ(gl->getDataFormat(), DataFormat<vec3>::get());
+    const auto internal = gl->getTexture()->getInternalFormat();
+    EXPECT_TRUE(internal == GL_RGB16F || internal == GL_RGBA16F);
+
+    volume.getEditableRepresentation<VolumeGL>();
+    for (const auto& v : volumeView<vec3>(volume)) {
+        EXPECT_EQ(v, vec3(0.5f, 1.5f, 2.5f));
+    }
+}
+
 TEST(StorageFormat, VolumeFloat64ToFloat32) {
     const auto ram = makeVolumeRAM<double>(1.0 / 3.0, 0.1234567);
     const std::vector<double> ref(ram->getView().begin(), ram->getView().end());

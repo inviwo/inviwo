@@ -116,7 +116,7 @@ protected:
 }  // namespace
 
 TEST_F(DataLossyTest, LosslessConversionBecomesLastValid) {
-    TestData data{1.4};
+    const TestData data{1.4};
     const auto* b = data.getRepresentation<ReprB>();
     EXPECT_FALSE(b->isLossy());
     EXPECT_DOUBLE_EQ(b->value, 1.4);

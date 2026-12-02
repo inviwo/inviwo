@@ -72,23 +72,27 @@ std::optional<TextureStorage> lossyTextureStorage(const DataFormatBase* format,
         const auto& storageFormat = GLFormats::get(storageId);
         glFormat.internalFormat = storageFormat.internalFormat;
         glFormat.layoutQualifier = storageFormat.layoutQualifier;
-        return TextureStorage{client, glFormat, true};
+        return TextureStorage{.format = client, .glFormat = glFormat, .lossy = true};
     };
 
     switch (storage) {
         case StorageFormat::Float32:
             if (type == NumericType::Float && precision == 64) {
                 const auto* f32 = DataFormatBase::get(NumericType::Float, comp, 32);
-                return TextureStorage{f32, GLFormats::get(f32->getId()), true};
+                return TextureStorage{
+                    .format = f32, .glFormat = GLFormats::get(f32->getId()), .lossy = true};
             }
             break;
         case StorageFormat::Float16:
             if (type == NumericType::Float && precision >= 32) {
                 const auto* f32 = DataFormatBase::get(NumericType::Float, comp, 32);
                 auto glFormat = GLFormats::get(f32->getId());
-                glFormat.internalFormat = float16InternalFormats[comp - 1];
+                // Follow the f32 format for RGB, which uses RGBA internally on some platforms
+                glFormat.internalFormat = comp == 3 && glFormat.internalFormat == GL_RGBA32F
+                                              ? GL_RGBA16F
+                                              : float16InternalFormats[comp - 1];
                 glFormat.layoutQualifier = float16LayoutQualifiers[comp - 1];
-                return TextureStorage{f32, glFormat, true};
+                return TextureStorage{.format = f32, .glFormat = glFormat, .lossy = true};
             }
             break;
         case StorageFormat::UNorm8:
@@ -168,7 +172,8 @@ TextureStorage textureStorage(const DataFormatBase* format, StorageFormat storag
                   enumToStr(storage), *format);
     }
     try {
-        return TextureStorage{format, GLFormats::get(format->getId()), false};
+        return TextureStorage{
+            .format = format, .glFormat = GLFormats::get(format->getId()), .lossy = false};
     } catch (const OpenGLException&) {
         throw ConverterException(SourceContext{},
                                  "No GL texture format for '{}', a lossy storage format can be "

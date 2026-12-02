@@ -94,11 +94,11 @@ IVW_MODULE_OPENGL_API void setStorageFormat(Layer& layer, StorageFormat format);
  */
 struct IVW_MODULE_OPENGL_API TextureStorage {
     /// The format of the data transferred to and from the texture (client side)
-    const DataFormatBase* format;
+    const DataFormatBase* format{};
     /// GL format, type, and internal format of the texture
     GLFormat glFormat;
     /// True if the internal format can not represent @p format without loss of precision
-    bool lossy;
+    bool lossy{};
 };
 
 /**
