@@ -33,6 +33,9 @@
 #include <modules/opengl/openglutils.h>
 #include <modules/opengl/texture/textureutils.h>
 
+#include <memory>
+#include <ranges>
+
 namespace inviwo {
 
 // The Class Identifier has to be globally unique. Use a reverse DNS naming scheme
@@ -42,15 +45,15 @@ const ProcessorInfo GizmoRenderer::processorInfo_{
     "UI",                           // Category
     CodeState::Stable,              // Code state
     Tags::GL | Tag{"Interaction"},  // Tags
-    R"(Renders interactive transform gizmos on top of an optional background image and propagates
-       events first to the gizmo.)"_unindentHelp,
+    R"(Renders one or more interactive transform gizmos on top of an optional background image
+       and propagates events first to the gizmos.)"_unindentHelp,
 };
 
 const ProcessorInfo& GizmoRenderer::getProcessorInfo() const { return processorInfo_; }
 
 GizmoRenderer::GizmoRenderer()
     : Processor{}
-    , inport_{"inport", "Gizmo"_help}
+    , inport_{"inport", "Gizmos to render, accepts multiple connections"_help}
     , imageInport_{"imageInport", "Background image (optional)"_help}
     , outport_{"outport",
                "Output image with the interaction handles rendered on top of the "
@@ -71,18 +74,23 @@ void GizmoRenderer::process() {
     const utilgl::BlendModeState blend{gl::GLenum::GL_SRC_ALPHA,
                                        gl::GLenum::GL_ONE_MINUS_SRC_ALPHA};
 
-    const auto& gizmoData = *inport_.getData();
-
-    if (gizmoData.type == GizmoType::None) {
-        utilgl::deactivateCurrentTarget();
-        return;
-    }
-
     GizmoConfig config;
     gizmoProperties_.update(config);
 
-    // render gizmo
-    gizmoutil::renderGizmo(outport_, camera_.get(), gizmoData, config, gizmoResources_);
+    const auto visible = [](bool interacting) {
+        return std::views::filter([interacting](const std::shared_ptr<const GizmoData>& gizmo) {
+            return gizmo && gizmo->type != GizmoType::None &&
+                   (gizmo->state == GizmoDrawState::Interaction) == interacting;
+        });
+    };
+
+    // render gizmos with an ongoing interaction last to keep them on top
+    for (const auto& gizmo : inport_ | visible(false)) {
+        gizmoutil::renderGizmo(outport_, camera_.get(), *gizmo, config, gizmoResources_);
+    }
+    for (const auto& gizmo : inport_ | visible(true)) {
+        gizmoutil::renderGizmo(outport_, camera_.get(), *gizmo, config, gizmoResources_);
+    }
 
     utilgl::deactivateCurrentTarget();
 }

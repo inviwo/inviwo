@@ -94,6 +94,7 @@
 #include <modules/basegl/processors/meshpicking.h>
 #include <modules/basegl/processors/meshrenderprocessorgl.h>
 #include <modules/basegl/processors/multichannelraycaster.h>
+#include <modules/basegl/processors/planegizmo.h>
 #include <modules/basegl/processors/pointrenderer.h>
 #include <modules/basegl/processors/raycasting/analyticvolumeraycaster.h>
 #include <modules/basegl/processors/raycasting/atlasvolumeraycaster.h>
@@ -176,6 +177,7 @@ BaseGLModule::BaseGLModule(InviwoApplication* app) : InviwoModule(app, "BaseGL")
     registerProcessor<MultiChannelVolumeRaycaster>();
     registerProcessor<MultichannelRaycaster>();
     registerProcessor<InstanceRenderer>();
+    registerProcessor<PlaneGizmo>();
     registerProcessor<PointRenderer>();
     registerProcessor<RedGreenProcessor>();
     registerProcessor<SphereRenderer>();
