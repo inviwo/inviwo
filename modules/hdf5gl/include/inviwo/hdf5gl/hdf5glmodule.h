@@ -37,6 +37,10 @@ namespace inviwo {
 class IVW_MODULE_HDF5GL_API HDF5GLModule : public InviwoModule {
 public:
     explicit HDF5GLModule(InviwoApplication* app);
+    HDF5GLModule(const HDF5GLModule&) = delete;
+    HDF5GLModule(HDF5GLModule&&) = delete;
+    HDF5GLModule& operator=(const HDF5GLModule&) = delete;
+    HDF5GLModule& operator=(HDF5GLModule&&) = delete;
     virtual ~HDF5GLModule() = default;
 };
 

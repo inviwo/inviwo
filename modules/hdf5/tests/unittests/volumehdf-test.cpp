@@ -48,6 +48,7 @@
 #include <warn/pop>
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <numeric>
 #include <span>
@@ -90,7 +91,10 @@ void writeFile(const std::filesystem::path& path) {
 
 // Column major selection [x, y, z, t] selecting time step @p t
 std::vector<Selection> selectTime(size_t t) {
-    return {Selection{0, 0, 1}, Selection{0, 0, 1}, Selection{0, 0, 1}, Selection{t, 1, 1}};
+    return {Selection{.start = 0, .count = 0, .stride = 1},
+            Selection{.start = 0, .count = 0, .stride = 1},
+            Selection{.start = 0, .count = 0, .stride = 1},
+            Selection{.start = t, .count = 1, .stride = 1}};
 }
 
 class VolumeHDFTest : public ::testing::Test {
@@ -154,11 +158,10 @@ TEST_F(VolumeHDFTest, RejectsInvalidSelections) {
 TEST_F(VolumeHDFTest, ReadIntoConvertsFormat) {
     const VolumeHDF repr{handle(), selectTime(1)};
 
-    std::vector<std::byte> bytes(repr.getSizeInBytes(DataInt32::get()));
-    repr.readInto(bytes, DataInt32::get());
+    std::vector<std::int32_t> values(nx * ny * nz);
+    ASSERT_EQ(values.size() * sizeof(std::int32_t), repr.getSizeInBytes(DataInt32::get()));
+    repr.readInto(std::as_writable_bytes(std::span{values}), DataInt32::get());
 
-    const std::span<const std::int32_t> values{reinterpret_cast<const std::int32_t*>(bytes.data()),
-                                               nx * ny * nz};
     for (size_t z = 0; z < nz; ++z) {
         for (size_t y = 0; y < ny; ++y) {
             for (size_t x = 0; x < nx; ++x) {
@@ -175,7 +178,7 @@ TEST_F(VolumeHDFTest, ReadIntoRejectsWrongBufferSize) {
 }
 
 TEST_F(VolumeHDFTest, ConvertsToVolumeRAM) {
-    Volume volume{std::make_shared<VolumeHDF>(handle(), selectTime(2))};
+    const Volume volume{std::make_shared<VolumeHDF>(handle(), selectTime(2))};
 
     EXPECT_TRUE(volume.hasRepresentation<VolumeHDF>());
     EXPECT_FALSE(volume.hasRepresentation<VolumeRAM>());
@@ -192,9 +195,11 @@ TEST_F(VolumeHDFTest, ConvertsToVolumeRAM) {
 
 TEST_F(VolumeHDFTest, StridedSubSelection) {
     // x: every second starting at 1 -> {1, 3}; y: 1..2 -> {1, 2}; z: all -> {0, 1}
-    const std::vector<Selection> selection{Selection{1, 0, 2}, Selection{1, 2, 1},
-                                           Selection{0, 0, 1}, Selection{0, 1, 1}};
-    Volume volume{std::make_shared<VolumeHDF>(handle(), selection)};
+    const std::vector<Selection> selection{Selection{.start = 1, .count = 0, .stride = 2},
+                                           Selection{.start = 1, .count = 2, .stride = 1},
+                                           Selection{.start = 0, .count = 0, .stride = 1},
+                                           Selection{.start = 0, .count = 1, .stride = 1}};
+    const Volume volume{std::make_shared<VolumeHDF>(handle(), selection)};
     EXPECT_EQ(volume.getDimensions(), size3_t(2, 2, 2));
 
     const auto* ram = volume.getRepresentation<VolumeRAM>();
@@ -267,12 +272,13 @@ TEST_F(VolumeHDFTest, LazyGetVolumeAtPathReusesVolumeAndInvalidatesRAM) {
 }
 
 TEST_F(VolumeHDFTest, LazyTemporalLoaderProducesHDFBackedFrames) {
-    const HDF5TemporalVolumeLoader loader{handle(),
-                                          std::vector<Selection>(4, Selection{0, 0, 1}),
-                                          3,
-                                          Seconds{1.0},
-                                          VolumeConfig{},
-                                          Loading::Lazy};
+    const HDF5TemporalVolumeLoader loader{
+        handle(),
+        std::vector<Selection>(4, Selection{.start = 0, .count = 0, .stride = 1}),
+        3,
+        Seconds{1.0},
+        VolumeConfig{},
+        Loading::Lazy};
     EXPECT_EQ(loader.size(), nt);
 
     auto frame = loader.load(1, nullptr, {});

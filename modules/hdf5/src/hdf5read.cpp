@@ -180,7 +180,7 @@ void readData(const DataSet& dataset, const DimConfig<N>& config, const DataForm
     dataSpace.selectHyperslab(H5S_SELECT_SET, config.count.data(), config.start.data(),
                               config.stride.data(), nullptr);
 
-    H5::DataSpace memorySpace(static_cast<int>(N), config.selectedDimensions.data());
+    const H5::DataSpace memorySpace(static_cast<int>(N), config.selectedDimensions.data());
     memorySpace.selectAll();
 
     if (memorySpace.getSelectNpoints() != dataSpace.getSelectNpoints()) {

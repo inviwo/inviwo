@@ -82,7 +82,9 @@ void writeFile(const std::filesystem::path& path) {
 
 // Column major selection [x, y, z] selecting slice @p z
 std::vector<Selection> selectSlice(size_t z) {
-    return {Selection{0, 0, 1}, Selection{0, 0, 1}, Selection{z, 1, 1}};
+    return {Selection{.start = 0, .count = 0, .stride = 1},
+            Selection{.start = 0, .count = 0, .stride = 1},
+            Selection{.start = z, .count = 1, .stride = 1}};
 }
 
 class LayerHDFTest : public ::testing::Test {
@@ -139,8 +141,8 @@ TEST_F(LayerHDFTest, RejectsSelectionOfTooManyDimensions) {
 }
 
 TEST_F(LayerHDFTest, ConvertsToLayerRAMWithFormatConversion) {
-    Layer layer{std::make_shared<LayerHDF>(handle(), selectSlice(1),
-                                           LayerReprConfig{.formatId = DataFormatId::Float32})};
+    const Layer layer{std::make_shared<LayerHDF>(
+        handle(), selectSlice(1), LayerReprConfig{.formatId = DataFormatId::Float32})};
 
     EXPECT_TRUE(layer.hasRepresentation<LayerHDF>());
     EXPECT_FALSE(layer.hasRepresentation<LayerRAM>());
