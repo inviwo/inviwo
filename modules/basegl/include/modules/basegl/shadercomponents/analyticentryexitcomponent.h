@@ -31,6 +31,8 @@
 #include <modules/basegl/baseglmoduledefine.h>
 
 #include <inviwo/core/datastructures/coordinatetransformer.h>
+#include <inviwo/core/datastructures/geometry/plane.h>
+#include <inviwo/core/ports/datainport.h>
 #include <inviwo/core/ports/volumeport.h>
 #include <inviwo/core/properties/boolproperty.h>
 #include <inviwo/core/properties/compositeproperty.h>
@@ -65,6 +67,10 @@ class TextureUnitContainer;
  * z axis. Since only a single entry and exit point is produced, a ray passing through the hollow
  * center or a clipped away sector spans the full range from the first to the last intersection.
  *
+ * The geometry can additionally be clipped by up to `maxPlanes` planes, given in world space
+ * through the optional `planes` inport. Only the part on the positive side of each plane, i.e. in
+ * the direction of the normal, is kept (see Plane::isInside).
+ *
  * Like the EntryExitComponent, the setup segment defines `entryPoint`, `exitPoint`,
  * `entryPointDepth`, `exitPointDepth`, `rayLength`, and `rayDirection`. The `surfaceNormal`
  * sampler and `useSurfaceNormals` are declared for compatibility with other components, but
@@ -83,6 +89,8 @@ public:
 
     virtual std::string_view getName() const override;
 
+    virtual std::vector<std::tuple<Inport*, std::string>> getInports() override;
+
     virtual void process(Shader& shader, TextureUnitContainer& cont) override;
 
     virtual std::vector<Property*> getProperties() override;
@@ -90,6 +98,10 @@ public:
     virtual std::vector<Segment> getSegments() override;
 
     glm::dmat4 boundingBox() const;
+
+    static constexpr size_t maxPlanes = 16;
+
+    FlatMultiDataInport<Plane> planes;
 
     CompositeProperty geometry;
     OptionProperty<Shape> shape;

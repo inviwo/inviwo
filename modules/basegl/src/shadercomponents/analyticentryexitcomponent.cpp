@@ -31,12 +31,14 @@
 
 #include <inviwo/core/datastructures/volume/volume.h>
 #include <inviwo/core/properties/invalidationlevel.h>
+#include <inviwo/core/util/logcentral.h>
 #include <inviwo/core/util/glmmat.h>
 #include <inviwo/core/util/glmvec.h>
 #include <inviwo/core/util/stringconversion.h>
 #include <modules/opengl/shader/shader.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -145,8 +147,13 @@ AnalyticEntryExitComponent::AnalyticEntryExitComponent(
                    .set("Latitude range in degrees of the sphere to keep. The latitude is the "
                         "angle above the xy plane, i.e. -90 is the south and 90 the north "
                         "pole"_help)}
+    , planes{"planes",
+             "Optional planes in world space clipping the geometry. Only the part on the positive "
+             "side of each plane, in the direction of the normal, is kept"_help}
     , getTransform_{std::move(getTransform)}
     , cameraName_{cameraName} {
+
+    planes.setOptional(true);
 
     geometry.addProperties(shape, space, clipToVolume, origin, edge1, edge2, edge3, center, radius,
                            innerRadius, longitude, latitude);
@@ -180,6 +187,10 @@ AnalyticEntryExitComponent::AnalyticEntryExitComponent(VolumeInport& volume,
           cameraName) {}
 
 std::string_view AnalyticEntryExitComponent::getName() const { return "analyticentryexit"; }
+
+std::vector<std::tuple<Inport*, std::string>> AnalyticEntryExitComponent::getInports() {
+    return {{&planes, std::string{"default"}}};
+}
 
 glm::dmat4 AnalyticEntryExitComponent::boundingBox() const {
     switch (shape.getSelectedValue()) {
@@ -254,6 +265,29 @@ void AnalyticEntryExitComponent::process(Shader& shader, TextureUnitContainer&) 
     shader.setUniform(fmt::format("{}ClipLat", prefix), clipLat);
     shader.setUniform(fmt::format("{}LatRange", prefix),
                       glm::radians(vec2{latitude.getStart(), latitude.getEnd()}));
+
+    // Transform the planes to the shape space, a plane (n, d) with dot(n, x) + d >= 0 in world
+    // space becomes transpose(shapeToWorld) * (n, d) in shape space. The planes are normalized
+    // such that the tolerances in the shader are in units of the shape.
+    std::array<vec4, maxPlanes> shapePlanes{};
+    int numPlanes = 0;
+    if (valid && planes.isReady()) {
+        const auto worldToShapeT = glm::transpose(shapeToWorld);
+        for (const auto& plane : planes) {
+            if (static_cast<size_t>(numPlanes) == maxPlanes) {
+                log::warn("AnalyticEntryExitComponent: only the first {} planes are used",
+                          maxPlanes);
+                break;
+            }
+            const auto& n = plane->getNormal();
+            const auto p = worldToShapeT * dvec4{n, -glm::dot(n, plane->getPoint())};
+            const auto len = glm::length(dvec3{p});
+            if (len == 0.0 || !std::isfinite(len)) continue;
+            shapePlanes[numPlanes++] = vec4{p / len};
+        }
+    }
+    shader.setUniform(fmt::format("{}NumPlanes", prefix), numPlanes);
+    shader.setUniform(fmt::format("{}Planes", prefix), shapePlanes);
 }
 
 std::vector<Property*> AnalyticEntryExitComponent::getProperties() { return {&geometry}; }
@@ -273,9 +307,29 @@ uniform vec2 {0}LonRange;
 uniform bool {0}ClipLat;
 uniform vec2 {0}LatRange;
 
+// Clipping planes (n, d) in shape space, the part where dot(n, x) + d >= 0 is kept
+uniform int {0}NumPlanes;
+uniform vec4 {0}Planes[{1}];
+
 // Surface normals are not supported, declared for compatibility with other components
 uniform sampler2D surfaceNormal;
 const bool useSurfaceNormals = false;
+
+// Clip the parameter interval of the ray o + t * d by the clipping planes
+vec2 {0}ClipPlanes(in vec3 o, in vec3 d, in vec2 interval) {{
+    for (int i = 0; i < {0}NumPlanes; ++i) {{
+        float f = dot({0}Planes[i].xyz, o) + {0}Planes[i].w;
+        float nd = dot({0}Planes[i].xyz, d);
+        if (nd == 0.0) {{
+            if (f < 0.0) return vec2(1.0, 0.0);
+        }} else if (nd > 0.0) {{
+            interval.x = max(interval.x, -f / nd);
+        }} else {{
+            interval.y = min(interval.y, -f / nd);
+        }}
+    }}
+    return interval;
+}}
 
 // Intersect the ray o + t * d with the unit cube [0,1]^3.
 // Returns the parameter interval [t0, t1] inside the cube, t0 >= t1 means no intersection.
@@ -286,6 +340,10 @@ vec2 {0}IntersectParallelepiped(in vec3 o, in vec3 d) {{
     vec3 tMin = min(ta, tb);
     vec3 tMax = max(ta, tb);
     return vec2(max(max(tMin.x, tMin.y), tMin.z), min(min(tMax.x, tMax.y), tMax.z));
+}}
+
+vec2 {0}IntersectClippedParallelepiped(in vec3 o, in vec3 d) {{
+    return {0}ClipPlanes(o, d, {0}IntersectParallelepiped(o, d));
 }}
 
 // Intersect the ray o + t * d with a sphere of the given radius centered at the origin.
@@ -323,6 +381,9 @@ bool {0}InClippedSphere(in vec3 p) {{
         float lat = asin(clamp(p.z / r, -1.0, 1.0));
         if (lat < {0}LatRange.x - eps || lat > {0}LatRange.y + eps) return false;
     }}
+    for (int i = 0; i < {0}NumPlanes; ++i) {{
+        if (dot({0}Planes[i].xyz, p) + {0}Planes[i].w < -eps) return false;
+    }}
     return true;
 }}
 
@@ -333,10 +394,10 @@ void {0}Candidate(in vec3 o, in vec3 d, in float t, inout vec2 hull) {{
     }}
 }}
 
-// Plane through the z axis with the given normal
-void {0}PlaneCandidate(in vec3 o, in vec3 d, in vec3 n, inout vec2 hull) {{
+// Plane with the given normal n and offset w, i.e. dot(n, x) + w = 0
+void {0}PlaneCandidate(in vec3 o, in vec3 d, in vec3 n, in float w, inout vec2 hull) {{
     float nd = dot(n, d);
-    if (nd != 0.0) {0}Candidate(o, d, -dot(n, o) / nd, hull);
+    if (nd != 0.0) {0}Candidate(o, d, -(dot(n, o) + w) / nd, hull);
 }}
 
 // Cone with the apex at the origin around the z axis, points at the given latitude
@@ -365,13 +426,14 @@ void {0}ConeCandidates(in vec3 o, in vec3 d, in float lat, inout vec2 hull) {{
 }}
 
 // Intersect the ray o + t * d with the unit sphere centered at the origin, optionally clipped by
-// an inner radius and a longitude and latitude range.
+// an inner radius, a longitude and latitude range, and the clipping planes.
 // Returns the parameter interval [t0, t1] inside the sphere, t0 >= t1 means no intersection.
 // For a clipped sphere the interval spans from the first to the last point inside the shape.
 vec2 {0}IntersectSphere(in vec3 o, in vec3 d) {{
     vec2 outer;
     if (!{0}SphereRoots(o, d, 1.0, outer)) return vec2(1.0, 0.0);
-    if (!{0}ClipSphere) return outer;
+    // Without the inner radius and sector clipping the shape is convex
+    if (!{0}ClipSphere) return {0}ClipPlanes(o, d, outer);
 
     // The extremes of the ray inside the shape are either at the ends of the ray or on its boundary
     vec2 hull = vec2(1.0, 0.0);
@@ -387,12 +449,15 @@ vec2 {0}IntersectSphere(in vec3 o, in vec3 d) {{
         }}
     }}
     if ({0}ClipLon) {{
-        {0}PlaneCandidate(o, d, vec3(-sin({0}LonRange.x), cos({0}LonRange.x), 0.0), hull);
-        {0}PlaneCandidate(o, d, vec3(-sin({0}LonRange.y), cos({0}LonRange.y), 0.0), hull);
+        {0}PlaneCandidate(o, d, vec3(-sin({0}LonRange.x), cos({0}LonRange.x), 0.0), 0.0, hull);
+        {0}PlaneCandidate(o, d, vec3(-sin({0}LonRange.y), cos({0}LonRange.y), 0.0), 0.0, hull);
     }}
     if ({0}ClipLat) {{
         {0}ConeCandidates(o, d, {0}LatRange.x, hull);
         {0}ConeCandidates(o, d, {0}LatRange.y, hull);
+    }}
+    for (int i = 0; i < {0}NumPlanes; ++i) {{
+        {0}PlaneCandidate(o, d, {0}Planes[i].xyz, {0}Planes[i].w, hull);
     }}
     return hull;
 }}
@@ -444,9 +509,9 @@ vec3 rayDirection = rayLength > 0.0 ? (exitPoint - entryPoint) / rayLength : vec
 
 auto AnalyticEntryExitComponent::getSegments() -> std::vector<Segment> {
     const std::string_view shapeName =
-        shape.getSelectedValue() == Shape::Sphere ? "Sphere" : "Parallelepiped";
+        shape.getSelectedValue() == Shape::Sphere ? "Sphere" : "ClippedParallelepiped";
 
-    return {{.snippet = fmt::format(uniforms, prefix),
+    return {{.snippet = fmt::format(uniforms, prefix, maxPlanes),
              .placeholder = placeholder::uniform,
              .priority = 100},
             {.snippet = fmt::format(setup, prefix, cameraName_, shapeName),
