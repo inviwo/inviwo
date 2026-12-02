@@ -588,7 +588,7 @@
                                                 <MetaData content="0"/>
                                             </MetaDataItem>
                                         </MetaDataMap>
-                                        <value content="Gizmo: {0}&#x0A;Space: {1}&#x0A;&#x0A;Toggle the gizmo with &lt;M&gt; (move), &lt;R&gt; (rotate), and &lt;shift&gt; + &lt;M&gt; (both)."/>
+                                        <value content="Gizmo: {0}&#x0A;Space: {1}&#x0A;&#x0A;Q: hide/show all handles&#x0A;M: toggle move, R: toggle rotate&#x0A;A: cycle World / Model / Data"/>
                                     </Property>
                                     <Property type="org.inviwo.FloatVec2Property" identifier="position">
                                         <value x="0" y="1"/>

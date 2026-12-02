@@ -155,11 +155,13 @@ void Gizmo::setType(GizmoType type) { type_ = type; }
 
 GizmoType Gizmo::getType() const { return type_; }
 
-void Gizmo::setBasis(dmat4 basis) {
+void Gizmo::setBasis(dmat4 basis) { setBasis(basis, CoordinateSpace::World); }
+
+void Gizmo::setBasis(dmat4 basis, CoordinateSpace space) {
     // don't accept changes to the basis while an interaction is ongoing
     if (interaction_) return;
 
-    space_ = CoordinateSpace::World;
+    space_ = space;
     gizmoBasis_ = basis;
     onInvalidateCallback_.invokeAll();
 }

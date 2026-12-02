@@ -76,10 +76,10 @@ private:
     CameraProperty camera_;
     CompositeProperty interaction_;
     EventProperty cancelInteractionEvent_;
-    EventProperty hideGizmoShortcut_;
-    EventProperty moveShortcut_;
-    EventProperty rotateShortcut_;
-    EventProperty moveRotateShortcut_;
+    EventProperty toggleAllShortcut_;
+    EventProperty toggleMoveShortcut_;
+    EventProperty toggleRotateShortcut_;
+    EventProperty cycleAlignmentShortcut_;
 
     Gizmo gizmo_;
 };
@@ -188,66 +188,61 @@ TransformGizmo<T>::TransformGizmo()
                               IvwKey::Escape,
                               KeyState::Press,
                               KeyModifiers{flags::none}}
-    , hideGizmoShortcut_{"hideGizmo",
-                         "Hide Gizmo",
-                         "Shortcut to hide the gizmo"_help,
+    , toggleAllShortcut_{"hideGizmo",
+                         "Toggle Gizmo",
+                         "Hide all handles or show both move and rotation handles"_help,
                          [this](Event* e) {
-                             gizmoType_.setSelectedValue(GizmoType::None);
+                             gizmoType_.setSelectedValue(gizmoType_.get() == GizmoType::None
+                                                             ? GizmoType::MoveRotate
+                                                             : GizmoType::None);
                              e->markAsUsed();
                          },
                          IvwKey::Q,
                          KeyState::Press,
                          KeyModifiers{flags::none}}
-    , moveShortcut_{"moveGizmo",
-                    "Move Gizmo",
-                    "Shortcut to show the move gizmo"_help,
-                    [this](Event* e) {
-                        if (gizmo_.getType() != GizmoType::Move) {
-                            gizmoType_.setSelectedValue(GizmoType::Move);
-                        } else {
-                            gizmoType_.setSelectedValue(GizmoType::None);
-                        }
-                        e->markAsUsed();
-                    },
-                    IvwKey::M,
-                    KeyState::Press,
-                    KeyModifiers{flags::none}}
-    , rotateShortcut_{"rotateGizmo",
-                      "Rotation Gizmo",
-                      "Shortcut to show the rotation gizmo"_help,
-                      [this](Event* e) {
-                          if (gizmo_.getType() != GizmoType::Rotate) {
-                              gizmoType_.setSelectedValue(GizmoType::Rotate);
-                          } else {
-                              gizmoType_.setSelectedValue(GizmoType::None);
-                          }
-                          e->markAsUsed();
-                      },
-                      IvwKey::R,
-                      KeyState::Press,
-                      KeyModifiers{flags::none}}
-    , moveRotateShortcut_{"moveRotateGizmo",
-                          "Move-Rotation Gizmo",
-                          "Shortcut to show the move-rotation gizmo"_help,
+    , toggleMoveShortcut_{"moveGizmo",
+                          "Toggle Move",
+                          "Toggle move handles without changing rotation handles"_help,
                           [this](Event* e) {
-                              if (gizmo_.getType() != GizmoType::MoveRotate) {
-                                  gizmoType_.setSelectedValue(GizmoType::MoveRotate);
-                              } else {
-                                  gizmoType_.setSelectedValue(GizmoType::None);
-                              }
+                              const auto type = gizmoType_.get();
+                              gizmoType_.setSelectedValue(gizmoutil::gizmoTypeFrom(
+                                  !gizmoutil::hasMove(type), gizmoutil::hasRotate(type)));
                               e->markAsUsed();
                           },
                           IvwKey::M,
                           KeyState::Press,
-                          KeyModifier::Shift}
+                          KeyModifiers{flags::none}}
+    , toggleRotateShortcut_{"rotateGizmo",
+                            "Toggle Rotate",
+                            "Toggle rotation handles without changing move handles"_help,
+                            [this](Event* e) {
+                                const auto type = gizmoType_.get();
+                                gizmoType_.setSelectedValue(gizmoutil::gizmoTypeFrom(
+                                    gizmoutil::hasMove(type), !gizmoutil::hasRotate(type)));
+                                e->markAsUsed();
+                            },
+                            IvwKey::R,
+                            KeyState::Press,
+                            KeyModifiers{flags::none}}
+    , cycleAlignmentShortcut_{"cycleAlignment",
+                              "Cycle Alignment",
+                              "Cycle the transform space: World, Model, Data"_help,
+                              [this](Event* e) {
+                                  space_.setSelectedIndex((space_.getSelectedIndex() + 1) %
+                                                          space_.size());
+                                  e->markAsUsed();
+                              },
+                              IvwKey::A,
+                              KeyState::Press,
+                              KeyModifiers{flags::none}}
     , gizmo_{this, [this]() -> const Camera& { return camera_.get(); }} {
 
     addPorts(inport_, outport_, gizmoOutport_);
 
     outputProps_.addProperties(worldBasis_);
     outputProps_.setCollapsed(true);
-    interaction_.addProperties(cancelInteractionEvent_, hideGizmoShortcut_, moveShortcut_,
-                               rotateShortcut_, moveRotateShortcut_);
+    interaction_.addProperties(cancelInteractionEvent_, toggleAllShortcut_, toggleMoveShortcut_,
+                               toggleRotateShortcut_, cycleAlignmentShortcut_);
     interaction_.setCollapsed(true);
     addProperties(enable_, gizmoType_, space_, camera_, gizmoBasis_, outputProps_, interaction_);
 

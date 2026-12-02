@@ -181,6 +181,12 @@ public:
      */
     void setBasis(dmat4 basis);
     /**
+     * Set gizmo basis to @p basis in world coordinates. The gizmo axes are aligned with the world
+     * axes if @p space is CoordinateSpace::World, otherwise with the axes of @p basis. Has no
+     * effect during any interaction.
+     */
+    void setBasis(dmat4 basis, CoordinateSpace space);
+    /**
      * Set gizmo basis to @p basis given in @p space coordinates. Uses the coordinate transformer of
      * the spatial entity @p entity. Has no effect during any interaction.
      */
@@ -231,6 +237,21 @@ private:
 };
 
 namespace gizmoutil {
+
+constexpr bool hasMove(GizmoType type) {
+    return type == GizmoType::Move || type == GizmoType::MoveRotate;
+}
+
+constexpr bool hasRotate(GizmoType type) {
+    return type == GizmoType::Rotate || type == GizmoType::MoveRotate;
+}
+
+constexpr GizmoType gizmoTypeFrom(bool move, bool rotate) {
+    if (move && rotate) return GizmoType::MoveRotate;
+    if (move) return GizmoType::Move;
+    if (rotate) return GizmoType::Rotate;
+    return GizmoType::None;
+}
 
 IVW_MODULE_BASEGL_API double gizmoScale(const Camera& camera, size2_t screenDim,
                                         int pixelWidgetSize, const dmat4& gizmoBasis);

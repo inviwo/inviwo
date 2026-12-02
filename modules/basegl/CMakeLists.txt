@@ -77,6 +77,7 @@ set(HEADER_FILES
     include/modules/basegl/processors/meshpicking.h
     include/modules/basegl/processors/meshrenderprocessorgl.h
     include/modules/basegl/processors/multichannelraycaster.h
+    include/modules/basegl/processors/planegizmo.h
     include/modules/basegl/processors/pointrenderer.h
     include/modules/basegl/processors/raycasting/acceleratedvolumeraycaster.h
     include/modules/basegl/processors/raycasting/analyticvolumeraycaster.h
@@ -227,6 +228,7 @@ set(SOURCE_FILES
     src/processors/meshpicking.cpp
     src/processors/meshrenderprocessorgl.cpp
     src/processors/multichannelraycaster.cpp
+    src/processors/planegizmo.cpp
     src/processors/pointrenderer.cpp
     src/processors/raycasting/acceleratedvolumeraycaster.cpp
     src/processors/raycasting/analyticvolumeraycaster.cpp
