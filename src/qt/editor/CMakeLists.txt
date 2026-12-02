@@ -131,9 +131,24 @@ endif()
 
 ivw_group("Source Files" ${SOURCE_FILES})
 
-# Add resource file
-qt_add_resources(QRC_FILE ${IVW_RESOURCES_DIR}/changelog.qrc)
-source_group("Resource Files" FILES ${IVW_RESOURCES_DIR}/changelog.qrc ${QRC_FILE})
+# Embed the changelog entries (docs/changelog/*.md and their images) as Qt resources
+# under ":/changelog/", used by the welcome page when the source tree is not available.
+# The qrc file is generated so that new entries only require a reconfigure.
+set(IVW_CHANGELOG_DIR ${IVW_ROOT_DIR}/docs/changelog)
+file(GLOB CHANGELOG_FILES CONFIGURE_DEPENDS 
+    ${IVW_CHANGELOG_DIR}/*.md 
+    ${IVW_CHANGELOG_DIR}/images/*
+)
+set(CHANGELOG_QRC_CONTENT "<!DOCTYPE RCC>\n<RCC version=\"1.0\">\n    <qresource prefix=\"/changelog\">\n")
+foreach(file IN LISTS CHANGELOG_FILES)
+    file(RELATIVE_PATH alias ${IVW_CHANGELOG_DIR} ${file})
+    string(APPEND CHANGELOG_QRC_CONTENT "        <file alias=\"${alias}\">${file}</file>\n")
+endforeach()
+string(APPEND CHANGELOG_QRC_CONTENT "    </qresource>\n</RCC>\n")
+set(CHANGELOG_QRC ${CMAKE_CURRENT_BINARY_DIR}/changelog.qrc)
+file(CONFIGURE OUTPUT ${CHANGELOG_QRC} CONTENT "${CHANGELOG_QRC_CONTENT}" @ONLY)
+qt_add_resources(QRC_FILE ${CHANGELOG_QRC})
+source_group("Resource Files" FILES ${CHANGELOG_QRC} ${QRC_FILE})
 source_group("CMake Files" FILES CMakeLists.txt)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg SvgWidgets)

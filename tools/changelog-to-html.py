@@ -33,6 +33,7 @@ import urllib.request
 import urllib.error
 import json
 import pathlib
+import re
 
 import ivwpy.util
 from ivwpy.colorprint import *
@@ -40,11 +41,13 @@ from ivwpy.colorprint import *
 
 def makeCmdParser():
     parser = argparse.ArgumentParser(
-        description="Convert a github-flavored markdown (GFM) changelog to HTML",
+        description="Convert a github-flavored markdown (GFM) changelog to HTML. The input is "
+                    "either a single markdown file or a directory with one markdown file per entry "
+                    "named YYYY-MM-DD-title.md (docs/changelog)",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
     parser.add_argument('-i', '--input', type=pathlib.Path, required=True, action="store", dest="input",
-                        help='Markdown input file (GFM)')
+                        help='Markdown input file (GFM) or directory of changelog entries')
     parser.add_argument('-o', '--output', type=pathlib.Path, required=True, action='append',
                         dest="output", help='Output HTML file')
     return parser.parse_args()
@@ -89,25 +92,45 @@ htmlHeader = """<!DOCTYPE html>
 
 htmlBody = "</body></html>\n"
 changelogBegin = "Here we document changes"
+dateRegex = re.compile(r"^(\d{4}-\d{2}-\d{2})-?(.*)$")
+
+
+def entryToMarkdown(path: pathlib.Path) -> str:
+    """Convert a docs/changelog entry file into a "## YYYY-MM-DD Title" section"""
+    m = dateRegex.match(path.stem)
+    date, title = (m.group(1), m.group(2).replace('-', ' ')) if m else ("", path.stem)
+
+    body = path.read_text(encoding="utf-8").lstrip()
+    if body.startswith('#'):
+        heading, _, body = body.partition('\n')
+        heading = heading.lstrip('#').strip()
+        if date and heading.startswith(date):
+            heading = heading[len(date):].strip()
+        title = heading or title
+
+    return f"## {date} {title}".rstrip() + "\n\n" + body.strip() + "\n"
+
+
+def readChangelog(path: pathlib.Path) -> str:
+    if path.is_dir():
+        entries = sorted(path.glob("*.md"), key=lambda p: p.name, reverse=True)
+        return "\n".join(entryToMarkdown(entry) for entry in entries)
+
+    text = path.read_text(encoding="utf-8")
+    # remove first line starting with "Here we document changes..."
+    if text.startswith(changelogBegin):
+        text = text.split('\n', 2)[2]
+    return text
 
 
 def main(args):
     args = makeCmdParser()
 
     if not args.input.exists():
-        print_error("changelog-to-html.py was unable to locate the input file " + args.input)
+        print_error(f"changelog-to-html.py was unable to locate the input {args.input}")
         sys.exit(1)
 
-    try:
-        with open(args.input, mode="r", encoding="utf-8") as f:
-            text = f.read()
-    except FileNotFoundError:
-        print_error("changelog-to-html.py was unable to locate the input file " + args.input)
-        sys.exit(1)
-
-    # remove first line starting with "Here we document changes..."
-    if text.startswith(changelogBegin):
-        text = text.split('\n', 2)[2]
+    text = readChangelog(args.input)
 
     url = "https://api.github.com/markdown"
     headers = {

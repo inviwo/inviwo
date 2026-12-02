@@ -1,0 +1,3 @@
+# HDF5 read benchmarks
+
+Added the `bm-hdf5read` google benchmark (hdf5gl, built with `IVW_TEST_BENCHMARKS` and the GLFW module). It measures reading HDF5 volumes into `VolumeRAM` and `VolumeGL`, eagerly and lazily via `VolumeHDF`, for a single time step and for consecutive time steps through the `HDF5MultiFileTemporalVolumeLoader` and `TemporalVolume::prefetch`, for a configurable set of HDF5 internal thread counts. Point it at your own data with `--input=<file or directory>` (repeatable) and `--dataset=<path>`, see `--help`; without inputs a small synthetic dataset is generated. `hdf5::supportsInternalThreads()` and `hdf5::setInternalThreads()` are now free functions in `hdf5settings.h` (the static `HDF5Settings::supportsInternalThreads()` was removed).

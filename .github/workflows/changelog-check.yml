@@ -22,18 +22,18 @@ jobs:
       - name: "Checkout"
         uses: actions/checkout@v7
 
-      - name: "Check if CHANGELOG.md was modified"
+      - name: "Check if a changelog entry was added"
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh pr diff ${{ github.event.pull_request.number }} --name-only 2>/dev/null \
-              | grep -qx 'CHANGELOG.md'; then
+              | grep -qE '^docs/changelog/[^/]+\.md$'; then
             echo "changed=true"  >> "$GITHUB_OUTPUT"
-            echo "✅ CHANGELOG.md was updated in this PR — no suggestion needed."
+            echo "✅ A changelog entry in docs/changelog/ was added or updated in this PR — no suggestion needed."
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "⚠️  CHANGELOG.md was NOT updated in this PR."
+            echo "⚠️  No changelog entry in docs/changelog/ was added in this PR."
           fi
 
       - name: "Set up Python"

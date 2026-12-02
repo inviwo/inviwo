@@ -67,7 +67,7 @@ Detailed descriptions of how to use and develop new functionality can be found i
       - [Create modules](https://inviwo.org/manual-devguide-meta.html) to organize your new functionality.
       - [Build instructions](https://inviwo.org/manual-gettingstarted-build.html) details how to setup your environment.  
   - [API](https://inviwo.org/inviwo/doc) details all classes and functions in Inviwo.
-  - [Changelog](/CHANGELOG.md) contains info about new key functionalities and breaking changes.
+  - [Changelog](/docs/changelog) contains info about new key functionalities and breaking changes, one file per change (see [CHANGELOG.md](/CHANGELOG.md) for how to add an entry).
 
 For help and general discussion join us on our [Slack](https://join.slack.com/t/inviwo/shared_invite/enQtNTc2Nzc2NDQwNzIxLTRiMWM1ZWJiYjljZjkwNWE3OTk3MzYxODZlMDUyMzRmZjUzMzBiZjVhNTM3NWUyNzU1MjI4OWJjMzdkODViMzM) server
 

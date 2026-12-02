@@ -21,6 +21,7 @@ inviwo/
 ├── cmake/                # Reusable CMake helper functions and macros
 ├── data/                 # Example datasets (volumes, meshes, transfer functions)
 ├── docs/                 # Sphinx/Doxygen documentation sources, style guides
+│   └── changelog/        # One markdown file per changelog entry (YYYY-MM-DD-title.md)
 ├── ext/                  # Vendored external dependencies (flags, ticpp)
 ├── include/inviwo/       # Public C++ headers for the core framework
 │   ├── core/             # Framework core: processors, data structures, properties, algorithms
@@ -118,6 +119,12 @@ Run formatter: `clang-format -i <file>`
 - Exceptions are used for error reporting; use `Exception` from `<inviwo/core/util/exception.h>`
 - Use `log::error`, `log::warn`, `log::info` functions for logging, they use fmt-style formatting
 - All public API symbols need a DLL export macro (e.g., `IVW_CORE_API`, `IVW_MODULE_BASE_API`)
+
+### Changelog
+Changes that affect the public API or that other developers need to know about get a changelog
+entry. Each entry is its own file, `docs/changelog/YYYY-MM-DD-short-title.md`, starting with a
+`# Title` heading followed by the description (see `CHANGELOG.md`). Images go in
+`docs/changelog/images/`. Never edit existing entries to add new changes.
 
 ### Include Order (manual, not auto-sorted)
 1. Corresponding header (for `.cpp` files)
@@ -464,4 +471,4 @@ Every public class in a module needs the module's export macro (e.g., `IVW_MODUL
 - API reference: https://inviwo.org/inviwo/doc
 - Community modules: https://github.com/inviwo/modules
 - Slack: https://join.slack.com/t/inviwo/...
-- Changelog: [CHANGELOG.md](../CHANGELOG.md)
+- Changelog: [docs/changelog](../docs/changelog), see [CHANGELOG.md](../CHANGELOG.md) for the format
