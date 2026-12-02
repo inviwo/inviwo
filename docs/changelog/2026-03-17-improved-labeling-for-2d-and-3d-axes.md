@@ -1,0 +1,3 @@
+# Improved labeling for 2D and 3D axes
+
+Various algorithms for generating axis labels were implemented and can be found in `modules/plotting/algorithm/labeling.h`. Support was added for Heckbert's nice numbering, matplotlib's labeling algorithm, and the Extended Wilkinson algorithm by J. Talbot. These should produce "nice" labels given an optimal/maximum number of tick marks. In addition, there is also `LabelingAlgorithm::Limits` showing labels only for the minimum and maximum of the axis range and `LabelingAlgorithm::LimitsAndZero` with an additional tick at zero. The axis rendering has been refactored in that respect.

@@ -86,6 +86,10 @@
 #include <QFileSystemWatcher>
 #include <QDesktopServices>
 #include <QTextBrowser>
+#include <QTextCursor>
+#include <QScrollBar>
+#include <QTimer>
+#include <QDir>
 
 #include <md4c-html.h>
 
@@ -94,6 +98,11 @@
 #include <functional>
 #include <string>
 #include <utility>
+#include <span>
+#include <array>
+#include <vector>
+#include <optional>
+#include <cctype>
 
 #ifndef INVIWO_ALL_DYN_LINK
 struct InitQtChangelogResources {
@@ -108,13 +117,9 @@ namespace inviwo {
 
 namespace {
 
-constexpr std::string_view htmlHeader =
-    R"(<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<style type="text/css">
-    body {color: #9d9995;}
+// Applied as the default style sheet of the changelog document so that entries appended later
+// are styled like the initial ones. The text color comes from the widget palette / qss.
+constexpr std::string_view changelogCss = R"(
     a {color: #268bd2;}
     a:visited { color: #1E6A9E; }
     h1 { font-size:  xx-large; color: #268bd2; margin-bottom:1em; }
@@ -129,7 +134,7 @@ constexpr std::string_view htmlHeader =
         background-color: #4a4a4f;
     }
     code {
-        color: #c8c8c2; 
+        color: #c8c8c2;
         background-color: #4a4a4f;
     }
     .tk-kw  { color: #66d9ef; }
@@ -137,34 +142,90 @@ constexpr std::string_view htmlHeader =
     .tk-num { color: #f92672; }
     .tk-com { color: #a6a8aa; }
     .tk-fun { color: #a6e22e; }
-</style>
-</head>
-<body>
 )";
-constexpr std::string_view htmlFooter = "\n</body>\n</html>\n";
 
 constexpr std::string_view placeholder = R"(
-<p>For latest changes see <a href='https://github.com/inviwo/inviwo/blob/master/CHANGELOG.md'>
-https://github.com/inviwo/inviwo/blob/master/CHANGELOG.md</a>.
+<p>For latest changes see <a href='https://github.com/inviwo/inviwo/tree/master/docs/changelog'>
+https://github.com/inviwo/inviwo/tree/master/docs/changelog</a>.
 </p>)";
 
-std::string markdownToHtml(std::string_view markdown) {
-    // Strip leading "Here we document changes..." line (matches Python script behavior)
-    constexpr std::string_view changelogBegin = "Here we document changes";
-    if (markdown.starts_with(changelogBegin)) {
-        auto pos = markdown.find('\n');
-        if (pos != std::string_view::npos) {
-            pos = markdown.find('\n', pos + 1);  // skip two lines (the intro paragraph)
-            if (pos != std::string_view::npos) markdown = markdown.substr(pos + 1);
-        }
-    }
+// The changelog entries are embedded as resources at build time, see src/qt/editor/CMakeLists.txt
+constexpr std::string_view changelogResourceDir = ":/changelog";
 
-    const auto doc = util::md2doc(markdown);
-    return fmt::format("{}{}{}", htmlHeader, doc.str(), htmlFooter);
+struct ChangelogEntry {
+    QString path;       // file system path or resource path of the markdown file
+    std::string date;   // YYYY-MM-DD prefix of the file name, empty if missing
+    std::string title;  // title derived from the file name, used if the file has no heading
+};
+
+std::optional<std::filesystem::path> findChangelogDir() {
+    auto dir = filesystem::findBasePath() / "docs" / "changelog";
+    if (std::filesystem::is_directory(dir)) return dir;
+    return std::nullopt;
+}
+
+bool isDate(std::string_view str) {
+    // YYYY-MM-DD
+    if (str.size() != 10 || str[4] != '-' || str[7] != '-') return false;
+    return std::ranges::all_of(std::array{0, 1, 2, 3, 5, 6, 8, 9},
+                               [&](int i) { return std::isdigit(str[i]) != 0; });
+}
+
+// Lists the changelog entries in dir, newest first (the files are named YYYY-MM-DD-title.md)
+std::vector<ChangelogEntry> listChangelogEntries(const QString& dir) {
+    std::vector<ChangelogEntry> entries;
+    const auto files = QDir{dir}.entryList({"*.md"}, QDir::Files | QDir::Readable,
+                                           QDir::Name | QDir::Reversed | QDir::IgnoreCase);
+    for (const auto& file : files) {
+        const auto name = utilqt::fromQString(QFileInfo{file}.completeBaseName());
+        std::string_view rest = name;
+        std::string date;
+        if (rest.size() >= 10 && isDate(rest.substr(0, 10))) {
+            date = rest.substr(0, 10);
+            rest.remove_prefix(10);
+        }
+        std::string title{
+            util::trim(rest.substr(std::min(rest.find_first_not_of('-'), rest.size())))};
+        std::ranges::replace(title, '-', ' ');
+        entries.push_back({.path = dir + "/" + file, .date = date, .title = std::move(title)});
+    }
+    return entries;
+}
+
+// Turns the content of an entry file into the markdown that is rendered, i.e. a
+// "## YYYY-MM-DD Title" heading followed by the body. The title is taken from the first heading of
+// the file, which may be a plain "# Title" or the legacy "## YYYY-MM-DD Title" form.
+std::string entryToMarkdown(const ChangelogEntry& entry, std::string_view content) {
+    std::string_view title = entry.title;
+    std::string_view body = util::ltrim(content);
+    if (body.starts_with('#')) {
+        auto [heading, rest] = util::splitByFirst(body, '\n');
+        heading =
+            util::trim(heading.substr(std::min(heading.find_first_not_of('#'), heading.size())));
+        if (!entry.date.empty() && heading.starts_with(entry.date)) {
+            heading = util::trim(heading.substr(entry.date.size()));
+        }
+        if (!heading.empty()) title = heading;
+        body = rest;
+    }
+    return fmt::format("## {}{}{}\n\n{}", entry.date, entry.date.empty() ? "" : " ", title, body);
+}
+
+std::string renderChangelogEntry(const ChangelogEntry& entry) {
+    QFile file{entry.path};
+    if (!file.open(QFile::ReadOnly | QFile::Text)) return {};
+    const auto data = file.readAll();
+    const std::string_view content{data.constData(), static_cast<size_t>(data.size())};
+    return util::md2doc(entryToMarkdown(entry, content)).str();
 }
 
 }  // namespace
 
+/**
+ * Shows the changelog entries found in docs/changelog (or the embedded copies if the source tree
+ * is not available), newest first. Entries are rendered in batches, more are appended when the
+ * view is scrolled towards the end.
+ */
 class ChangeLog : public QTextBrowser {
 public:
     explicit ChangeLog(QWidget* parent) : QTextBrowser(parent), fileWatcher_{this} {
@@ -175,73 +236,119 @@ public:
         setUndoRedoEnabled(false);
         setAcceptRichText(false);
         setOpenExternalLinks(true);
+        document()->setDefaultStyleSheet(utilqt::toQString(changelogCss));
         document()->setIndentWidth(utilqt::emToPx(this, 1.5));
         document()->setDocumentMargin(0.0);
         setContentsMargins(0, 0, 0, 0);
 
-        if (auto changelog = findChangelog()) {
-            fileWatcher_.addPath(utilqt::toQString(*changelog));
-            connect(&fileWatcher_, &QFileSystemWatcher::fileChanged, this,
-                    [this](const QString& path) {
-                        auto file = QFile{path};
-                        if (file.exists()) {
-                            loadLog(file);
-
-                            if (!fileWatcher_.files().contains(path)) {
-                                fileWatcher_.addPath(path);
-                            }
-                        }
-                    });
+        if (const auto dir = findChangelogDir()) {
+            dir_ = utilqt::toQString(*dir);
+            // Rebuild when entries are added, removed, or edited in the source tree
+            fileWatcher_.addPath(dir_);
+            reloadTimer_.setSingleShot(true);
+            reloadTimer_.setInterval(250);
+            connect(&reloadTimer_, &QTimer::timeout, this, [this]() { reloadEntries(); });
+            connect(&fileWatcher_, &QFileSystemWatcher::directoryChanged, &reloadTimer_,
+                    qOverload<>(&QTimer::start));
+            connect(&fileWatcher_, &QFileSystemWatcher::fileChanged, &reloadTimer_,
+                    qOverload<>(&QTimer::start));
+        } else {
+            dir_ = utilqt::toQString(changelogResourceDir);
         }
+
+        loadMoreTimer_.setSingleShot(true);
+        // Give the lazy document layout time to settle before checking the scroll position
+        loadMoreTimer_.setInterval(100);
+        connect(&loadMoreTimer_, &QTimer::timeout, this, [this]() {
+            if (isVisible() && nearEnd()) loadMore(batchSize);
+        });
+        connect(verticalScrollBar(), &QScrollBar::valueChanged, &loadMoreTimer_,
+                qOverload<>(&QTimer::start));
+        connect(verticalScrollBar(), &QScrollBar::rangeChanged, &loadMoreTimer_,
+                qOverload<>(&QTimer::start));
     }
 
     void resizeEvent(QResizeEvent* event) override {
-        if (!document() || document()->isEmpty()) {
-            QFile file{findChangelog()
-                           .transform([](const auto& file) { return utilqt::toQString(file); })
-                           .value_or(QString{":/changelog.md"})};
-            loadLog(file);
+        if (!initialized_) {
+            // defer loading until the widget has a size, needed for scaling images
+            reloadEntries();
         }
-        QTextEdit::resizeEvent(event);
-    }
-
-    static std::optional<std::filesystem::path> findChangelog() {
-        auto changelog = filesystem::findBasePath() / "CHANGELOG.md";
-        if (std::filesystem::is_regular_file(changelog)) {
-            return changelog;
-        }
-        return std::nullopt;
-    }
-
-    void loadLog(QFile& file) {
-        if (file.open(QFile::ReadOnly | QFile::Text) && file.size() > 0) {
-            const auto log = file.readAll();
-            const std::string_view md{log.constData(), static_cast<size_t>(log.size())};
-            const auto html = markdownToHtml(md);
-            if (!html.empty()) {
-                setHtml(utilqt::toQString(html));
-                return;
-            }
-        }
-        setHtml(utilqt::toQString(fmt::format("{}{}{}", htmlHeader, placeholder, htmlFooter)));
+        loadMoreTimer_.start();
+        QTextBrowser::resizeEvent(event);
     }
 
 protected:
     QVariant loadResource(int type, const QUrl& name) override {
         if (type == QTextDocument::ImageResource) {
-            const auto path = ":/" + name.path();
-            if (QFile{path}.exists()) {
+            // image paths are relative to the changelog directory, e.g. images/foo.jpg
+            const auto path = dir_ + "/" + name.path();
+            if (QFile::exists(path)) {
                 const auto img = QImage{path};
-
-                if (width() == 0) return img;
-
-                return img.scaled(std::min(img.width(), width()), img.height(), Qt::KeepAspectRatio,
-                                  Qt::SmoothTransformation);
+                const auto maxWidth = viewport()->width();
+                if (maxWidth <= 0 || img.width() <= maxWidth) return img;
+                return img.scaledToWidth(maxWidth, Qt::SmoothTransformation);
             }
         }
         return QTextBrowser::loadResource(type, name);
     }
 
+private:
+    static constexpr size_t batchSize = 10;
+
+    bool nearEnd() const {
+        const auto* bar = verticalScrollBar();
+        return bar->maximum() - bar->value() <= bar->pageStep();
+    }
+
+    // Lists the entries anew and renders as many as were shown before, keeping the scroll position
+    void reloadEntries() {
+        initialized_ = true;
+        const auto scrollPos = verticalScrollBar()->value();
+        const auto count = std::max(loaded_, batchSize);
+
+        if (!fileWatcher_.files().isEmpty()) fileWatcher_.removePaths(fileWatcher_.files());
+        entries_ = listChangelogEntries(dir_);
+        loaded_ = 0;
+        if (entries_.empty()) {
+            setHtml(utilqt::toQString(placeholder));
+            return;
+        }
+        loadMore(count);
+        verticalScrollBar()->setValue(scrollPos);
+    }
+
+    void loadMore(size_t count) {
+        if (loaded_ >= entries_.size()) return;
+        const auto end = std::min(entries_.size(), loaded_ + count);
+
+        std::string html;
+        QStringList paths;
+        for (const auto& entry : std::span{entries_}.subspan(loaded_, end - loaded_)) {
+            html += renderChangelogEntry(entry);
+            paths.push_back(entry.path);
+        }
+        if (!dir_.startsWith(':') && !paths.isEmpty()) fileWatcher_.addPaths(paths);
+
+        if (loaded_ == 0) {
+            setHtml(utilqt::toQString(html));
+        } else {
+            // Append without touching the scroll position (unlike QTextEdit::append)
+            QTextCursor cursor{document()};
+            cursor.movePosition(QTextCursor::End);
+            cursor.beginEditBlock();
+            cursor.insertBlock();
+            cursor.insertHtml(utilqt::toQString(html));
+            cursor.endEditBlock();
+        }
+        loaded_ = end;
+    }
+
+    QString dir_;
+    std::vector<ChangelogEntry> entries_;
+    size_t loaded_ = 0;
+    bool initialized_ = false;
+    QTimer loadMoreTimer_;
+    QTimer reloadTimer_;
     QFileSystemWatcher fileWatcher_;
 };
 
@@ -284,54 +391,54 @@ class WorkspaceFilter : public QSortFilterProxyModel {
 public:
     explicit WorkspaceFilter(QObject* parent = nullptr)
         : QSortFilterProxyModel(parent)
-        , dsl_{{{.name = "file",
-                 .shortcut = "f",
-                 .description = "file name",
-                 .global = true,
-                 .match = matcher(Role::Name)},
-                {.name = "path",
-                 .shortcut = "/",
-                 .description = "file path",
-                 .global = true,
-                 .match = matcher(Role::Path)},
-                {.name = "title",
-                 .shortcut = "t",
-                 .description = "workspace title",
-                 .global = true,
-                 .match = annotationMatcher(&WorkspaceAnnotationsQt::getTitle)},
-                {.name = "author",
-                 .shortcut = "a",
-                 .description = "workspace author",
-                 .global = true,
-                 .match = annotationMatcher(&WorkspaceAnnotationsQt::getAuthor)},
-                {.name = "tags",
-                 .shortcut = "#",
-                 .description = "workspace tags",
-                 .global = true,
-                 .match = annotationMatcher(&WorkspaceAnnotationsQt::getTags)},
-                {.name = "category",
-                 .shortcut = "c",
-                 .description = "workspace category",
-                 .global = true,
-                 .match = annotationMatcher(&WorkspaceAnnotationsQt::getCategories)},
-                {.name = "processors",
-                 .shortcut = "p",
-                 .description =
-                     "search processor identifiers, display names, and class identifiers",
-                 .global = false,
-                 .match = [](std::string_view str, const std::any&, const QModelIndex& i) -> bool {
-                     const QVariant variant = utilqt::getData(i, Role::Annotations);
-                     if (variant.isValid()) {
-                         const auto info = qvariant_cast<WorkspaceInfo>(variant);
-                         for (const auto& item : info.annotations->getProcessorList()) {
-                             if (contains(item.type, str) || contains(item.identifier, str) ||
-                                 contains(item.displayName, str)) {
-                                 return true;
-                             }
-                         }
-                     }
-                     return false;
-                 }}}} {}
+        , dsl_{
+              {{.name = "file",
+                .shortcut = "f",
+                .description = "file name",
+                .global = true,
+                .match = matcher(Role::Name)},
+               {.name = "path",
+                .shortcut = "/",
+                .description = "file path",
+                .global = true,
+                .match = matcher(Role::Path)},
+               {.name = "title",
+                .shortcut = "t",
+                .description = "workspace title",
+                .global = true,
+                .match = annotationMatcher(&WorkspaceAnnotationsQt::getTitle)},
+               {.name = "author",
+                .shortcut = "a",
+                .description = "workspace author",
+                .global = true,
+                .match = annotationMatcher(&WorkspaceAnnotationsQt::getAuthor)},
+               {.name = "tags",
+                .shortcut = "#",
+                .description = "workspace tags",
+                .global = true,
+                .match = annotationMatcher(&WorkspaceAnnotationsQt::getTags)},
+               {.name = "category",
+                .shortcut = "c",
+                .description = "workspace category",
+                .global = true,
+                .match = annotationMatcher(&WorkspaceAnnotationsQt::getCategories)},
+               {.name = "processors",
+                .shortcut = "p",
+                .description = "search processor identifiers, display names, and class identifiers",
+                .global = false,
+                .match = [](std::string_view str, const std::any&, const QModelIndex& i) -> bool {
+                    const QVariant variant = utilqt::getData(i, Role::Annotations);
+                    if (variant.isValid()) {
+                        const auto info = qvariant_cast<WorkspaceInfo>(variant);
+                        for (const auto& item : info.annotations->getProcessorList()) {
+                            if (contains(item.type, str) || contains(item.identifier, str) ||
+                                contains(item.displayName, str)) {
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                }}}} {}
 
     bool filterAcceptsRow(int source_row, const QModelIndex& source_parent) const override {
         const auto index = sourceModel()->index(source_row, 0, source_parent);
@@ -427,16 +534,10 @@ WelcomeWidget::WelcomeWidget(InviwoApplication* app, QWidget* parent)
                 const auto action = util::getModifierAction(QApplication::keyboardModifiers());
                 const auto file = utilqt::toPath(filename);
                 switch (action) {
-                    case ModifierAction::AppendWorkspace:
-                        emit appendWorkspace(file);
-                        break;
-                    case ModifierAction::OpenWithPath:
-                        emit loadWorkspace(file, false);
-                        break;
+                    case ModifierAction::AppendWorkspace: emit appendWorkspace(file); break;
+                    case ModifierAction::OpenWithPath:    emit loadWorkspace(file, false); break;
                     case ModifierAction::None:
-                    default:
-                        emit loadWorkspace(file, isExample);
-                        break;
+                    default: emit loadWorkspace(file, isExample); break;
                 }
             };
             const auto updateLoadButtons = [this](const QModelIndex& index) {
@@ -950,7 +1051,7 @@ void WelcomeWidget::keyPressEvent(QKeyEvent* event) {
             loadWorkspaceBtn_->animateClick();
         }
         event->accept();
-    } else  if (event->key() == Qt::Key_Escape) {
+    } else if (event->key() == Qt::Key_Escape) {
         emit hideWelcomeWidget();
     }
     QWidget::keyPressEvent(event);

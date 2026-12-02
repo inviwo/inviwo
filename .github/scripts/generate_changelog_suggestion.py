@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Build a CHANGELOG.md suggestion prompt and post the AI result as a PR comment.
+"""Build a changelog entry suggestion prompt and post the AI result as a PR comment.
+
+Changelog entries live in docs/changelog/, one markdown file per change named
+YYYY-MM-DD-short-title.md (see CHANGELOG.md).
 
 The model call itself is delegated to the `actions/ai-inference` GitHub Action
 (GitHub Copilot CLI), so this script is split into two subcommands:
 
-  build-prompt  Gather the PR diff + CHANGELOG.md context and write the system
+  build-prompt  Gather the PR diff + recent changelog entries and write the system
                 and user prompt files consumed by actions/ai-inference.
   post-comment  Read the model response produced by actions/ai-inference and
                 upsert a single review comment on the PR.
@@ -14,8 +17,10 @@ Only GITHUB_TOKEN is required — no extra secrets or third-party dependencies.
 
 from __future__ import annotations
 
+import glob
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -25,6 +30,8 @@ from datetime import date
 MARKER          = "<!-- changelog-suggestion-bot -->"
 MAX_DIFF_CHARS  = 14_000   # keep well within model context limits
 MAX_CHANGELOG_CHARS = 3_000
+CHANGELOG_DIR   = "docs/changelog"
+NUM_EXAMPLE_ENTRIES = 3
 
 _TEMP = os.environ.get("RUNNER_TEMP", ".")
 SYSTEM_PROMPT_FILE = os.path.join(_TEMP, "changelog_system_prompt.txt")
@@ -87,6 +94,35 @@ def upsert_comment(repo: str, pr_number: str, body: str) -> None:
         print("Posted new bot comment.")
 
 
+def recent_entries(limit_chars: int = MAX_CHANGELOG_CHARS) -> str:
+    """Return the most recent changelog entries (file name + content) as a style reference."""
+    files = sorted(glob.glob(os.path.join(CHANGELOG_DIR, "*.md")), reverse=True)
+    parts: list[str] = []
+    total = 0
+    for path in files[:NUM_EXAMPLE_ENTRIES]:
+        with open(path, encoding="utf-8") as fh:
+            content = fh.read().strip()
+        text = f"--- {os.path.basename(path)} ---\n{content}\n"
+        if total + len(text) > limit_chars:
+            text = text[: max(0, limit_chars - total)]
+        parts.append(text)
+        total += len(text)
+        if total >= limit_chars:
+            break
+    return "\n".join(parts) if parts else f"(no entries found in {CHANGELOG_DIR}/)"
+
+
+def suggested_file_name(suggestion: str, today: str) -> str:
+    """Derive docs/changelog/YYYY-MM-DD-title.md from the first heading of the suggestion."""
+    title = "short-title"
+    for line in suggestion.splitlines():
+        if line.startswith("#"):
+            title = line.lstrip("#").strip()
+            break
+    slug = re.sub(r"[^a-zA-Z0-9]+", "-", title).strip("-").lower()[:60].rstrip("-") or "short-title"
+    return f"{CHANGELOG_DIR}/{today}-{slug}.md"
+
+
 # ── subcommands ──────────────────────────────────────────────────────────────
 
 def build_prompt() -> None:
@@ -103,25 +139,23 @@ def build_prompt() -> None:
         print(f"Warning: could not fetch PR diff: {exc}", file=sys.stderr)
         diff = "(diff unavailable)"
 
-    try:
-        with open("CHANGELOG.md", encoding="utf-8") as fh:
-            changelog_head = fh.read(MAX_CHANGELOG_CHARS)
-    except FileNotFoundError:
-        changelog_head = "(CHANGELOG.md not found)"
+    examples = recent_entries()
 
     system_prompt = f"""\
-You are a technical writer maintaining the CHANGELOG.md for Inviwo, an open-source
+You are a technical writer maintaining the changelog for Inviwo, an open-source
 C++/Python interactive visualization framework. The changelog documents changes that
 affect the public API or that other developers need to know about.
 
-Each entry follows this format:
-  ## YYYY-MM-DD Short descriptive title
+Each entry is a separate markdown file in {CHANGELOG_DIR}/ named YYYY-MM-DD-short-title.md
+with this content:
+  # Short descriptive title
   One or more paragraphs describing the change.
   Optional subsections (### Migration guide) for breaking changes.
   Optional code blocks (C++, Python, CMake, GLSL).
 
 Rules:
-- Use today's date: {today}
+- The first line must be a level one heading (# Title) with a short descriptive title.
+- Do not include the date in the file content; it is part of the file name ({today}).
 - Be concise but precise; name affected classes/functions/modules/headers.
 - If the change is a breaking API change add a brief "### Migration guide" subsection.
 - Match the tone and style of the existing entries shown below.
@@ -139,10 +173,10 @@ Code diff:
 {diff}
 ```
 
-Existing CHANGELOG.md (first {MAX_CHANGELOG_CHARS} chars — style reference only):
-{changelog_head}
+Most recent changelog entries (style reference only):
+{examples}
 
-Write a suitable CHANGELOG.md entry for this PR."""
+Write a suitable changelog entry for this PR."""
 
     with open(SYSTEM_PROMPT_FILE, "w", encoding="utf-8") as fh:
         fh.write(system_prompt)
@@ -168,11 +202,13 @@ def post_comment() -> None:
         print("No model response available — skipping comment.")
         return
 
-    comment = f"""{MARKER}
-## 📝 Suggested `CHANGELOG.md` entry
+    file_name = suggested_file_name(suggestion, date.today().strftime("%Y-%m-%d"))
 
-`CHANGELOG.md` was not updated in this PR. \
-Based on the diff, here is a suggested entry — add it at the **top** of `CHANGELOG.md` if appropriate:
+    comment = f"""{MARKER}
+## 📝 Suggested changelog entry
+
+No changelog entry was added in `{CHANGELOG_DIR}/` in this PR. \
+Based on the diff, here is a suggested entry — if appropriate, add it as a new file `{file_name}`:
 
 ```markdown
 {suggestion}

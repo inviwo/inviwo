@@ -1,0 +1,3 @@
+# Analytic Volume Raycaster
+
+Added the `AnalyticVolumeRaycaster` (basegl), a volume raycaster like the `StandardVolumeRaycaster` that does not need any entry and exit point images. Instead the entry and exit points are computed analytically in the fragment shader by intersecting each camera ray with a parallelepiped (origin and three edge vectors) or a sphere (center and radius). The geometry can be defined in the Data, Model, or World space of the volume, is optionally clipped against the volume bounding box, and is always clipped against the camera near and far planes. The functionality is provided by the new `AnalyticEntryExitComponent` shader component, which can replace the `EntryExitComponent` in other shader component based raycasters.
