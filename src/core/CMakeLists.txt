@@ -962,6 +962,8 @@ target_sources(inviwo-core
 ivw_define_standard_definitions(inviwo-core inviwo-core)
 ivw_define_standard_properties(inviwo-core)
 
+target_link_options(inviwo-core PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/LTCG>)
+
 # Special Core Defines
 target_compile_definitions(inviwo-core PUBLIC -DCMAKE_BUILD_TYPE=\"$<CONFIG>\")
 
