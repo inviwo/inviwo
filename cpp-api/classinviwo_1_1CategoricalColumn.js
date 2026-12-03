@@ -5,7 +5,7 @@ var classinviwo_1_1CategoricalColumn =
     [ "append", "classinviwo_1_1CategoricalColumn.html#a387def2663af6d9ec8b8007d512d729d", null ],
     [ "begin", "classinviwo_1_1CategoricalColumn.html#a19bfadf741f8bf965890f2879c0e4642", null ],
     [ "end", "classinviwo_1_1CategoricalColumn.html#ad1021b52656d93e8344717d7bf327503", null ],
-    [ "get", "classinviwo_1_1CategoricalColumn.html#a1da72e44b28f4ccc158c54d8dac66bf9", null ],
+    [ "get", "classinviwo_1_1CategoricalColumn.html#ac5642726d22249edcd51021b0c78600d", null ],
     [ "getAsDouble", "classinviwo_1_1CategoricalColumn.html#a68ede7fcb771bd07d23ba14dc2e6dcbc", null ],
     [ "getAsString", "classinviwo_1_1CategoricalColumn.html#ad1ef360a4eb5297b719b6b2b680d14af", null ],
     [ "getBuffer", "classinviwo_1_1CategoricalColumn.html#ae6ce6e97355f135168748690671562c0", null ],

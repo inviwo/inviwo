@@ -177,6 +177,7 @@ template&lt;typename F , typename T &gt; </td></tr>
 <div class="textblock"><div class="compoundTemplParams">template&lt;typename Self, typename Repr&gt;<br />
 class inviwo::Data&lt; Self, Repr &gt;</div><p>The base class for all data objects. </p>
 <p><a class="el" href="classinviwo_1_1Data.html" title="The base class for all data objects.">Data</a> is a handle class and, by it self does not have any data, it only stores metadata, and a list of representations. The representations is were the actually data is stored. A <a class="el" href="classinviwo_1_1Volume.html">Volume</a> can have a set of different representations, for example a <a class="el" href="classinviwo_1_1VolumeRAM.html">VolumeRAM</a> representation and a <a class="el" href="classinviwo_1_1VolumeGL.html">VolumeGL</a> representation. At any time at least one of the representations should be in a valid state. When ever we want to access the data of a volume we will ask the volume for a representation of some kind, and the handle is then responsible to try and provide that to us. If the requested representation is valid the handle can just return the that representation. If not, it will have to find a valid representation and try to either create the representation we wanted from the valid representation, if there was no representation of the kind we asked for around. Or if there is a invalid representation around, update that representation with the valid representation.</p>
+<p>Lossy representations: A converter can create a representation that only holds a reduced version of the data, for example a float16 <a class="el" href="classinviwo_1_1VolumeGL.html">VolumeGL</a> from a float32 <a class="el" href="classinviwo_1_1VolumeRAM.html">VolumeRAM</a>. Such a representation is marked as lossy (<a class="el" href="classinviwo_1_1DataRepresentation.html#a6e506c42b0a84a7fb957d0a1928837a9">DataRepresentation::isLossy</a>). A lossy representation can be valid, and will then be returned by getRepresentation, but it will never become the "last valid" representation, i.e. it is never used as the source when updating or creating other representations, and it is never used for querying properties like the data format of the <a class="el" href="classinviwo_1_1Data.html" title="The base class for all data objects.">Data</a> object. Any representation converted from a lossy representation is also considered lossy. Calling getEditableRepresentation, invalidateAllOther, or addRepresentation with a lossy representation will clear the lossy flag and make that representation the source of truth.</p>
 <p>Call getRepresentation to retrieve the data: </p><div class="fragment"><div class="line"><span class="comment">// Create a Buffer with a BufferRAM representation</span></div>
 <div class="line"><span class="keyword">auto</span> buffer = util::makeBuffer&lt;vec2&gt;(</div>
 <div class="line">{ {0.0f, 1.0f}, {-1.0f, -1.0f}, {1.0f, -1.0f} });</div>
@@ -209,7 +210,7 @@ template&lt;typename Self , typename Repr &gt; </div>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Add the representation and set it as last valid. The owner of the representation will be set to this object. </p><dl class="section note"><dt>Note</dt><dd>A representation can only be added to one <a class="el" href="classinviwo_1_1Data.html" title="The base class for all data objects.">Data</a> object. </dd></dl>
+<p>Add the representation and set it as last valid. The owner of the representation will be set to this object, and any lossy flag is cleared. </p><dl class="section note"><dt>Note</dt><dd>A representation can only be added to one <a class="el" href="classinviwo_1_1Data.html" title="The base class for all data objects.">Data</a> object. </dd></dl>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">representation</td><td>The representation to add </td></tr>
@@ -257,7 +258,7 @@ template&lt;typename T &gt; </div>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Get an editable representation. This will invalidate all other representations. They will now have to be updated from this one before use. </p><dl class="section see"><dt>See also</dt><dd><a class="el" href="#a6d094d4a0db9cb25a43411f1b1f83226">getRepresentation</a> and <a class="el" href="#a420e57ba8390dca6ff60b369115f5c00">invalidateAllOther</a> </dd></dl>
+<p>Get an editable representation. This will invalidate all other representations. They will now have to be updated from this one before use. If the representation was lossy the lossy flag is cleared, and it will be used as the source of truth. </p><dl class="section see"><dt>See also</dt><dd><a class="el" href="#a6d094d4a0db9cb25a43411f1b1f83226">getRepresentation</a> and <a class="el" href="#a420e57ba8390dca6ff60b369115f5c00">invalidateAllOther</a> </dd></dl>
 
 </div>
 </div>
@@ -342,7 +343,7 @@ template&lt;typename Self , typename Repr &gt; </div>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>This call will make all other representations invalid. You need to call this function if you are modifying a representation directly without calling getEditableRepresentation. getEditableRepresentation will automatically invalidate all other representations. </p><dl class="section see"><dt>See also</dt><dd><a class="el" href="#a5a0bc7c8cd54a98e41e600bda03e9936">getEditableRepresentation</a> </dd></dl>
+<p>This call will make all other representations invalid. You need to call this function if you are modifying a representation directly without calling getEditableRepresentation. getEditableRepresentation will automatically invalidate all other representations. If <code>repr</code> is lossy the lossy flag is cleared, and it will be used as the source of truth. </p><dl class="section see"><dt>See also</dt><dd><a class="el" href="#a5a0bc7c8cd54a98e41e600bda03e9936">getEditableRepresentation</a> </dd></dl>
 
 </div>
 </div>

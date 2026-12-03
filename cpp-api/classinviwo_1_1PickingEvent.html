@@ -97,7 +97,7 @@ $(function(){initNavTree('classinviwo_1_1PickingEvent.html',''); initResizable()
 <a href="#pub-methods">Public Member Functions</a> &#124;
 <a href="#pub-static-methods">Static Public Member Functions</a> &#124;
 <a href="classinviwo_1_1PickingEvent-members.html">List of all members</a>  </div>
-  <div class="headertitle"><div class="title">inviwo::PickingEvent Class Reference</div></div>
+  <div class="headertitle"><div class="title">inviwo::PickingEvent Class Reference<span class="mlabels"><span class="mlabel">final</span></span></div></div>
 </div><!--header-->
 <div class="contents">
 
@@ -210,6 +210,9 @@ KeyModifiers&#160;</td><td class="memItemRight" valign="bottom"><b>modifiers</b>
 <tr class="memitem:a31c253bad9bfeac08b0ba4094c3970e1" id="r_a31c253bad9bfeac08b0ba4094c3970e1"><td class="memItemLeft" align="right" valign="top"><a id="a31c253bad9bfeac08b0ba4094c3970e1" name="a31c253bad9bfeac08b0ba4094c3970e1"></a>
 <a class="el" href="classinviwo_1_1PickingEvent.html">PickingEvent</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1PickingEvent.html">PickingEvent</a> &amp;)</td></tr>
 <tr class="separator:a31c253bad9bfeac08b0ba4094c3970e1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a32c2e7fb4dc8dc111dc7d82b9a5cbcea" id="r_a32c2e7fb4dc8dc111dc7d82b9a5cbcea"><td class="memItemLeft" align="right" valign="top"><a id="a32c2e7fb4dc8dc111dc7d82b9a5cbcea" name="a32c2e7fb4dc8dc111dc7d82b9a5cbcea"></a>
+<a class="el" href="classinviwo_1_1PickingEvent.html">PickingEvent</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1PickingEvent.html">PickingEvent</a> &amp;&amp;) noexcept=default</td></tr>
+<tr class="separator:a32c2e7fb4dc8dc111dc7d82b9a5cbcea"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a80c4e75b10ff477dbd4c5b51205e9b13" id="r_a80c4e75b10ff477dbd4c5b51205e9b13"><td class="memItemLeft" align="right" valign="top"><a id="a80c4e75b10ff477dbd4c5b51205e9b13" name="a80c4e75b10ff477dbd4c5b51205e9b13"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>PickingEvent</b> (const <a class="el" href="classinviwo_1_1PickingAction.html">PickingAction</a> *pickingAction, <a class="el" href="classinviwo_1_1InteractionEvent.html">InteractionEvent</a> *event, PickingState state, PickingPressState pressState, PickingPressItem pressItem, PickingHoverState hoverState, PickingPressItems pressedState, size_t pickedGlobalId, size_t currentGlobalId, size_t pressedGlobalId, size_t previousGlobalId, dvec3 pressedNDC, dvec3 previousNDC)</td></tr>
 <tr class="separator:a80c4e75b10ff477dbd4c5b51205e9b13"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -219,6 +222,9 @@ KeyModifiers&#160;</td><td class="memItemRight" valign="bottom"><b>modifiers</b>
 <tr class="memitem:aa578476bc03756d4458fa0f8dafefa74" id="r_aa578476bc03756d4458fa0f8dafefa74"><td class="memItemLeft" align="right" valign="top"><a id="aa578476bc03756d4458fa0f8dafefa74" name="aa578476bc03756d4458fa0f8dafefa74"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>PickingEvent</b> (const <a class="el" href="classinviwo_1_1PickingEvent.html">PickingEvent</a> &amp;)</td></tr>
 <tr class="separator:aa578476bc03756d4458fa0f8dafefa74"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8ad4a43cb8e91ddaea898020cf588121" id="r_a8ad4a43cb8e91ddaea898020cf588121"><td class="memItemLeft" align="right" valign="top"><a id="a8ad4a43cb8e91ddaea898020cf588121" name="a8ad4a43cb8e91ddaea898020cf588121"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>PickingEvent</b> (<a class="el" href="classinviwo_1_1PickingEvent.html">PickingEvent</a> &amp;&amp;) noexcept=default</td></tr>
+<tr class="separator:a8ad4a43cb8e91ddaea898020cf588121"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0a61f56e76210386d608d3cd26e50178" id="r_a0a61f56e76210386d608d3cd26e50178"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0a61f56e76210386d608d3cd26e50178">print</a> (fmt::memory_buffer &amp;buff) const override</td></tr>
 <tr class="separator:a0a61f56e76210386d608d3cd26e50178"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6d7ed5ef73c155856dc61cfdb99023bb" id="r_a6d7ed5ef73c155856dc61cfdb99023bb"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d7ed5ef73c155856dc61cfdb99023bb">setToolTip</a> (std::string_view tooltip) const</td></tr>
@@ -269,9 +275,15 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:aec923593477ca941e09c07ca6b5addda inherit pro_methods_classinviwo_1_1Event" id="r_aec923593477ca941e09c07ca6b5addda"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>Event</b> (const <a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;rhs)=default</td></tr>
 <tr class="separator:aec923593477ca941e09c07ca6b5addda inherit pro_methods_classinviwo_1_1Event"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa9dad216505cc3178e719d4290ebea4e inherit pro_methods_classinviwo_1_1Event" id="r_aa9dad216505cc3178e719d4290ebea4e"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>Event</b> (<a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;&amp;rhs) noexcept=default</td></tr>
+<tr class="separator:aa9dad216505cc3178e719d4290ebea4e inherit pro_methods_classinviwo_1_1Event"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:adea31e84a455afbdbbc16e2fea5b6c44 inherit pro_methods_classinviwo_1_1Event" id="r_adea31e84a455afbdbbc16e2fea5b6c44"><td class="memItemLeft" align="right" valign="top">
 <a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;that)=default</td></tr>
 <tr class="separator:adea31e84a455afbdbbc16e2fea5b6c44 inherit pro_methods_classinviwo_1_1Event"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab57a1f5a73a998ee05d204eea3783fc0 inherit pro_methods_classinviwo_1_1Event" id="r_ab57a1f5a73a998ee05d204eea3783fc0"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;&amp;that) noexcept=default</td></tr>
+<tr class="separator:ab57a1f5a73a998ee05d204eea3783fc0 inherit pro_methods_classinviwo_1_1Event"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Handles object interaction in images. </p>

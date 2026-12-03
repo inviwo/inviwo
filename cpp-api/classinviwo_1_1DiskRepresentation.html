@@ -95,6 +95,7 @@ $(function(){initNavTree('classinviwo_1_1DiskRepresentation.html',''); initResiz
 <div class="header">
   <div class="summary">
 <a href="#pub-methods">Public Member Functions</a> &#124;
+<a href="#pro-methods">Protected Member Functions</a> &#124;
 <a href="classinviwo_1_1DiskRepresentation-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">inviwo::DiskRepresentation&lt; Repr, Self &gt; Class Template Reference<div class="ingroups"><a class="el" href="group__datastructures.html">Datastructures</a></div></div></div>
 </div><!--header-->
@@ -110,9 +111,6 @@ virtual <a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresen
 <tr class="memitem:af68ced6446ce758af84963e6dad50b38" id="r_af68ced6446ce758af84963e6dad50b38"><td class="memItemLeft" align="right" valign="top"><a id="af68ced6446ce758af84963e6dad50b38" name="af68ced6446ce758af84963e6dad50b38"></a>
 std::shared_ptr&lt; Repr &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>createRepresentation</b> (std::stop_token stop={}) const</td></tr>
 <tr class="separator:af68ced6446ce758af84963e6dad50b38"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a5c8d26e9cfcffa3b7399b9502877ff70" id="r_a5c8d26e9cfcffa3b7399b9502877ff70"><td class="memItemLeft" align="right" valign="top"><a id="a5c8d26e9cfcffa3b7399b9502877ff70" name="a5c8d26e9cfcffa3b7399b9502877ff70"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>DiskRepresentation</b> (const <a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;rhs)=default</td></tr>
-<tr class="separator:a5c8d26e9cfcffa3b7399b9502877ff70"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a73ac5585f28d235f770d8dd558d0f36e" id="r_a73ac5585f28d235f770d8dd558d0f36e"><td class="memItemLeft" align="right" valign="top"><a id="a73ac5585f28d235f770d8dd558d0f36e" name="a73ac5585f28d235f770d8dd558d0f36e"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>DiskRepresentation</b> (std::filesystem::path srcFile, <a class="el" href="classinviwo_1_1DiskRepresentationLoader.html">DiskRepresentationLoader</a>&lt; Repr &gt; *loader=nullptr)</td></tr>
 <tr class="separator:a73ac5585f28d235f770d8dd558d0f36e"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -122,15 +120,27 @@ const std::filesystem::path &amp;&#160;</td><td class="memItemRight" valign="bot
 <tr class="memitem:a1294af9a01373092095c7efb2d3120d3" id="r_a1294af9a01373092095c7efb2d3120d3"><td class="memItemLeft" align="right" valign="top"><a id="a1294af9a01373092095c7efb2d3120d3" name="a1294af9a01373092095c7efb2d3120d3"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>hasSourceFile</b> () const</td></tr>
 <tr class="separator:a1294af9a01373092095c7efb2d3120d3"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a7d53e1a3747b352a0130370008d982f5" id="r_a7d53e1a3747b352a0130370008d982f5"><td class="memItemLeft" align="right" valign="top"><a id="a7d53e1a3747b352a0130370008d982f5" name="a7d53e1a3747b352a0130370008d982f5"></a>
-<a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;that)=default</td></tr>
-<tr class="separator:a7d53e1a3747b352a0130370008d982f5"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a860fb8aee386c314764a052230e79fd8" id="r_a860fb8aee386c314764a052230e79fd8"><td class="memItemLeft" align="right" valign="top"><a id="a860fb8aee386c314764a052230e79fd8" name="a860fb8aee386c314764a052230e79fd8"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>setLoader</b> (<a class="el" href="classinviwo_1_1DiskRepresentationLoader.html">DiskRepresentationLoader</a>&lt; Repr &gt; *loader)</td></tr>
 <tr class="separator:a860fb8aee386c314764a052230e79fd8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aff3603335784e1d816e130b327ba2747" id="r_aff3603335784e1d816e130b327ba2747"><td class="memItemLeft" align="right" valign="top"><a id="aff3603335784e1d816e130b327ba2747" name="aff3603335784e1d816e130b327ba2747"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>updateRepresentation</b> (std::shared_ptr&lt; Repr &gt; dest, std::stop_token stop={}) const</td></tr>
 <tr class="separator:aff3603335784e1d816e130b327ba2747"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Member Functions</h2></td></tr>
+<tr class="memitem:a5c8d26e9cfcffa3b7399b9502877ff70" id="r_a5c8d26e9cfcffa3b7399b9502877ff70"><td class="memItemLeft" align="right" valign="top"><a id="a5c8d26e9cfcffa3b7399b9502877ff70" name="a5c8d26e9cfcffa3b7399b9502877ff70"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>DiskRepresentation</b> (const <a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;rhs)=default</td></tr>
+<tr class="separator:a5c8d26e9cfcffa3b7399b9502877ff70"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a456febe258aa4eec0e23d88f943bd57d" id="r_a456febe258aa4eec0e23d88f943bd57d"><td class="memItemLeft" align="right" valign="top"><a id="a456febe258aa4eec0e23d88f943bd57d" name="a456febe258aa4eec0e23d88f943bd57d"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>DiskRepresentation</b> (<a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:a456febe258aa4eec0e23d88f943bd57d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7d53e1a3747b352a0130370008d982f5" id="r_a7d53e1a3747b352a0130370008d982f5"><td class="memItemLeft" align="right" valign="top"><a id="a7d53e1a3747b352a0130370008d982f5" name="a7d53e1a3747b352a0130370008d982f5"></a>
+<a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;that)=default</td></tr>
+<tr class="separator:a7d53e1a3747b352a0130370008d982f5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7ef96869fa91b3b6d5d21c19df377188" id="r_a7ef96869fa91b3b6d5d21c19df377188"><td class="memItemLeft" align="right" valign="top"><a id="a7ef96869fa91b3b6d5d21c19df377188" name="a7ef96869fa91b3b6d5d21c19df377188"></a>
+<a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:a7ef96869fa91b3b6d5d21c19df377188"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><div class="compoundTemplParams">template&lt;typename Repr, typename Self&gt;<br />

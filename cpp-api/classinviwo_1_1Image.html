@@ -219,6 +219,9 @@ DataBuffer&#160;</td><td class="memItemRight" valign="bottom"><b>getPickingLayer
 <tr class="separator:a64837cce3f4cf1d7cd2fdb973925c025"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1a572976d9987ae02fdc1bbf1bb621d7" id="r_a1a572976d9987ae02fdc1bbf1bb621d7"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1a572976d9987ae02fdc1bbf1bb621d7">Image</a> (const <a class="el" href="classinviwo_1_1Image.html">Image</a> &amp;rhs, <a class="el" href="structinviwo_1_1NoData.html">NoData</a>, const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *colorLayerFormat=nullptr)</td></tr>
 <tr class="separator:a1a572976d9987ae02fdc1bbf1bb621d7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af9f068b19d860ebc8a6f52a288a8653d" id="r_af9f068b19d860ebc8a6f52a288a8653d"><td class="memItemLeft" align="right" valign="top"><a id="af9f068b19d860ebc8a6f52a288a8653d" name="af9f068b19d860ebc8a6f52a288a8653d"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>Image</b> (<a class="el" href="classinviwo_1_1Image.html">Image</a> &amp;&amp;rhs)</td></tr>
+<tr class="separator:af9f068b19d860ebc8a6f52a288a8653d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5928b27d7a64870e0dabe36bfd85e007" id="r_a5928b27d7a64870e0dabe36bfd85e007"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5928b27d7a64870e0dabe36bfd85e007">Image</a> (size2_t dimensions=LayerConfig::defaultDimensions, const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *format=DataFormatBase::get(LayerConfig::defaultFormatId))</td></tr>
 <tr class="memdesc:a5928b27d7a64870e0dabe36bfd85e007"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a new image with <code>dimensions</code> and <code>format</code>. The image will hold one color layer, one depth layer and one picking layer. The layers will not have any representations.  <br /></td></tr>
 <tr class="separator:a5928b27d7a64870e0dabe36bfd85e007"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -231,6 +234,9 @@ DataBuffer&#160;</td><td class="memItemRight" valign="bottom"><b>getPickingLayer
 <tr class="memitem:a6cb31bf8141577098a9729847ff50c22" id="r_a6cb31bf8141577098a9729847ff50c22"><td class="memItemLeft" align="right" valign="top"><a id="a6cb31bf8141577098a9729847ff50c22" name="a6cb31bf8141577098a9729847ff50c22"></a>
 <a class="el" href="classinviwo_1_1Image.html">Image</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1Image.html">Image</a> &amp;that)</td></tr>
 <tr class="separator:a6cb31bf8141577098a9729847ff50c22"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a987959c5e4a332aaadf3bc04da1819f7" id="r_a987959c5e4a332aaadf3bc04da1819f7"><td class="memItemLeft" align="right" valign="top"><a id="a987959c5e4a332aaadf3bc04da1819f7" name="a987959c5e4a332aaadf3bc04da1819f7"></a>
+<a class="el" href="classinviwo_1_1Image.html">Image</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1Image.html">Image</a> &amp;&amp;that)</td></tr>
+<tr class="separator:a987959c5e4a332aaadf3bc04da1819f7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9012d96986e25e62c743f1c197687a7f" id="r_a9012d96986e25e62c743f1c197687a7f"><td class="memItemLeft" align="right" valign="top">dvec4&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9012d96986e25e62c743f1c197687a7f">readPixel</a> (size2_t pos, LayerType layer, size_t index=0) const</td></tr>
 <tr class="separator:a9012d96986e25e62c743f1c197687a7f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0f7cf6a811b72212ea8e8376c211de7a" id="r_a0f7cf6a811b72212ea8e8376c211de7a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f7cf6a811b72212ea8e8376c211de7a">setDimensions</a> (size2_t dimensions)</td></tr>
@@ -380,9 +386,15 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a611c2ef101607dad0139bfae2d7c8ac8 inherit pro_methods_classinviwo_1_1DataGroup" id="r_a611c2ef101607dad0139bfae2d7c8ac8"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>DataGroup</b> (const <a class="el" href="classinviwo_1_1DataGroup.html">DataGroup</a>&lt; <a class="el" href="classinviwo_1_1Image.html">Image</a>, <a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &gt; &amp;rhs)</td></tr>
 <tr class="separator:a611c2ef101607dad0139bfae2d7c8ac8 inherit pro_methods_classinviwo_1_1DataGroup"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a170ae442078bcffc069dcd5e02b8f324 inherit pro_methods_classinviwo_1_1DataGroup" id="r_a170ae442078bcffc069dcd5e02b8f324"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>DataGroup</b> (<a class="el" href="classinviwo_1_1DataGroup.html">DataGroup</a> &amp;&amp;rhs)</td></tr>
+<tr class="separator:a170ae442078bcffc069dcd5e02b8f324 inherit pro_methods_classinviwo_1_1DataGroup"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a04658864b7a58f0755af4fd7a68ae50a inherit pro_methods_classinviwo_1_1DataGroup" id="r_a04658864b7a58f0755af4fd7a68ae50a"><td class="memItemLeft" align="right" valign="top">
 <a class="el" href="classinviwo_1_1DataGroup.html">DataGroup</a>&lt; <a class="el" href="classinviwo_1_1Image.html">Image</a>, <a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1DataGroup.html">DataGroup</a>&lt; <a class="el" href="classinviwo_1_1Image.html">Image</a>, <a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &gt; &amp;that)</td></tr>
 <tr class="separator:a04658864b7a58f0755af4fd7a68ae50a inherit pro_methods_classinviwo_1_1DataGroup"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a00a4b234e1ed34ba8690a33219e93ad8 inherit pro_methods_classinviwo_1_1DataGroup" id="r_a00a4b234e1ed34ba8690a33219e93ad8"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1DataGroup.html">DataGroup</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1DataGroup.html">DataGroup</a> &amp;&amp;that)</td></tr>
+<tr class="separator:a00a4b234e1ed34ba8690a33219e93ad8 inherit pro_methods_classinviwo_1_1DataGroup"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Member Typedef Documentation</h2>
 <a id="ab449f2096ff42ee27bff13ddbc27362e" name="ab449f2096ff42ee27bff13ddbc27362e"></a>

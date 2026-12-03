@@ -118,8 +118,8 @@ $(function(){initNavTree('classinviwo_1_1hdf5_1_1HDF5TemporalVolumeLoader.html',
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:a60d65d4a2d29021aa10e8a40dedd0cbd" id="r_a60d65d4a2d29021aa10e8a40dedd0cbd"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a60d65d4a2d29021aa10e8a40dedd0cbd">HDF5TemporalVolumeLoader</a> (<a class="el" href="classinviwo_1_1hdf5_1_1Handle.html">Handle</a> handle, std::vector&lt; <a class="el" href="structinviwo_1_1hdf5_1_1Selection.html">Selection</a> &gt; selection, size_t timeDimension, <a class="el" href="namespaceinviwo.html#a83e490c2cc11aedd60d23982a07f59b2">Seconds</a> dt, <a class="el" href="structinviwo_1_1VolumeConfig.html">VolumeConfig</a> config)</td></tr>
-<tr class="separator:a60d65d4a2d29021aa10e8a40dedd0cbd"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acf44090b67239b342ae07b9586f0717f" id="r_acf44090b67239b342ae07b9586f0717f"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acf44090b67239b342ae07b9586f0717f">HDF5TemporalVolumeLoader</a> (<a class="el" href="classinviwo_1_1hdf5_1_1Handle.html">Handle</a> handle, std::vector&lt; <a class="el" href="structinviwo_1_1hdf5_1_1Selection.html">Selection</a> &gt; selection, size_t timeDimension, <a class="el" href="namespaceinviwo.html#a83e490c2cc11aedd60d23982a07f59b2">Seconds</a> dt, <a class="el" href="structinviwo_1_1VolumeConfig.html">VolumeConfig</a> config, Loading loading=Loading::Eager)</td></tr>
+<tr class="separator:acf44090b67239b342ae07b9586f0717f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:affda28b1b5c2e600be69cf1c646cb50e" id="r_affda28b1b5c2e600be69cf1c646cb50e"><td class="memItemLeft" align="right" valign="top">virtual std::shared_ptr&lt; <a class="el" href="classinviwo_1_1Volume.html">Volume</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#affda28b1b5c2e600be69cf1c646cb50e">load</a> (size_t index, std::shared_ptr&lt; <a class="el" href="classinviwo_1_1Volume.html">Volume</a> &gt; reuse, std::stop_token stop) const override</td></tr>
 <tr class="separator:affda28b1b5c2e600be69cf1c646cb50e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8debf63b96d0b90e4cd7726c388ee52f" id="r_a8debf63b96d0b90e4cd7726c388ee52f"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="structinviwo_1_1VolumeConfig.html">VolumeConfig</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8debf63b96d0b90e4cd7726c388ee52f">prototype</a> () const override</td></tr>
@@ -146,10 +146,11 @@ Public Member Functions</h2></td></tr>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A VolumeLoader that reads one time-varying HDF5 dataset with rank &gt;= 4, treating one dimension as the time axis and the remaining three as the volume axes. </p>
 <p><code>selection</code> must have one entry per dataset dimension in column major (Inviwo) order, i.e. <code>[extraDims..., X, Y, Z]</code>, as returned by <a class="el" href="classinviwo_1_1hdf5_1_1DimSelectionsProperty.html#a424edcba5e056dc4b22f7d836f774503">DimSelectionsProperty::getSelection()</a>. The entry at <code>timeDimension</code> is re-targeted per frame; every other "extra" entry (i.e. every entry before the trailing X/Y/Z ones) must clamp to a single index, or construction throws.</p>
-<dl class="section note"><dt>Note</dt><dd><a class="el" href="#affda28b1b5c2e600be69cf1c646cb50e">load()</a> serializes all HDF5 access via an internal mutex since the underlying HDF5 C library is not guaranteed to be safe for concurrent use from the background thread pool that <a class="el" href="classinviwo_1_1TemporalVolume.html" title="Data structure for time-dependent volumetric data.">TemporalVolume</a> may invoke <a class="el" href="#affda28b1b5c2e600be69cf1c646cb50e">load()</a> from. </dd></dl>
+<dl class="section note"><dt>Note</dt><dd><a class="el" href="#affda28b1b5c2e600be69cf1c646cb50e">load()</a> serializes all HDF5 access via an internal mutex since the underlying HDF5 C library is not guaranteed to be safe for concurrent use from the background thread pool that <a class="el" href="classinviwo_1_1TemporalVolume.html" title="Data structure for time-dependent volumetric data.">TemporalVolume</a> may invoke <a class="el" href="#affda28b1b5c2e600be69cf1c646cb50e">load()</a> from.</dd></dl>
+<p>With Loading::Lazy the frames are backed by a <a class="el" href="classinviwo_1_1hdf5_1_1VolumeHDF.html" title="A VolumeRepresentation backed by a hyperslab of an HDF5 dataset.">VolumeHDF</a> representation and no voxel data is read in <a class="el" href="#affda28b1b5c2e600be69cf1c646cb50e">load()</a>. The data is instead read when the frame is converted to another representation, e.g. directly into a GL texture, on the thread requesting the conversion. Hence prefetching does not hide any file I/O in this mode. </p>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
-<a id="a60d65d4a2d29021aa10e8a40dedd0cbd" name="a60d65d4a2d29021aa10e8a40dedd0cbd"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a60d65d4a2d29021aa10e8a40dedd0cbd">&#9670;&#160;</a></span>HDF5TemporalVolumeLoader()</h2>
+<a id="acf44090b67239b342ae07b9586f0717f" name="acf44090b67239b342ae07b9586f0717f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acf44090b67239b342ae07b9586f0717f">&#9670;&#160;</a></span>HDF5TemporalVolumeLoader()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -177,7 +178,12 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="structinviwo_1_1VolumeConfig.html">VolumeConfig</a></td>          <td class="paramname"><span class="paramname"><em>config</em></span>&#160;)</td>
+          <td class="paramtype"><a class="el" href="structinviwo_1_1VolumeConfig.html">VolumeConfig</a></td>          <td class="paramname"><span class="paramname"><em>config</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Loading</td>          <td class="paramname"><span class="paramname"><em>loading</em><span class="paramdefsep"> = </span><span class="paramdefval">Loading::Eager</span></span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -188,6 +194,7 @@ Public Member Functions</h2></td></tr>
     <tr><td class="paramname">timeDimension</td><td>index into <code>selection</code> designating the time axis </td></tr>
     <tr><td class="paramname">dt</td><td>time between consecutive frames </td></tr>
     <tr><td class="paramname">config</td><td>the prototype <a class="el" href="structinviwo_1_1VolumeConfig.html">VolumeConfig</a> to use </td></tr>
+    <tr><td class="paramname">loading</td><td>whether to read the voxel data in <a class="el" href="#affda28b1b5c2e600be69cf1c646cb50e">load()</a> or defer it, see Loading </td></tr>
   </table>
   </dd>
 </dl>

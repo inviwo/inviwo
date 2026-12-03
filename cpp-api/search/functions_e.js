@@ -55,7 +55,7 @@ var searchData=
   ['operator_2d_52',['operator-',['../classinviwo_1_1BitSet.html#a5138f55b35c148640c70f1aacace8660',1,'inviwo::BitSet']]],
   ['operator_2d_3d_53',['operator-=',['../classinviwo_1_1BitSet.html#afd7eb5b876885c503088d4156a29c882',1,'inviwo::BitSet']]],
   ['operator_3c_3d_3e_54',['operator&lt;=&gt;',['../classinviwo_1_1Version.html#a8f80b76998d6c79d3e9b47db659077c6',1,'inviwo::Version']]],
-  ['operator_3d_55',['operator=',['../classinviwo_1_1Property.html#a598eba3cd58655000df58ce912d5a779',1,'inviwo::Property::operator=()'],['../classinviwo_1_1Observable.html#a0ab0efc8a80e36322a1197e8750e036b',1,'inviwo::Observable::operator=(const Observable&lt; T &gt; &amp;other)'],['../classinviwo_1_1Observable.html#aa777e45b1605475123b4ca51dd566988',1,'inviwo::Observable::operator=(Observable&lt; T &gt; &amp;&amp;that) noexcept']]],
+  ['operator_3d_55',['operator=',['../classinviwo_1_1Observable.html#a0ab0efc8a80e36322a1197e8750e036b',1,'inviwo::Observable::operator=(const Observable&lt; T &gt; &amp;other)'],['../classinviwo_1_1Observable.html#aa777e45b1605475123b4ca51dd566988',1,'inviwo::Observable::operator=(Observable&lt; T &gt; &amp;&amp;that) noexcept']]],
   ['operator_3d_3d_56',['operator==',['../classinviwo_1_1BitSet.html#a18c859a4e309cbbfe3618f18b54d8c05',1,'inviwo::BitSet::operator==()'],['../classinviwo_1_1TouchPoint.html#aa9a8f4d8a92c9936bef50e68e8d3f053',1,'inviwo::TouchPoint::operator==()'],['../structinviwo_1_1util_1_1detailzip_1_1zipIterator.html#acf049f070fb78feefe03fb0c4802ce47',1,'inviwo::util::detailzip::zipIterator::operator==()'],['../namespaceinviwo.html#a9ebb97c8b7082088f096b5f7bfbf425a',1,'inviwo::operator==()']]],
   ['operator_5b_5d_57',['operator[]',['../classinviwo_1_1ViewManager.html#ad8ef6f4368971ae2be255dfc211e1748',1,'inviwo::ViewManager']]],
   ['operator_5e_58',['operator^',['../classinviwo_1_1BitSet.html#a6c24636725e9997fe17438ff2d3fb131',1,'inviwo::BitSet']]],
@@ -81,6 +81,7 @@ var searchData=
   ['ordinalrefsymmetricvector_78',['ordinalRefSymmetricVector',['../namespaceinviwo_1_1util.html#a6f57559577f5aec3ec856e38b2b4d58c',1,'inviwo::util']]],
   ['ordinalscale_79',['ordinalScale',['../namespaceinviwo_1_1util.html#ae10672d3ce62a8142941c05a182ca335',1,'inviwo::util']]],
   ['ordinalsymmetricvector_80',['ordinalSymmetricVector',['../namespaceinviwo_1_1util.html#aa58b65316e88fa13b51e3f2a3093b066',1,'inviwo::util']]],
-  ['outport_81',['Outport',['../classinviwo_1_1Outport.html#ad78341c428fbde3f94c9c53f3eca9ae5',1,'inviwo::Outport']]],
-  ['outputconfig_82',['outputConfig',['../classinviwo_1_1LayerColorMapping.html#a281e78e7f09db0e3867bbbf9ce81df6d',1,'inviwo::LayerColorMapping::outputConfig()'],['../classinviwo_1_1LayerGLProcessor.html#a70b327ac7d0eb87a39ad53949ff02d15',1,'inviwo::LayerGLProcessor::outputConfig()']]]
+  ['orthvec_81',['orthvec',['../namespaceinviwo_1_1util.html#a91de77a3b69e7a12ce6e39de4b66d6ac',1,'inviwo::util']]],
+  ['outport_82',['Outport',['../classinviwo_1_1Outport.html#ad78341c428fbde3f94c9c53f3eca9ae5',1,'inviwo::Outport']]],
+  ['outputconfig_83',['outputConfig',['../classinviwo_1_1LayerColorMapping.html#a281e78e7f09db0e3867bbbf9ce81df6d',1,'inviwo::LayerColorMapping::outputConfig()'],['../classinviwo_1_1LayerGLProcessor.html#a70b327ac7d0eb87a39ad53949ff02d15',1,'inviwo::LayerGLProcessor::outputConfig()']]]
 ];

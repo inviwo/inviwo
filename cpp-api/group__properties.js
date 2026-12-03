@@ -29,7 +29,7 @@ var group__properties =
     [ "inviwo::ButtonProperty", "classinviwo_1_1ButtonProperty.html", [
       [ "clone", "classinviwo_1_1ButtonProperty.html#a6bb25b2069689d864eef456ca4be3484", null ],
       [ "isDefaultState", "classinviwo_1_1ButtonProperty.html#abf53d014f07bb288f36252424ae7bfb2", null ],
-      [ "pressButton", "classinviwo_1_1ButtonProperty.html#a637b405629583ba953d8d379c4222bae", null ],
+      [ "pressButton", "classinviwo_1_1ButtonProperty.html#acffae15717f1ec06e45ee1552a9a4612", null ],
       [ "resetToDefaultState", "classinviwo_1_1ButtonProperty.html#a18f95b0d4ab0ff43d801c0f884c8f334", null ],
       [ "set", "classinviwo_1_1ButtonProperty.html#af26ac301f921fd9c6ea16c830e290859", null ]
     ] ],
@@ -246,13 +246,12 @@ var group__properties =
       [ "getOffset", "classinviwo_1_1PositionProperty.html#a444a62b25bbf1e8d66f0191a3c301def", null ],
       [ "set", "classinviwo_1_1PositionProperty.html#a8c125ccc65d07d1559c59e8e0ebb7f7a", null ],
       [ "set", "classinviwo_1_1PositionProperty.html#aa03c07aba9c351324d45afc15405f1d6", null ],
-      [ "setPositionSemantics", "classinviwo_1_1PositionProperty.html#a30bff98a7269e0b7c8527d0fac282402", null ],
+      [ "setPositionSemantics", "classinviwo_1_1PositionProperty.html#a3172ce58b374cdc4a5d5685ffdc7d18f", null ],
       [ "updatePosition", "classinviwo_1_1PositionProperty.html#a06b8ec0b92f96688e882d426a2d1c2e8", null ]
     ] ],
     [ "inviwo::Property", "classinviwo_1_1Property.html", [
       [ "OnChangeBlocker", "classinviwo_1_1Property_1_1OnChangeBlocker.html", null ],
       [ "~Property", "classinviwo_1_1Property.html#a9b2a797af0670c15a136a19ab4000f91", null ],
-      [ "Property", "classinviwo_1_1Property.html#a7387df70147c540ee4f5f388796bae32", null ],
       [ "accept", "classinviwo_1_1Property.html#a8878e208b706deda7f6d3d25c71d8bed", null ],
       [ "clearInitiatingWidget", "classinviwo_1_1Property.html#a9b18b9392d85f49d4cc2383732ecbc0e", null ],
       [ "clone", "classinviwo_1_1Property.html#a19eaea363ee6030a64fa200e41632667", null ],
@@ -267,7 +266,6 @@ var group__properties =
       [ "needsSerialization", "classinviwo_1_1Property.html#a5933d478d96b4d32cae4addc9278ca0d", null ],
       [ "onChange", "classinviwo_1_1Property.html#a357c3e31fa6be2eaf62ab8a8b88a0011", null ],
       [ "onChangeScoped", "classinviwo_1_1Property.html#a2728d6de489f511a5e59e3fa8a7f079a", null ],
-      [ "operator=", "classinviwo_1_1Property.html#a598eba3cd58655000df58ce912d5a779", null ],
       [ "registerWidget", "classinviwo_1_1Property.html#af8646a9dd52ea2bd7f33b3a6b1410739", null ],
       [ "removeOnChange", "classinviwo_1_1Property.html#abfda99987e6f642277b60a2cf4e97e4f", null ],
       [ "resetToDefaultState", "classinviwo_1_1Property.html#a830d401ea0e6ca121e249b48e237ee49", null ],

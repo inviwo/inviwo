@@ -97,7 +97,8 @@ $(function(){initNavTree('namespaceinviwo_1_1utilgl.html',''); initResizable(); 
 <a href="#nested-classes">Classes</a> &#124;
 <a href="#typedef-members">Typedefs</a> &#124;
 <a href="#enum-members">Enumerations</a> &#124;
-<a href="#func-members">Functions</a>  </div>
+<a href="#func-members">Functions</a> &#124;
+<a href="#var-members">Variables</a>  </div>
   <div class="headertitle"><div class="title">inviwo::utilgl Namespace Reference</div></div>
 </div><!--header-->
 <div class="contents">
@@ -168,6 +169,8 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structinviwo_1_1utilgl_1_1TexParameter.html">TexParameter</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">RAII object for texture parameters of a texture bound to a given texture unit.  <a href="structinviwo_1_1utilgl_1_1TexParameter.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structinviwo_1_1utilgl_1_1TextureStorage.html">TextureStorage</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structinviwo_1_1utilgl_1_1Viewport.html">Viewport</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">representation of an OpenGL viewport with setter and getter  <a href="structinviwo_1_1utilgl_1_1Viewport.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -194,6 +197,16 @@ Enumerations</h2></td></tr>
 , <b>SignNormalized</b>
  }</td></tr>
 <tr class="separator:a9ed885ea943cc18a03af9df4a2a22c44"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a43bb6c7f9844cc242c455e6d96e44edf" id="r_a43bb6c7f9844cc242c455e6d96e44edf"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">StorageFormat</a> : std::uint8_t { <br />
+&#160;&#160;<b>Default</b>
+, <b>Float32</b>
+, <b>Float16</b>
+, <b>UNorm8</b>
+, <br />
+&#160;&#160;<b>SNorm8</b>
+<br />
+ }</td></tr>
+<tr class="separator:a43bb6c7f9844cc242c455e6d96e44edf"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
@@ -439,6 +452,8 @@ IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><b
 <tr class="memitem:a2123cc927f8b9002dd99a5c45b355c63" id="r_a2123cc927f8b9002dd99a5c45b355c63"><td class="memItemLeft" align="right" valign="top"><a id="a2123cc927f8b9002dd99a5c45b355c63" name="a2123cc927f8b9002dd99a5c45b355c63"></a>
 IVW_MODULE_OPENGL_API bool&#160;</td><td class="memItemRight" valign="bottom"><b>configureOpenGLDebugMessages</b> (utilgl::debug::Severity severity)</td></tr>
 <tr class="separator:a2123cc927f8b9002dd99a5c45b355c63"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a99a801796434602e1757362be5b1eaba" id="r_a99a801796434602e1757362be5b1eaba"><td class="memItemLeft" align="right" valign="top">IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a99a801796434602e1757362be5b1eaba">convertFloatPrecision</a> (const void *src, const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *srcFormat, void *dst, const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *dstFormat, size_t count)</td></tr>
+<tr class="separator:a99a801796434602e1757362be5b1eaba"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a373e90846fbe44673190359837e7f515" id="r_a373e90846fbe44673190359837e7f515"><td class="memItemLeft" align="right" valign="top"><a id="a373e90846fbe44673190359837e7f515" name="a373e90846fbe44673190359837e7f515"></a>
 IVW_MODULE_OPENGL_API InterpolationType&#160;</td><td class="memItemRight" valign="bottom"><b>convertInterpolationFromGL</b> (GLenum interpolation)</td></tr>
 <tr class="separator:a373e90846fbe44673190359837e7f515"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -472,6 +487,12 @@ IVW_MODULE_OPENGL_API GLenum&#160;</td><td class="memItemRight" valign="bottom">
 <tr class="memitem:a25c43e461f81dcd13db2ad4bcb2f71ee" id="r_a25c43e461f81dcd13db2ad4bcb2f71ee"><td class="memItemLeft" align="right" valign="top"><a id="a25c43e461f81dcd13db2ad4bcb2f71ee" name="a25c43e461f81dcd13db2ad4bcb2f71ee"></a>
 IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><b>deactivateCurrentTarget</b> ()</td></tr>
 <tr class="separator:a25c43e461f81dcd13db2ad4bcb2f71ee"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a483a0be80a9c05c16a447fe13808f8b6" id="r_a483a0be80a9c05c16a447fe13808f8b6"><td class="memTemplParams" colspan="2">template&lt;typename Tex , typename RAM &gt; </td></tr>
+<tr class="memitem:a483a0be80a9c05c16a447fe13808f8b6"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="#a483a0be80a9c05c16a447fe13808f8b6">downloadFromTexture</a> (const Tex &amp;texture, RAM &amp;dst)</td></tr>
+<tr class="separator:a483a0be80a9c05c16a447fe13808f8b6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5fb075af88bd159b837ff41987ca5c06" id="r_a5fb075af88bd159b837ff41987ca5c06"><td class="memItemLeft" align="right" valign="top"><a id="a5fb075af88bd159b837ff41987ca5c06" name="a5fb075af88bd159b837ff41987ca5c06"></a>
+IVW_MODULE_OPENGL_API std::string_view&#160;</td><td class="memItemRight" valign="bottom"><b>enumToStr</b> (<a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">StorageFormat</a> format)</td></tr>
+<tr class="separator:a5fb075af88bd159b837ff41987ca5c06"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4373a8e6d9ecd3d55ef9db80ca599774" id="r_a4373a8e6d9ecd3d55ef9db80ca599774"><td class="memItemLeft" align="right" valign="top"><a id="a4373a8e6d9ecd3d55ef9db80ca599774" name="a4373a8e6d9ecd3d55ef9db80ca599774"></a>
 IVW_MODULE_OPENGL_API std::shared_ptr&lt; const <a class="el" href="classinviwo_1_1ShaderResource.html">ShaderResource</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>findShaderResource</b> (std::string_view fileName)</td></tr>
 <tr class="separator:a4373a8e6d9ecd3d55ef9db80ca599774"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -479,6 +500,8 @@ IVW_MODULE_OPENGL_API std::shared_ptr&lt; const <a class="el" href="classinviwo_
 IVW_MODULE_OPENGL_API std::string_view&#160;</td><td class="memItemRight" valign="bottom"><b>framebufferStatusToString</b> (GLenum status)</td></tr>
 <tr class="memdesc:aea7669ac2172ee07baaadcc5b57e99d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Convert the return value of <code>glCheckFramebufferStatus</code> to a human readable string. <br /></td></tr>
 <tr class="separator:aea7669ac2172ee07baaadcc5b57e99d7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5b2069b297ef386cf73ef2e9a56774a3" id="r_a5b2069b297ef386cf73ef2e9a56774a3"><td class="memItemLeft" align="right" valign="top">IVW_MODULE_OPENGL_API <a class="el" href="structinviwo_1_1GLFormat.html">GLFormat</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5b2069b297ef386cf73ef2e9a56774a3">getGLFormat</a> (const <a class="el" href="classinviwo_1_1Texture.html">Texture</a> &amp;texture)</td></tr>
+<tr class="separator:a5b2069b297ef386cf73ef2e9a56774a3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ace145b91e8c7aa4172792da0956b1fd6" id="r_ace145b91e8c7aa4172792da0956b1fd6"><td class="memItemLeft" align="right" valign="top"><a id="ace145b91e8c7aa4172792da0956b1fd6" name="ace145b91e8c7aa4172792da0956b1fd6"></a>
 IVW_MODULE_OPENGL_API std::string&#160;</td><td class="memItemRight" valign="bottom"><b>getGLSLTypeName</b> (const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *format)</td></tr>
 <tr class="separator:ace145b91e8c7aa4172792da0956b1fd6"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -491,6 +514,8 @@ IVW_MODULE_OPENGL_API std::string&#160;</td><td class="memItemRight" valign="bot
 <tr class="memitem:ada10b2c759f00014dd5a978ec3368041" id="r_ada10b2c759f00014dd5a978ec3368041"><td class="memItemLeft" align="right" valign="top"><a id="ada10b2c759f00014dd5a978ec3368041" name="ada10b2c759f00014dd5a978ec3368041"></a>
 IVW_MODULE_OPENGL_API std::string&#160;</td><td class="memItemRight" valign="bottom"><b>getShaderInfoLog</b> (GLuint id)</td></tr>
 <tr class="separator:ada10b2c759f00014dd5a978ec3368041"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a33ebfd7e06bd618bb003083c73a2b323" id="r_a33ebfd7e06bd618bb003083c73a2b323"><td class="memItemLeft" align="right" valign="top">IVW_MODULE_OPENGL_API <a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">StorageFormat</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a33ebfd7e06bd618bb003083c73a2b323">getStorageFormat</a> (const <a class="el" href="classinviwo_1_1MetaDataOwner.html">MetaDataOwner</a> *owner)</td></tr>
+<tr class="separator:a33ebfd7e06bd618bb003083c73a2b323"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a96d5d76903fb148c305645b3ac567547" id="r_a96d5d76903fb148c305645b3ac567547"><td class="memTemplParams" colspan="2"><a id="a96d5d76903fb148c305645b3ac567547" name="a96d5d76903fb148c305645b3ac567547"></a>
 template&lt;typename T &gt; </td></tr>
 <tr class="memitem:a96d5d76903fb148c305645b3ac567547"><td class="memTemplItemLeft" align="right" valign="top">constexpr std::string_view&#160;</td><td class="memTemplItemRight" valign="bottom"><b>glslTypeName</b> ()</td></tr>
@@ -512,6 +537,11 @@ IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><b
 <tr class="separator:a751670fdd22c933312fb8a1c28d78a6f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:addb288c7189078cbbe76d05a6a5c3782" id="r_addb288c7189078cbbe76d05a6a5c3782"><td class="memItemLeft" align="right" valign="top">IVW_MODULE_OPENGL_API std::pair&lt; <a class="el" href="classinviwo_1_1ShaderType.html">ShaderType</a>, std::shared_ptr&lt; const <a class="el" href="classinviwo_1_1ShaderResource.html">ShaderResource</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#addb288c7189078cbbe76d05a6a5c3782">imgQuadVert</a> ()</td></tr>
 <tr class="separator:addb288c7189078cbbe76d05a6a5c3782"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7923d7005b5d9fc083ca7e05ccc81e6a" id="r_a7923d7005b5d9fc083ca7e05ccc81e6a"><td class="memItemLeft" align="right" valign="top">IVW_MODULE_OPENGL_API bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7923d7005b5d9fc083ca7e05ccc81e6a">isLossy</a> (const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *format, const <a class="el" href="classinviwo_1_1Texture.html">Texture</a> &amp;texture)</td></tr>
+<tr class="separator:a7923d7005b5d9fc083ca7e05ccc81e6a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae3552aa88036be65008448e7e43a709c" id="r_ae3552aa88036be65008448e7e43a709c"><td class="memTemplParams" colspan="2">template&lt;typename Tex , std::invocable&lt; std::span&lt; std::byte &gt; &gt; Fill&gt; </td></tr>
+<tr class="memitem:ae3552aa88036be65008448e7e43a709c"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="#ae3552aa88036be65008448e7e43a709c">mapAndUploadToTexture</a> (Tex &amp;texture, bool initialize, Fill &amp;&amp;fill)</td></tr>
+<tr class="separator:ae3552aa88036be65008448e7e43a709c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac727f6972dda25e600f7a008f279d29b" id="r_ac727f6972dda25e600f7a008f279d29b"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
 <tr class="memitem:ac727f6972dda25e600f7a008f279d29b"><td class="memTemplItemLeft" align="right" valign="top">T&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="#ac727f6972dda25e600f7a008f279d29b">mapFromGLInputToNormalized</a> (T glValue, const <a class="el" href="structinviwo_1_1utilgl_1_1FormatConversion.html">FormatConversion</a> &amp;conversion)</td></tr>
 <tr class="separator:ac727f6972dda25e600f7a008f279d29b"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -660,6 +690,11 @@ IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><b
 <tr class="memitem:a66a1fff7ce2795e08a34527413479be2" id="r_a66a1fff7ce2795e08a34527413479be2"><td class="memItemLeft" align="right" valign="top"><a id="a66a1fff7ce2795e08a34527413479be2" name="a66a1fff7ce2795e08a34527413479be2"></a>
 IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><b>setShaderUniforms</b> (<a class="el" href="classinviwo_1_1Shader.html">Shader</a> &amp;shader, const <a class="el" href="classinviwo_1_1DataInport.html">VolumeInport</a> &amp;port, std::string_view samplerID)</td></tr>
 <tr class="separator:a66a1fff7ce2795e08a34527413479be2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a355f04cbea0b8c8622d337e54a9fd6e8" id="r_a355f04cbea0b8c8622d337e54a9fd6e8"><td class="memItemLeft" align="right" valign="top"><a id="a355f04cbea0b8c8622d337e54a9fd6e8" name="a355f04cbea0b8c8622d337e54a9fd6e8"></a>
+IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><b>setStorageFormat</b> (<a class="el" href="classinviwo_1_1Layer.html">Layer</a> &amp;layer, <a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">StorageFormat</a> format)</td></tr>
+<tr class="separator:a355f04cbea0b8c8622d337e54a9fd6e8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abb07b1a35a5d736e58494ab58cc32eb3" id="r_abb07b1a35a5d736e58494ab58cc32eb3"><td class="memItemLeft" align="right" valign="top">IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abb07b1a35a5d736e58494ab58cc32eb3">setStorageFormat</a> (<a class="el" href="classinviwo_1_1Volume.html">Volume</a> &amp;volume, <a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">StorageFormat</a> format)</td></tr>
+<tr class="separator:abb07b1a35a5d736e58494ab58cc32eb3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a60d98f4612fe0a0e58629ead2917889f" id="r_a60d98f4612fe0a0e58629ead2917889f"><td class="memTemplParams" colspan="2"><a id="a60d98f4612fe0a0e58629ead2917889f" name="a60d98f4612fe0a0e58629ead2917889f"></a>
 template&lt;typename... Ts&gt; </td></tr>
 <tr class="memitem:a60d98f4612fe0a0e58629ead2917889f"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><b>setUniforms</b> (<a class="el" href="classinviwo_1_1Shader.html">Shader</a> &amp;shader, const Ts &amp;... elements)</td></tr>
@@ -667,6 +702,8 @@ template&lt;typename... Ts&gt; </td></tr>
 <tr class="memitem:aba701c5d283e9d9448e8ee91625e0560" id="r_aba701c5d283e9d9448e8ee91625e0560"><td class="memItemLeft" align="right" valign="top"><a id="aba701c5d283e9d9448e8ee91625e0560" name="aba701c5d283e9d9448e8ee91625e0560"></a>
 IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><b>singleDrawImagePlaneRect</b> ()</td></tr>
 <tr class="separator:aba701c5d283e9d9448e8ee91625e0560"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:adc5ba4d90130300959dd935ad3854ab2" id="r_adc5ba4d90130300959dd935ad3854ab2"><td class="memItemLeft" align="right" valign="top">IVW_MODULE_OPENGL_API <a class="el" href="structinviwo_1_1utilgl_1_1TextureStorage.html">TextureStorage</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adc5ba4d90130300959dd935ad3854ab2">textureStorage</a> (const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *format, <a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">StorageFormat</a> storage)</td></tr>
+<tr class="separator:adc5ba4d90130300959dd935ad3854ab2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9ad7d0c54fc30da8b29143cdf8af0d5d" id="r_a9ad7d0c54fc30da8b29143cdf8af0d5d"><td class="memItemLeft" align="right" valign="top"><a id="a9ad7d0c54fc30da8b29143cdf8af0d5d" name="a9ad7d0c54fc30da8b29143cdf8af0d5d"></a>
 IVW_MODULE_OPENGL_API std::vector&lt; std::pair&lt; <a class="el" href="classinviwo_1_1ShaderType.html">ShaderType</a>, std::shared_ptr&lt; const <a class="el" href="classinviwo_1_1ShaderResource.html">ShaderResource</a> &gt; &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>toShaderResources</b> (const std::vector&lt; std::pair&lt; <a class="el" href="classinviwo_1_1ShaderType.html">ShaderType</a>, std::string &gt; &gt; &amp;items)</td></tr>
 <tr class="separator:a9ad7d0c54fc30da8b29143cdf8af0d5d"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -712,9 +749,17 @@ IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><b
 <tr class="memitem:af3ab2517ad561fd71ea7b95101ca5394" id="r_af3ab2517ad561fd71ea7b95101ca5394"><td class="memItemLeft" align="right" valign="top"><a id="af3ab2517ad561fd71ea7b95101ca5394" name="af3ab2517ad561fd71ea7b95101ca5394"></a>
 IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><b>updateAndActivateTarget</b> (<a class="el" href="classinviwo_1_1ImageOutport.html">ImageOutport</a> &amp;targetOutport, const <a class="el" href="classinviwo_1_1BaseImageInport.html">ImageInport</a> &amp;sourceInport)</td></tr>
 <tr class="separator:af3ab2517ad561fd71ea7b95101ca5394"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7b322f82d082a301d84161e739960bde" id="r_a7b322f82d082a301d84161e739960bde"><td class="memTemplParams" colspan="2">template&lt;typename RAM , typename Tex &gt; </td></tr>
+<tr class="memitem:a7b322f82d082a301d84161e739960bde"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="#a7b322f82d082a301d84161e739960bde">uploadToTexture</a> (const RAM &amp;src, Tex &amp;texture, bool initialize)</td></tr>
+<tr class="separator:a7b322f82d082a301d84161e739960bde"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa7818ff26d54458b7a3fb47568a57c10" id="r_aa7818ff26d54458b7a3fb47568a57c10"><td class="memItemLeft" align="right" valign="top"><a id="aa7818ff26d54458b7a3fb47568a57c10" name="aa7818ff26d54458b7a3fb47568a57c10"></a>
 IVW_MODULE_OPENGL_API GLfloat&#160;</td><td class="memItemRight" valign="bottom"><b>validateLineWidth</b> (GLfloat width)</td></tr>
 <tr class="separator:aa7818ff26d54458b7a3fb47568a57c10"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:a0287bb1e7deaf2436f5e5449b154e38c" id="r_a0287bb1e7deaf2436f5e5449b154e38c"><td class="memItemLeft" align="right" valign="top">constexpr std::string_view&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0287bb1e7deaf2436f5e5449b154e38c">storageFormatMetaDataKey</a> = &quot;org.inviwo.opengl.storageFormat&quot;</td></tr>
+<tr class="separator:a0287bb1e7deaf2436f5e5449b154e38c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>utilgl </p>
@@ -770,7 +815,76 @@ IVW_MODULE_OPENGL_API GLfloat&#160;</td><td class="memItemRight" valign="bottom"
 
 </div>
 </div>
+<h2 class="groupheader">Enumeration Type Documentation</h2>
+<a id="a43bb6c7f9844cc242c455e6d96e44edf" name="a43bb6c7f9844cc242c455e6d96e44edf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a43bb6c7f9844cc242c455e6d96e44edf">&#9670;&#160;</a></span>StorageFormat</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum class <a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">inviwo::utilgl::StorageFormat</a> : std::uint8_t</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">strong</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The requested storage format of the OpenGL representation of a <a class="el" href="classinviwo_1_1Volume.html">Volume</a> or <a class="el" href="classinviwo_1_1Layer.html">Layer</a>.</p>
+<p>By default, the GL representation uses the same format as the RAM representation (lossless). A lower precision storage format can be requested to save GPU memory or to make data available on the GPU that has no matching GL format, like Float64 textures. The GL representation is then marked as lossy (see <a class="el" href="classinviwo_1_1DataRepresentation.html#a6e506c42b0a84a7fb957d0a1928837a9">DataRepresentation::isLossy</a>) and will never be used as the source when updating other representations. The data format reported by the GL representation is still the format of the source data, the texture stores the data using the reduced format.</p>
+<p>Supported mappings, where the number of components is preserved: Float64 -&gt; Float32, Float64 -&gt; Float16, Float32 -&gt; Float16, UInt16 -&gt; UNorm8, Int16 -&gt; SNorm8</p>
+<p>The normalized integer mappings keep the normalized value, i.e. no data range is taken into account. Unsupported mappings will fall back to Default and log a warning. </p>
+
+</div>
+</div>
 <h2 class="groupheader">Function Documentation</h2>
+<a id="a99a801796434602e1757362be5b1eaba" name="a99a801796434602e1757362be5b1eaba"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a99a801796434602e1757362be5b1eaba">&#9670;&#160;</a></span>convertFloatPrecision()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">IVW_MODULE_OPENGL_API void inviwo::utilgl::convertFloatPrecision </td>
+          <td>(</td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>src</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *</td>          <td class="paramname"><span class="paramname"><em>srcFormat</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>dst</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *</td>          <td class="paramname"><span class="paramname"><em>dstFormat</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Convert <code>count</code> elements between Float64 and Float32 formats with the same number of components. OpenGL can not transfer double data to or from textures (GL_DOUBLE is not a valid pixel transfer type), so Float64 data has to be converted on the CPU. All other storage format conversions are done by OpenGL during upload and download. </p><dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname"><a class="el" href="classinviwo_1_1ConverterException.html">ConverterException</a></td><td>for any other combination of formats </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
 <a id="a3d09cbb3a0c406ef52827f62bcf965ae" name="a3d09cbb3a0c406ef52827f62bcf965ae"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3d09cbb3a0c406ef52827f62bcf965ae">&#9670;&#160;</a></span>createGLFormatRenormalization()</h2>
 
@@ -834,6 +948,66 @@ IVW_MODULE_OPENGL_API GLfloat&#160;</td><td class="memItemRight" valign="bottom"
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>struct containing the parameters for the format conversion</dd></dl>
 <dl class="section see"><dt>See also</dt><dd>mapFromNormalizedGLToValue, <a class="el" href="#ab351f9645f49307051507867b7a0b091">mapFromValueToGLOutput</a> </dd></dl>
+
+</div>
+</div>
+<a id="a483a0be80a9c05c16a447fe13808f8b6" name="a483a0be80a9c05c16a447fe13808f8b6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a483a0be80a9c05c16a447fe13808f8b6">&#9670;&#160;</a></span>downloadFromTexture()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename Tex , typename RAM &gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">void inviwo::utilgl::downloadFromTexture </td>
+          <td>(</td>
+          <td class="paramtype">const Tex &amp;</td>          <td class="paramname"><span class="paramname"><em>texture</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">RAM &amp;</td>          <td class="paramname"><span class="paramname"><em>dst</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Download the data of <code>texture</code> to the RAM representation <code>dst</code>. OpenGL converts the data from the internal format of the texture, except for Float64 data which is converted from the Float32 client format of the texture on the CPU, see convertFloatPrecision. </p>
+
+</div>
+</div>
+<a id="a5b2069b297ef386cf73ef2e9a56774a3" name="a5b2069b297ef386cf73ef2e9a56774a3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5b2069b297ef386cf73ef2e9a56774a3">&#9670;&#160;</a></span>getGLFormat()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">IVW_MODULE_OPENGL_API <a class="el" href="structinviwo_1_1GLFormat.html">GLFormat</a> inviwo::utilgl::getGLFormat </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1Texture.html">Texture</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>texture</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Get the GL format of <code>texture</code>. Format and type match the client data format of the texture (Texture::getDataFormat), while the internal format and layout qualifier match the storage of the texture, if it is one of the lossy storage formats. </p>
+
+</div>
+</div>
+<a id="a33ebfd7e06bd618bb003083c73a2b323" name="a33ebfd7e06bd618bb003083c73a2b323"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a33ebfd7e06bd618bb003083c73a2b323">&#9670;&#160;</a></span>getStorageFormat()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">IVW_MODULE_OPENGL_API <a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">StorageFormat</a> inviwo::utilgl::getStorageFormat </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1MetaDataOwner.html">MetaDataOwner</a> *</td>          <td class="paramname"><span class="paramname"><em>owner</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Get the requested storage format of <code>owner</code>, returns StorageFormat::Default if none is set. </p>
 
 </div>
 </div>
@@ -915,6 +1089,64 @@ IVW_MODULE_OPENGL_API GLfloat&#160;</td><td class="memItemRight" valign="bottom"
       </table>
 </div><div class="memdoc">
 <p>Standard vertex shader resource for a quad </p>
+
+</div>
+</div>
+<a id="a7923d7005b5d9fc083ca7e05ccc81e6a" name="a7923d7005b5d9fc083ca7e05ccc81e6a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7923d7005b5d9fc083ca7e05ccc81e6a">&#9670;&#160;</a></span>isLossy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">IVW_MODULE_OPENGL_API bool inviwo::utilgl::isLossy </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *</td>          <td class="paramname"><span class="paramname"><em>format</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1Texture.html">Texture</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>texture</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Check if <code>texture</code> stores data of <code>format</code> in a lossy way </p>
+
+</div>
+</div>
+<a id="ae3552aa88036be65008448e7e43a709c" name="ae3552aa88036be65008448e7e43a709c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae3552aa88036be65008448e7e43a709c">&#9670;&#160;</a></span>mapAndUploadToTexture()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename Tex , std::invocable&lt; std::span&lt; std::byte &gt; &gt; Fill&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">void inviwo::utilgl::mapAndUploadToTexture </td>
+          <td>(</td>
+          <td class="paramtype">Tex &amp;</td>          <td class="paramname"><span class="paramname"><em>texture</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>initialize</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Fill &amp;&amp;</td>          <td class="paramname"><span class="paramname"><em>fill</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Upload data to <code>texture</code> through a mapped pixel unpack buffer, avoiding an intermediate copy of the data in application memory.</p>
+<p><code>fill</code> is invoked with a writable span of GPU accessible memory of <code>texture.getNumberOfValues() * texture.getSizeInBytes()</code> bytes, which it must fill completely with data in the client format of the texture (see Texture::getDataFormat). Afterwards the texture is either initialized (<code>initialize</code> is true), or its content is replaced.</p>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname"><a class="el" href="classinviwo_1_1OpenGLException.html">OpenGLException</a></td><td>if the buffer could not be mapped, or if the data store was corrupted while mapped. Exceptions thrown by <code>fill</code> are propagated, leaving the texture content undefined. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -1183,6 +1415,108 @@ template&lt;typename T &gt; </div>
 </div><div class="memdoc">
 <p>Set the shader uniforms of <code>shader</code> related to format conversions from value space to the OpenGL output range. The uniforms are used by <a class="el" href="#ab351f9645f49307051507867b7a0b091">mapFromValueToGLOutput()</a> (conversions.glsl)</p>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#a4769941605263491f479a0ab2981b82a">utilgl::createGLOutputConversion</a> </dd></dl>
+
+</div>
+</div>
+<a id="abb07b1a35a5d736e58494ab58cc32eb3" name="abb07b1a35a5d736e58494ab58cc32eb3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abb07b1a35a5d736e58494ab58cc32eb3">&#9670;&#160;</a></span>setStorageFormat()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">IVW_MODULE_OPENGL_API void inviwo::utilgl::setStorageFormat </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classinviwo_1_1Volume.html">Volume</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>volume</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">StorageFormat</a></td>          <td class="paramname"><span class="paramname"><em>format</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Request a storage format for the GL representation. Any existing GL representations will be removed and recreated with the new storage format on demand. If the GL representation is the only up to date representation, it is first downloaded to a RAM representation. </p><dl class="section note"><dt>Note</dt><dd>Setting the meta data directly will only affect GL representations created afterwards. </dd></dl>
+
+</div>
+</div>
+<a id="adc5ba4d90130300959dd935ad3854ab2" name="adc5ba4d90130300959dd935ad3854ab2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adc5ba4d90130300959dd935ad3854ab2">&#9670;&#160;</a></span>textureStorage()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">IVW_MODULE_OPENGL_API <a class="el" href="structinviwo_1_1utilgl_1_1TextureStorage.html">TextureStorage</a> inviwo::utilgl::textureStorage </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *</td>          <td class="paramname"><span class="paramname"><em>format</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">StorageFormat</a></td>          <td class="paramname"><span class="paramname"><em>storage</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Get the texture storage for data of <code>format</code> and requested <code>storage</code>. Falls back to StorageFormat::Default for unsupported mappings. </p><dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname"><a class="el" href="classinviwo_1_1ConverterException.html">ConverterException</a></td><td>if there is no GL format for <code>format</code> </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a7b322f82d082a301d84161e739960bde" name="a7b322f82d082a301d84161e739960bde"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7b322f82d082a301d84161e739960bde">&#9670;&#160;</a></span>uploadToTexture()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename RAM , typename Tex &gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">void inviwo::utilgl::uploadToTexture </td>
+          <td>(</td>
+          <td class="paramtype">const RAM &amp;</td>          <td class="paramname"><span class="paramname"><em>src</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Tex &amp;</td>          <td class="paramname"><span class="paramname"><em>texture</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>initialize</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Upload the data of the RAM representation <code>src</code> to <code>texture</code>. OpenGL converts the data to the internal format of the texture, except for Float64 data which is converted to the Float32 client format of the texture on the CPU, see convertFloatPrecision. </p>
+
+</div>
+</div>
+<h2 class="groupheader">Variable Documentation</h2>
+<a id="a0287bb1e7deaf2436f5e5449b154e38c" name="a0287bb1e7deaf2436f5e5449b154e38c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0287bb1e7deaf2436f5e5449b154e38c">&#9670;&#160;</a></span>storageFormatMetaDataKey</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr std::string_view inviwo::utilgl::storageFormatMetaDataKey = &quot;org.inviwo.opengl.storageFormat&quot;</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The meta data key, a StringMetaData, used to store the requested StorageFormat </p>
 
 </div>
 </div>

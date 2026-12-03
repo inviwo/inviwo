@@ -95,6 +95,7 @@ $(function(){initNavTree('classinviwo_1_1ImageRepresentation.html',''); initResi
 <div class="header">
   <div class="summary">
 <a href="#pub-methods">Public Member Functions</a> &#124;
+<a href="#pro-methods">Protected Member Functions</a> &#124;
 <a href="#pro-attribs">Protected Attributes</a> &#124;
 <a href="classinviwo_1_1ImageRepresentation-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">inviwo::ImageRepresentation Class Reference<span class="mlabels"><span class="mlabel">abstract</span></span><div class="ingroups"><a class="el" href="group__datastructures.html">Datastructures</a></div></div></div>
@@ -129,14 +130,8 @@ virtual size2_t&#160;</td><td class="memItemRight" valign="bottom"><b>getDimensi
 <tr class="separator:aba98b197ba5bad3336822ca045e368b7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a78e63868898381f2a7447599fa7afb11" id="r_a78e63868898381f2a7447599fa7afb11"><td class="memItemLeft" align="right" valign="top">virtual std::type_index&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a78e63868898381f2a7447599fa7afb11">getTypeIndex</a> () const override=0</td></tr>
 <tr class="separator:a78e63868898381f2a7447599fa7afb11"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2ad8fc368095849a233bd6ce75f85aaa" id="r_a2ad8fc368095849a233bd6ce75f85aaa"><td class="memItemLeft" align="right" valign="top"><a id="a2ad8fc368095849a233bd6ce75f85aaa" name="a2ad8fc368095849a233bd6ce75f85aaa"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>ImageRepresentation</b> (const <a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &amp;rhs)=default</td></tr>
-<tr class="separator:a2ad8fc368095849a233bd6ce75f85aaa"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8794bb1c768390d0c0e2bbe1a2068afd" id="r_a8794bb1c768390d0c0e2bbe1a2068afd"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8794bb1c768390d0c0e2bbe1a2068afd">isValid</a> () const override=0</td></tr>
 <tr class="separator:a8794bb1c768390d0c0e2bbe1a2068afd"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad71a3b3c22c53b4e55c24a4d2b25bdc5" id="r_ad71a3b3c22c53b4e55c24a4d2b25bdc5"><td class="memItemLeft" align="right" valign="top"><a id="ad71a3b3c22c53b4e55c24a4d2b25bdc5" name="ad71a3b3c22c53b4e55c24a4d2b25bdc5"></a>
-<a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &amp;that)=default</td></tr>
-<tr class="separator:ad71a3b3c22c53b4e55c24a4d2b25bdc5"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8b5ce0d6516f09b90fe30674426bd74f" id="r_a8b5ce0d6516f09b90fe30674426bd74f"><td class="memItemLeft" align="right" valign="top">virtual size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8b5ce0d6516f09b90fe30674426bd74f">priority</a> () const =0</td></tr>
 <tr class="separator:a8b5ce0d6516f09b90fe30674426bd74f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a362870b0305d5a2b1185259751a8acc3" id="r_a362870b0305d5a2b1185259751a8acc3"><td class="memItemLeft" align="right" valign="top">virtual dvec4&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a362870b0305d5a2b1185259751a8acc3">readPixel</a> (size2_t pos, LayerType layer, size_t index=0) const =0</td></tr>
@@ -146,21 +141,39 @@ virtual size2_t&#160;</td><td class="memItemRight" valign="bottom"><b>getDimensi
 <tr class="memitem:a36dde44378d2de30e320d9b6ea9f14d9" id="r_a36dde44378d2de30e320d9b6ea9f14d9"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a36dde44378d2de30e320d9b6ea9f14d9">update</a> (bool) override=0</td></tr>
 <tr class="separator:a36dde44378d2de30e320d9b6ea9f14d9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Member Functions</h2></td></tr>
+<tr class="memitem:a2ad8fc368095849a233bd6ce75f85aaa" id="r_a2ad8fc368095849a233bd6ce75f85aaa"><td class="memItemLeft" align="right" valign="top"><a id="a2ad8fc368095849a233bd6ce75f85aaa" name="a2ad8fc368095849a233bd6ce75f85aaa"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>ImageRepresentation</b> (const <a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &amp;rhs)=default</td></tr>
+<tr class="separator:a2ad8fc368095849a233bd6ce75f85aaa"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a425f4e197b6d38994c6818125e71bc43" id="r_a425f4e197b6d38994c6818125e71bc43"><td class="memItemLeft" align="right" valign="top"><a id="a425f4e197b6d38994c6818125e71bc43" name="a425f4e197b6d38994c6818125e71bc43"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>ImageRepresentation</b> (<a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:a425f4e197b6d38994c6818125e71bc43"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad71a3b3c22c53b4e55c24a4d2b25bdc5" id="r_ad71a3b3c22c53b4e55c24a4d2b25bdc5"><td class="memItemLeft" align="right" valign="top"><a id="ad71a3b3c22c53b4e55c24a4d2b25bdc5" name="ad71a3b3c22c53b4e55c24a4d2b25bdc5"></a>
+<a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &amp;that)=default</td></tr>
+<tr class="separator:ad71a3b3c22c53b4e55c24a4d2b25bdc5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5dc397a2454a30b7fb17704d6edbcf80" id="r_a5dc397a2454a30b7fb17704d6edbcf80"><td class="memItemLeft" align="right" valign="top"><a id="a5dc397a2454a30b7fb17704d6edbcf80" name="a5dc397a2454a30b7fb17704d6edbcf80"></a>
+<a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1ImageRepresentation.html">ImageRepresentation</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:a5dc397a2454a30b7fb17704d6edbcf80"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="inherit_header pro_methods_classinviwo_1_1DataGroupRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1DataGroupRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1DataGroupRepresentation.html">inviwo::DataGroupRepresentation&lt; Image &gt;</a></td></tr>
+<tr class="memitem:a604a04b686ed7348cf17f8494c87d0e4 inherit pro_methods_classinviwo_1_1DataGroupRepresentation" id="r_a604a04b686ed7348cf17f8494c87d0e4"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>DataGroupRepresentation</b> (const <a class="el" href="classinviwo_1_1DataGroupRepresentation.html">DataGroupRepresentation</a> &amp;rhs)=default</td></tr>
+<tr class="separator:a604a04b686ed7348cf17f8494c87d0e4 inherit pro_methods_classinviwo_1_1DataGroupRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acb8f70f0ca9398662dc03bb9c72b04f0 inherit pro_methods_classinviwo_1_1DataGroupRepresentation" id="r_acb8f70f0ca9398662dc03bb9c72b04f0"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>DataGroupRepresentation</b> (<a class="el" href="classinviwo_1_1DataGroupRepresentation.html">DataGroupRepresentation</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:acb8f70f0ca9398662dc03bb9c72b04f0 inherit pro_methods_classinviwo_1_1DataGroupRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:adf8cdfaaeff87f5acb66ad1e8072fddb inherit pro_methods_classinviwo_1_1DataGroupRepresentation" id="r_adf8cdfaaeff87f5acb66ad1e8072fddb"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1DataGroupRepresentation.html">DataGroupRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1DataGroupRepresentation.html">DataGroupRepresentation</a> &amp;that)=default</td></tr>
+<tr class="separator:adf8cdfaaeff87f5acb66ad1e8072fddb inherit pro_methods_classinviwo_1_1DataGroupRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af3cf8a1568a8076340d2b246ae927c0d inherit pro_methods_classinviwo_1_1DataGroupRepresentation" id="r_af3cf8a1568a8076340d2b246ae927c0d"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1DataGroupRepresentation.html">DataGroupRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1DataGroupRepresentation.html">DataGroupRepresentation</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:af3cf8a1568a8076340d2b246ae927c0d inherit pro_methods_classinviwo_1_1DataGroupRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-attribs" name="pro-attribs"></a>
 Protected Attributes</h2></td></tr>
 <tr class="memitem:a88475d877eff0c82ee16ce21a8fab42d" id="r_a88475d877eff0c82ee16ce21a8fab42d"><td class="memItemLeft" align="right" valign="top"><a id="a88475d877eff0c82ee16ce21a8fab42d" name="a88475d877eff0c82ee16ce21a8fab42d"></a>
 <a class="el" href="classinviwo_1_1Image.html">Image</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>owner_</b> = nullptr</td></tr>
 <tr class="separator:a88475d877eff0c82ee16ce21a8fab42d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
-Additional Inherited Members</h2></td></tr>
-<tr class="inherit_header pro_methods_classinviwo_1_1DataGroupRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1DataGroupRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1DataGroupRepresentation.html">inviwo::DataGroupRepresentation&lt; Image &gt;</a></td></tr>
-<tr class="memitem:a604a04b686ed7348cf17f8494c87d0e4 inherit pro_methods_classinviwo_1_1DataGroupRepresentation" id="r_a604a04b686ed7348cf17f8494c87d0e4"><td class="memItemLeft" align="right" valign="top">
-&#160;</td><td class="memItemRight" valign="bottom"><b>DataGroupRepresentation</b> (const <a class="el" href="classinviwo_1_1DataGroupRepresentation.html">DataGroupRepresentation</a> &amp;rhs)=default</td></tr>
-<tr class="separator:a604a04b686ed7348cf17f8494c87d0e4 inherit pro_methods_classinviwo_1_1DataGroupRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:adf8cdfaaeff87f5acb66ad1e8072fddb inherit pro_methods_classinviwo_1_1DataGroupRepresentation" id="r_adf8cdfaaeff87f5acb66ad1e8072fddb"><td class="memItemLeft" align="right" valign="top">
-<a class="el" href="classinviwo_1_1DataGroupRepresentation.html">DataGroupRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1DataGroupRepresentation.html">DataGroupRepresentation</a> &amp;that)=default</td></tr>
-<tr class="separator:adf8cdfaaeff87f5acb66ad1e8072fddb inherit pro_methods_classinviwo_1_1DataGroupRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Member Function Documentation</h2>
 <a id="a012cd5adc7d7d7a6d26c021ba5015ebb" name="a012cd5adc7d7d7a6d26c021ba5015ebb"></a>

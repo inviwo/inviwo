@@ -213,7 +213,7 @@ $(function(){initNavTree('D_1_2a_2inviwo_2inviwo_2inviwo_2include_2inviwo_2core_
 <div class="line">        <span class="keywordtype">void</span> satisfyForward() {</div>
 <div class="line">            <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (I &lt; N) {</div>
 <div class="line">                <span class="keywordflow">if</span> (current_.index() == I) {</div>
-<div class="line">                    <span class="keyword">auto</span>&amp; r = std::get&lt;I&gt;(parent_-&gt;ranges_);</div>
+<div class="line">                    <span class="keyword">auto</span>&amp; r = std::get&lt;I&gt;(parent_-&gt;ranges_);  <span class="comment">// NOLINT(misc-const-correctness)</span></div>
 <div class="line">                    <span class="keywordflow">if</span> (std::get&lt;I&gt;(current_) == std::ranges::end(r)) {</div>
 <div class="line">                        <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (I + 1 &lt; N) {</div>
 <div class="line">                            current_.template emplace&lt;I + 1&gt;(</div>

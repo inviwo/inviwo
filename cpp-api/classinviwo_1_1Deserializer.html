@@ -204,10 +204,11 @@ template&lt;typename K , typename V , typename H , typename C , typename A &gt; 
 <tr class="memitem:a03a48275563ce92e41e018ee8a6cb348"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="#a03a48275563ce92e41e018ee8a6cb348">deserialize</a> (std::string_view key, std::vector&lt; T, A &gt; &amp;sVector, std::string_view itemKey=&quot;item&quot;)</td></tr>
 <tr class="memdesc:a03a48275563ce92e41e018ee8a6cb348"><td class="mdescLeft">&#160;</td><td class="mdescRight">Deserialize a vector.  <br /></td></tr>
 <tr class="separator:a03a48275563ce92e41e018ee8a6cb348"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa19173e97647887b5328ce04967507d0" id="r_aa19173e97647887b5328ce04967507d0"><td class="memTemplParams" colspan="2"><a id="aa19173e97647887b5328ce04967507d0" name="aa19173e97647887b5328ce04967507d0"></a>
-template&lt;typename T , std::enable_if_t&lt; std::is_integral_v&lt; T &gt;||<a class="el" href="structinviwo_1_1util_1_1is__floating__point.html">util::is_floating_point</a>&lt; T &gt;::value||<a class="el" href="structinviwo_1_1util_1_1is__string.html">util::is_string</a>&lt; T &gt;::value, int &gt;  = 0&gt; </td></tr>
-<tr class="memitem:aa19173e97647887b5328ce04967507d0"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><b>deserialize</b> (std::string_view key, T &amp;data, const SerializationTarget &amp;target=SerializationTarget::Node)</td></tr>
-<tr class="separator:aa19173e97647887b5328ce04967507d0"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6d5a9ebb1e3da0cd005e55045f3d4ac8" id="r_a6d5a9ebb1e3da0cd005e55045f3d4ac8"><td class="memTemplParams" colspan="2"><a id="a6d5a9ebb1e3da0cd005e55045f3d4ac8" name="a6d5a9ebb1e3da0cd005e55045f3d4ac8"></a>
+template&lt;typename T &gt; <br />
+requires (std::is_integral_v&lt;T&gt; || <a class="el" href="structinviwo_1_1util_1_1is__floating__point.html">util::is_floating_point</a>&lt;T&gt;::value || <a class="el" href="structinviwo_1_1util_1_1is__string.html">util::is_string</a>&lt;T&gt;::value)</td></tr>
+<tr class="memitem:a6d5a9ebb1e3da0cd005e55045f3d4ac8"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><b>deserialize</b> (std::string_view key, T &amp;data, const SerializationTarget &amp;target=SerializationTarget::Node)</td></tr>
+<tr class="separator:a6d5a9ebb1e3da0cd005e55045f3d4ac8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1fca53d1f90f637fa3e435a0bf963a19" id="r_a1fca53d1f90f637fa3e435a0bf963a19"><td class="memTemplParams" colspan="2"><a id="a1fca53d1f90f637fa3e435a0bf963a19" name="a1fca53d1f90f637fa3e435a0bf963a19"></a>
 template&lt;typename T , std::enable_if_t&lt; std::is_enum_v&lt; T &gt;, int &gt;  = 0&gt; </td></tr>
 <tr class="memitem:a1fca53d1f90f637fa3e435a0bf963a19"><td class="memTemplItemLeft" align="right" valign="top">bool&#160;</td><td class="memTemplItemRight" valign="bottom"><b>deserialize</b> (std::string_view key, T &amp;data, const SerializationTarget &amp;target=SerializationTarget::Node)</td></tr>
@@ -220,10 +221,11 @@ requires requires(T&amp; t, <a class="el" href="classinviwo_1_1Deserializer.html
 <tr class="memitem:a6ccf7d408ee4fb85782847a2546bfc9d" id="r_a6ccf7d408ee4fb85782847a2546bfc9d"><td class="memItemLeft" align="right" valign="top"><a id="a6ccf7d408ee4fb85782847a2546bfc9d" name="a6ccf7d408ee4fb85782847a2546bfc9d"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>deserialize</b> (std::string_view key, unsigned char &amp;data, const SerializationTarget &amp;target=SerializationTarget::Node)</td></tr>
 <tr class="separator:a6ccf7d408ee4fb85782847a2546bfc9d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a99fa1c47e75b80f497cd768f985fef71" id="r_a99fa1c47e75b80f497cd768f985fef71"><td class="memTemplParams" colspan="2"><a id="a99fa1c47e75b80f497cd768f985fef71" name="a99fa1c47e75b80f497cd768f985fef71"></a>
-template&lt;typename Vec , std::enable_if_t&lt; <a class="el" href="structinviwo_1_1util_1_1rank.html">util::rank</a>&lt; Vec &gt;::value==1, int &gt;  = 0&gt; </td></tr>
-<tr class="memitem:a99fa1c47e75b80f497cd768f985fef71"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><b>deserialize</b> (std::string_view key, Vec &amp;data)</td></tr>
-<tr class="separator:a99fa1c47e75b80f497cd768f985fef71"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aec4de8725ff7d9522d9c870140b27abc" id="r_aec4de8725ff7d9522d9c870140b27abc"><td class="memTemplParams" colspan="2"><a id="aec4de8725ff7d9522d9c870140b27abc" name="aec4de8725ff7d9522d9c870140b27abc"></a>
+template&lt;typename Vec &gt; <br />
+requires (<a class="el" href="structinviwo_1_1util_1_1rank.html">util::rank</a>&lt;Vec&gt;::value == 1)</td></tr>
+<tr class="memitem:aec4de8725ff7d9522d9c870140b27abc"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><b>deserialize</b> (std::string_view key, Vec &amp;data)</td></tr>
+<tr class="separator:aec4de8725ff7d9522d9c870140b27abc"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab43d155ae1248b803583d63de2b8a0f7" id="r_ab43d155ae1248b803583d63de2b8a0f7"><td class="memTemplParams" colspan="2"><a id="ab43d155ae1248b803583d63de2b8a0f7" name="ab43d155ae1248b803583d63de2b8a0f7"></a>
 template&lt;class Base , class T &gt; </td></tr>
 <tr class="memitem:ab43d155ae1248b803583d63de2b8a0f7"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><b>deserializeAs</b> (std::string_view key, std::unique_ptr&lt; T &gt; &amp;data)</td></tr>
@@ -354,6 +356,19 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>NodeSwitch</b></td><
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
+<tr class="inherit_header pro_methods_classinviwo_1_1Logger"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1Logger')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1Logger.html">inviwo::Logger</a></td></tr>
+<tr class="memitem:ae4843039e82f9958a23e5823ee58ed07 inherit pro_methods_classinviwo_1_1Logger" id="r_ae4843039e82f9958a23e5823ee58ed07"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>Logger</b> (const <a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;)=default</td></tr>
+<tr class="separator:ae4843039e82f9958a23e5823ee58ed07 inherit pro_methods_classinviwo_1_1Logger"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7f548e6203094b827d74795bde6e2829 inherit pro_methods_classinviwo_1_1Logger" id="r_a7f548e6203094b827d74795bde6e2829"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>Logger</b> (<a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;&amp;)=default</td></tr>
+<tr class="separator:a7f548e6203094b827d74795bde6e2829 inherit pro_methods_classinviwo_1_1Logger"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac8f5932debcd8c96f1cee4a0ec8c5b6a inherit pro_methods_classinviwo_1_1Logger" id="r_ac8f5932debcd8c96f1cee4a0ec8c5b6a"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;)=default</td></tr>
+<tr class="separator:ac8f5932debcd8c96f1cee4a0ec8c5b6a inherit pro_methods_classinviwo_1_1Logger"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a792abff5406d6936f915ae83e904a795 inherit pro_methods_classinviwo_1_1Logger" id="r_a792abff5406d6936f915ae83e904a795"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;&amp;)=default</td></tr>
+<tr class="separator:a792abff5406d6936f915ae83e904a795 inherit pro_methods_classinviwo_1_1Logger"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_attribs_classinviwo_1_1SerializeBase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classinviwo_1_1SerializeBase')"><img src="closed.png" alt="-"/>&#160;Protected Attributes inherited from <a class="el" href="classinviwo_1_1SerializeBase.html">inviwo::SerializeBase</a></td></tr>
 <tr class="memitem:a8d57cd783b62751e43768ba42ba5de9a inherit pro_attribs_classinviwo_1_1SerializeBase" id="r_a8d57cd783b62751e43768ba42ba5de9a"><td class="memItemLeft" align="right" valign="top">
 std::unique_ptr&lt; TiXmlDocument &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>doc_</b></td></tr>

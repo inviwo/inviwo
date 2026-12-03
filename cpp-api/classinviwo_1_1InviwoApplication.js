@@ -1,10 +1,9 @@
 var classinviwo_1_1InviwoApplication =
 [
     [ "Queue", "structinviwo_1_1InviwoApplication_1_1Queue.html", null ],
-    [ "addCallbackAction", "classinviwo_1_1InviwoApplication.html#a4f61e39351762fff624eab48d1ac5d63", null ],
+    [ "addModuleAction", "classinviwo_1_1InviwoApplication.html#a356ecd15bc5ad6f38e96be145e093809", null ],
     [ "dispatchFront", "classinviwo_1_1InviwoApplication.html#adc376cb2bcffc20d87f4bd4ff93a3cd4", null ],
     [ "dispatchFrontAndForget", "classinviwo_1_1InviwoApplication.html#a43cc8504937c091cae9652f104d4055a", null ],
-    [ "getCallbackActions", "classinviwo_1_1InviwoApplication.html#af7eaebb7087bb6630b36d8a93a24383f", null ],
     [ "getCameraFactory", "classinviwo_1_1InviwoApplication.html#a5211c1f27371fa765882bb8e6e57df0f", null ],
     [ "getDataReaderFactory", "classinviwo_1_1InviwoApplication.html#a60c2ed01cdbc46e39be2ad13601507a8", null ],
     [ "getDataWriterFactory", "classinviwo_1_1InviwoApplication.html#a5eaedda01784a8348614ef725306db55", null ],
@@ -13,6 +12,7 @@ var classinviwo_1_1InviwoApplication =
     [ "getLayerRamResizer", "classinviwo_1_1InviwoApplication.html#a832dfa680feba7c0e5488ad05a813c48", null ],
     [ "getMeshDrawerFactory", "classinviwo_1_1InviwoApplication.html#a0c90014282b50cdc97e15982d6e99bd3", null ],
     [ "getMetaDataFactory", "classinviwo_1_1InviwoApplication.html#aa524c7e0bce88761087122d5d1b5e42d", null ],
+    [ "getModuleActions", "classinviwo_1_1InviwoApplication.html#a49b8bc2d706f211442f329348771c310", null ],
     [ "getModuleCapabilities", "classinviwo_1_1InviwoApplication.html#a2c44a0d4445b12da14a0a356c8ebdb5b", null ],
     [ "getModuleSettings", "classinviwo_1_1InviwoApplication.html#a4b9783573dc47595c388d5cb4cad7bcd", null ],
     [ "getOutportFactory", "classinviwo_1_1InviwoApplication.html#a011c74f9883be9a96b14a0fdf3dd3cd5", null ],

@@ -96,6 +96,7 @@ $(function(){initNavTree('classinviwo_1_1MouseInteractionEvent.html',''); initRe
   <div class="summary">
 <a href="#pub-types">Public Types</a> &#124;
 <a href="#pub-methods">Public Member Functions</a> &#124;
+<a href="#pro-methods">Protected Member Functions</a> &#124;
 <a href="classinviwo_1_1MouseInteractionEvent-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">inviwo::MouseInteractionEvent Class Reference<span class="mlabels"><span class="mlabel">abstract</span></span></div></div>
 </div><!--header-->
@@ -143,17 +144,11 @@ std::string&#160;</td><td class="memItemRight" valign="bottom"><b>buttonName</b>
 <tr class="memitem:a8f1e18291fef4d8d8f2026e81def2d2b" id="r_a8f1e18291fef4d8d8f2026e81def2d2b"><td class="memItemLeft" align="right" valign="top"><a id="a8f1e18291fef4d8d8f2026e81def2d2b" name="a8f1e18291fef4d8d8f2026e81def2d2b"></a>
 const MouseCursorCallback &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>getMouseCursorCallback</b> () const</td></tr>
 <tr class="separator:a8f1e18291fef4d8d8f2026e81def2d2b"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac4b9f42448fc22dade036bf1a1e9cdec" id="r_ac4b9f42448fc22dade036bf1a1e9cdec"><td class="memItemLeft" align="right" valign="top"><a id="ac4b9f42448fc22dade036bf1a1e9cdec" name="ac4b9f42448fc22dade036bf1a1e9cdec"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>MouseInteractionEvent</b> (const <a class="el" href="classinviwo_1_1MouseInteractionEvent.html">MouseInteractionEvent</a> &amp;rhs)=default</td></tr>
-<tr class="separator:ac4b9f42448fc22dade036bf1a1e9cdec"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2f0d6ca569d8576aa0acd0f6ff38a572" id="r_a2f0d6ca569d8576aa0acd0f6ff38a572"><td class="memItemLeft" align="right" valign="top"><a id="a2f0d6ca569d8576aa0acd0f6ff38a572" name="a2f0d6ca569d8576aa0acd0f6ff38a572"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>MouseInteractionEvent</b> (MouseButtons <a class="el" href="#a09ed6b580f64781d85c79126a7e95831">buttonState</a>=MouseButtons(flags::empty), KeyModifiers modifiers=KeyModifiers(flags::empty), dvec2 normalizedPosition=dvec2(0), uvec2 <a class="el" href="#ad1c2095c9f976a3a05680e5de983614f">canvasSize</a>=uvec2(1), double <a class="el" href="#a4fa19308dd0ba08a171bc2e17bc848c7">depth</a>=1.0)</td></tr>
 <tr class="separator:a2f0d6ca569d8576aa0acd0f6ff38a572"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0eea64cff82e417ce0a7da3bc929f478" id="r_a0eea64cff82e417ce0a7da3bc929f478"><td class="memItemLeft" align="right" valign="top">dvec3&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0eea64cff82e417ce0a7da3bc929f478">ndc</a> () const</td></tr>
 <tr class="separator:a0eea64cff82e417ce0a7da3bc929f478"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aad09685161a58b3eb270646f8220849e" id="r_aad09685161a58b3eb270646f8220849e"><td class="memItemLeft" align="right" valign="top"><a id="aad09685161a58b3eb270646f8220849e" name="aad09685161a58b3eb270646f8220849e"></a>
-<a class="el" href="classinviwo_1_1MouseInteractionEvent.html">MouseInteractionEvent</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1MouseInteractionEvent.html">MouseInteractionEvent</a> &amp;that)=default</td></tr>
-<tr class="separator:aad09685161a58b3eb270646f8220849e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa93130cdc1dfb7ab35b2e40cde8370ae" id="r_aa93130cdc1dfb7ab35b2e40cde8370ae"><td class="memItemLeft" align="right" valign="top">dvec2&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa93130cdc1dfb7ab35b2e40cde8370ae">pos</a> () const</td></tr>
 <tr class="separator:aa93130cdc1dfb7ab35b2e40cde8370ae"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2fdf6536f115e00a00c1c0f4745c0713" id="r_a2fdf6536f115e00a00c1c0f4745c0713"><td class="memItemLeft" align="right" valign="top">dvec2&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2fdf6536f115e00a00c1c0f4745c0713">posNormalized</a> () const</td></tr>
@@ -193,18 +188,12 @@ const ContextMenuCallback &amp;&#160;</td><td class="memItemRight" valign="botto
 <tr class="memitem:ad5ebd602669c5f13521de091e3592a79 inherit pub_methods_classinviwo_1_1InteractionEvent" id="r_ad5ebd602669c5f13521de091e3592a79"><td class="memItemLeft" align="right" valign="top">
 const ToolTipCallback &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>getToolTipCallback</b> () const</td></tr>
 <tr class="separator:ad5ebd602669c5f13521de091e3592a79 inherit pub_methods_classinviwo_1_1InteractionEvent"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a51a3570b7818baaf160a66bafdfb071c inherit pub_methods_classinviwo_1_1InteractionEvent" id="r_a51a3570b7818baaf160a66bafdfb071c"><td class="memItemLeft" align="right" valign="top">
-&#160;</td><td class="memItemRight" valign="bottom"><b>InteractionEvent</b> (const <a class="el" href="classinviwo_1_1InteractionEvent.html">InteractionEvent</a> &amp;rhs)=default</td></tr>
-<tr class="separator:a51a3570b7818baaf160a66bafdfb071c inherit pub_methods_classinviwo_1_1InteractionEvent"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a453c1a7b70f85b1bf75a90b022cdb9ae inherit pub_methods_classinviwo_1_1InteractionEvent" id="r_a453c1a7b70f85b1bf75a90b022cdb9ae"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>InteractionEvent</b> (KeyModifiers modifiers=KeyModifiers(flags::empty))</td></tr>
 <tr class="separator:a453c1a7b70f85b1bf75a90b022cdb9ae inherit pub_methods_classinviwo_1_1InteractionEvent"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a81257a1c45f63a2435174474d1a1c778 inherit pub_methods_classinviwo_1_1InteractionEvent" id="r_a81257a1c45f63a2435174474d1a1c778"><td class="memItemLeft" align="right" valign="top">
 KeyModifiers&#160;</td><td class="memItemRight" valign="bottom"><b>modifiers</b> () const</td></tr>
 <tr class="separator:a81257a1c45f63a2435174474d1a1c778 inherit pub_methods_classinviwo_1_1InteractionEvent"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a3885539d69a189f8f7c43bde5c87e0fa inherit pub_methods_classinviwo_1_1InteractionEvent" id="r_a3885539d69a189f8f7c43bde5c87e0fa"><td class="memItemLeft" align="right" valign="top">
-<a class="el" href="classinviwo_1_1InteractionEvent.html">InteractionEvent</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1InteractionEvent.html">InteractionEvent</a> &amp;that)=default</td></tr>
-<tr class="separator:a3885539d69a189f8f7c43bde5c87e0fa inherit pub_methods_classinviwo_1_1InteractionEvent"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a351df30d63bd35b5d636e72d2e8508a9 inherit pub_methods_classinviwo_1_1InteractionEvent" id="r_a351df30d63bd35b5d636e72d2e8508a9"><td class="memItemLeft" align="right" valign="top">
 void&#160;</td><td class="memItemRight" valign="bottom"><b>setContextMenuCallback</b> (ContextMenuCallback callback)</td></tr>
 <tr class="separator:a351df30d63bd35b5d636e72d2e8508a9 inherit pub_methods_classinviwo_1_1InteractionEvent"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -255,15 +244,49 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>print</b> (fm
 <tr class="memitem:a4d9619ffb42945ef721584cff32719b5 inherit pub_methods_classinviwo_1_1Event" id="r_a4d9619ffb42945ef721584cff32719b5"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classinviwo_1_1Event.html#a4d9619ffb42945ef721584cff32719b5">shouldPropagateTo</a> (<a class="el" href="classinviwo_1_1Inport.html">Inport</a> *inport, <a class="el" href="classinviwo_1_1Processor.html">Processor</a> *processor, <a class="el" href="classinviwo_1_1Outport.html">Outport</a> *source)</td></tr>
 <tr class="separator:a4d9619ffb42945ef721584cff32719b5 inherit pub_methods_classinviwo_1_1Event"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
-Additional Inherited Members</h2></td></tr>
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Member Functions</h2></td></tr>
+<tr class="memitem:ac4b9f42448fc22dade036bf1a1e9cdec" id="r_ac4b9f42448fc22dade036bf1a1e9cdec"><td class="memItemLeft" align="right" valign="top"><a id="ac4b9f42448fc22dade036bf1a1e9cdec" name="ac4b9f42448fc22dade036bf1a1e9cdec"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>MouseInteractionEvent</b> (const <a class="el" href="classinviwo_1_1MouseInteractionEvent.html">MouseInteractionEvent</a> &amp;rhs)=default</td></tr>
+<tr class="separator:ac4b9f42448fc22dade036bf1a1e9cdec"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac03d658acf7c34454b0120f76d3aace8" id="r_ac03d658acf7c34454b0120f76d3aace8"><td class="memItemLeft" align="right" valign="top"><a id="ac03d658acf7c34454b0120f76d3aace8" name="ac03d658acf7c34454b0120f76d3aace8"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>MouseInteractionEvent</b> (<a class="el" href="classinviwo_1_1MouseInteractionEvent.html">MouseInteractionEvent</a> &amp;&amp;rhs) noexcept=default</td></tr>
+<tr class="separator:ac03d658acf7c34454b0120f76d3aace8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aad09685161a58b3eb270646f8220849e" id="r_aad09685161a58b3eb270646f8220849e"><td class="memItemLeft" align="right" valign="top"><a id="aad09685161a58b3eb270646f8220849e" name="aad09685161a58b3eb270646f8220849e"></a>
+<a class="el" href="classinviwo_1_1MouseInteractionEvent.html">MouseInteractionEvent</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1MouseInteractionEvent.html">MouseInteractionEvent</a> &amp;that)=default</td></tr>
+<tr class="separator:aad09685161a58b3eb270646f8220849e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aaa9712c876d61dbd7272b908b2c8f4e1" id="r_aaa9712c876d61dbd7272b908b2c8f4e1"><td class="memItemLeft" align="right" valign="top"><a id="aaa9712c876d61dbd7272b908b2c8f4e1" name="aaa9712c876d61dbd7272b908b2c8f4e1"></a>
+<a class="el" href="classinviwo_1_1MouseInteractionEvent.html">MouseInteractionEvent</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1MouseInteractionEvent.html">MouseInteractionEvent</a> &amp;&amp;that) noexcept=default</td></tr>
+<tr class="separator:aaa9712c876d61dbd7272b908b2c8f4e1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="inherit_header pro_methods_classinviwo_1_1InteractionEvent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1InteractionEvent')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1InteractionEvent.html">inviwo::InteractionEvent</a></td></tr>
+<tr class="memitem:a51a3570b7818baaf160a66bafdfb071c inherit pro_methods_classinviwo_1_1InteractionEvent" id="r_a51a3570b7818baaf160a66bafdfb071c"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>InteractionEvent</b> (const <a class="el" href="classinviwo_1_1InteractionEvent.html">InteractionEvent</a> &amp;rhs)=default</td></tr>
+<tr class="separator:a51a3570b7818baaf160a66bafdfb071c inherit pro_methods_classinviwo_1_1InteractionEvent"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2cafffcda739b8c58634f3ee8201cd16 inherit pro_methods_classinviwo_1_1InteractionEvent" id="r_a2cafffcda739b8c58634f3ee8201cd16"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>InteractionEvent</b> (<a class="el" href="classinviwo_1_1InteractionEvent.html">InteractionEvent</a> &amp;&amp;rhs) noexcept=default</td></tr>
+<tr class="separator:a2cafffcda739b8c58634f3ee8201cd16 inherit pro_methods_classinviwo_1_1InteractionEvent"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3885539d69a189f8f7c43bde5c87e0fa inherit pro_methods_classinviwo_1_1InteractionEvent" id="r_a3885539d69a189f8f7c43bde5c87e0fa"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1InteractionEvent.html">InteractionEvent</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1InteractionEvent.html">InteractionEvent</a> &amp;that)=default</td></tr>
+<tr class="separator:a3885539d69a189f8f7c43bde5c87e0fa inherit pro_methods_classinviwo_1_1InteractionEvent"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a40a41006a068bb9c85d9923345dd4aaa inherit pro_methods_classinviwo_1_1InteractionEvent" id="r_a40a41006a068bb9c85d9923345dd4aaa"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1InteractionEvent.html">InteractionEvent</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1InteractionEvent.html">InteractionEvent</a> &amp;&amp;that) noexcept=default</td></tr>
+<tr class="separator:a40a41006a068bb9c85d9923345dd4aaa inherit pro_methods_classinviwo_1_1InteractionEvent"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_methods_classinviwo_1_1Event"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1Event')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1Event.html">inviwo::Event</a></td></tr>
 <tr class="memitem:aec923593477ca941e09c07ca6b5addda inherit pro_methods_classinviwo_1_1Event" id="r_aec923593477ca941e09c07ca6b5addda"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>Event</b> (const <a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;rhs)=default</td></tr>
 <tr class="separator:aec923593477ca941e09c07ca6b5addda inherit pro_methods_classinviwo_1_1Event"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa9dad216505cc3178e719d4290ebea4e inherit pro_methods_classinviwo_1_1Event" id="r_aa9dad216505cc3178e719d4290ebea4e"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>Event</b> (<a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;&amp;rhs) noexcept=default</td></tr>
+<tr class="separator:aa9dad216505cc3178e719d4290ebea4e inherit pro_methods_classinviwo_1_1Event"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:adea31e84a455afbdbbc16e2fea5b6c44 inherit pro_methods_classinviwo_1_1Event" id="r_adea31e84a455afbdbbc16e2fea5b6c44"><td class="memItemLeft" align="right" valign="top">
 <a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;that)=default</td></tr>
 <tr class="separator:adea31e84a455afbdbbc16e2fea5b6c44 inherit pro_methods_classinviwo_1_1Event"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab57a1f5a73a998ee05d204eea3783fc0 inherit pro_methods_classinviwo_1_1Event" id="r_ab57a1f5a73a998ee05d204eea3783fc0"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1Event.html">Event</a> &amp;&amp;that) noexcept=default</td></tr>
+<tr class="separator:ab57a1f5a73a998ee05d204eea3783fc0 inherit pro_methods_classinviwo_1_1Event"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
+Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_attribs_classinviwo_1_1InteractionEvent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classinviwo_1_1InteractionEvent')"><img src="closed.png" alt="-"/>&#160;Protected Attributes inherited from <a class="el" href="classinviwo_1_1InteractionEvent.html">inviwo::InteractionEvent</a></td></tr>
 <tr class="memitem:a10d83f6a5e7f72436792b4f5eec08fd7 inherit pro_attribs_classinviwo_1_1InteractionEvent" id="r_a10d83f6a5e7f72436792b4f5eec08fd7"><td class="memItemLeft" align="right" valign="top">
 ContextMenuCallback&#160;</td><td class="memItemRight" valign="bottom"><b>contextMenuCallback_</b></td></tr>

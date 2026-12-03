@@ -1,6 +1,6 @@
 var classinviwo_1_1PickingMapper =
 [
-    [ "PickingMapper", "classinviwo_1_1PickingMapper.html#a0293a6b10ce43c54dbc5c8093a06631b", null ],
+    [ "PickingMapper", "classinviwo_1_1PickingMapper.html#a5d083aae7473a01baaf451294219489a", null ],
     [ "getColor", "classinviwo_1_1PickingMapper.html#ae465aec2881556c3f1c69294a808dd88", null ],
     [ "getPickingAction", "classinviwo_1_1PickingMapper.html#ab140f74bc895234a37b82dc0d33c18ee", null ],
     [ "getPickingId", "classinviwo_1_1PickingMapper.html#a1a9f450f819f349e401929df28538380", null ],

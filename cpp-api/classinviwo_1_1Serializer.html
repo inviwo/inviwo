@@ -210,10 +210,11 @@ template&lt;class T &gt; </td></tr>
 <tr class="memitem:a05cf97f69bd750a00332c29831e1fc40" id="r_a05cf97f69bd750a00332c29831e1fc40"><td class="memItemLeft" align="right" valign="top"><a id="a05cf97f69bd750a00332c29831e1fc40" name="a05cf97f69bd750a00332c29831e1fc40"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>serialize</b> (std::string_view key, const unsigned char &amp;data, SerializationTarget target=SerializationTarget::Node)</td></tr>
 <tr class="separator:a05cf97f69bd750a00332c29831e1fc40"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a1ef1b15a41e3ccb29c7a5567d1906524" id="r_a1ef1b15a41e3ccb29c7a5567d1906524"><td class="memTemplParams" colspan="2"><a id="a1ef1b15a41e3ccb29c7a5567d1906524" name="a1ef1b15a41e3ccb29c7a5567d1906524"></a>
-template&lt;typename Vec , std::enable_if_t&lt; <a class="el" href="structinviwo_1_1util_1_1rank.html">util::rank</a>&lt; Vec &gt;::value==1, int &gt;  = 0&gt; </td></tr>
-<tr class="memitem:a1ef1b15a41e3ccb29c7a5567d1906524"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><b>serialize</b> (std::string_view key, const Vec &amp;data)</td></tr>
-<tr class="separator:a1ef1b15a41e3ccb29c7a5567d1906524"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6acb38efe9263dbe271e090ff4bb804b" id="r_a6acb38efe9263dbe271e090ff4bb804b"><td class="memTemplParams" colspan="2"><a id="a6acb38efe9263dbe271e090ff4bb804b" name="a6acb38efe9263dbe271e090ff4bb804b"></a>
+template&lt;typename Vec &gt; <br />
+requires (<a class="el" href="structinviwo_1_1util_1_1rank.html">util::rank</a>&lt;Vec&gt;::value == 1)</td></tr>
+<tr class="memitem:a6acb38efe9263dbe271e090ff4bb804b"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><b>serialize</b> (std::string_view key, const Vec &amp;data)</td></tr>
+<tr class="separator:a6acb38efe9263dbe271e090ff4bb804b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af3b23b73aed27ebf623b67cefc409fe0" id="r_af3b23b73aed27ebf623b67cefc409fe0"><td class="memItemLeft" align="right" valign="top"><a id="af3b23b73aed27ebf623b67cefc409fe0" name="af3b23b73aed27ebf623b67cefc409fe0"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>serialize</b> (std::string_view key, std::string_view data, SerializationTarget target=SerializationTarget::Node)</td></tr>
 <tr class="separator:af3b23b73aed27ebf623b67cefc409fe0"><td class="memSeparator" colspan="2">&#160;</td></tr>

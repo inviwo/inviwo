@@ -11,12 +11,12 @@ var searchData=
   ['filter_8',['filter',['../classinviwo_1_1BrushingAndLinkingManager.html#ad7da3eb8644492c319edbaeb0c06a450',1,'inviwo::BrushingAndLinkingManager']]],
   ['find_9',['find',['../classinviwo_1_1DisjointSets.html#a660b4e4957fa5f296d7604b164bc4472',1,'inviwo::DisjointSets']]],
   ['findbasepath_10',['findBasePath',['../namespaceinviwo_1_1filesystem.html#a163d148823eb0fc950a101e914944a20',1,'inviwo::filesystem']]],
-  ['findbuffer_11',['findBuffer',['../classinviwo_1_1Mesh.html#a239e83ef48a22b53c50c1d8c5f225e84',1,'inviwo::Mesh::findBuffer(BufferType type) const'],['../classinviwo_1_1Mesh.html#ae155b6a91b6ac8b0625f2b908fbd2671',1,'inviwo::Mesh::findBuffer(BufferType type)']]],
+  ['findbuffer_11',['findBuffer',['../classinviwo_1_1Mesh.html#a239e83ef48a22b53c50c1d8c5f225e84',1,'inviwo::Mesh::findBuffer(BufferType type) const'],['../classinviwo_1_1Mesh.html#ae155b6a91b6ac8b0625f2b908fbd2671',1,'inviwo::Mesh::findBuffer(BufferType type)'],['../classinviwo_1_1buffertraits_1_1TypedMeshBufferBase.html#a69eb83009d432e7030d80a0c0ae87d98',1,'inviwo::buffertraits::TypedMeshBufferBase::findBuffer()']]],
   ['findclosesttwotouchpoints_12',['findClosestTwoTouchPoints',['../classinviwo_1_1TouchEvent.html#a4122035d2bfce0b6dcfd3c4200b55a9d',1,'inviwo::TouchEvent']]],
   ['findsymbol_13',['findSymbol',['../classinviwo_1_1SharedLibrary.html#a0311002e757680bc379085b825133ae7',1,'inviwo::SharedLibrary']]],
   ['findsymboltyped_14',['findSymbolTyped',['../classinviwo_1_1SharedLibrary.html#a663ad43936e7135eea2290186297a175',1,'inviwo::SharedLibrary']]],
   ['findtrack_15',['findTrack',['../classinviwo_1_1animation_1_1Animation.html#aaa0f4116f3e69ea4d19a1dcb0962344d',1,'inviwo::animation::Animation']]],
-  ['finduniqueidentifier_16',['findUniqueIdentifier',['../namespaceinviwo_1_1util.html#a2a1641752b9b6ec1384f983f1f7b86a9',1,'inviwo::util']]],
+  ['finduniqueidentifier_16',['findUniqueIdentifier',['../namespaceinviwo_1_1util.html#ad00a5e75d66366660227463630f13387',1,'inviwo::util']]],
   ['fitdata_17',['fitData',['../classinviwo_1_1CameraProperty.html#a9809d3da72f008bac786199166d21db2',1,'inviwo::CameraProperty']]],
   ['flip_18',['flip',['../classinviwo_1_1BitSet.html#a40549ab5a4ff165904787f5cc72c3ee9',1,'inviwo::BitSet']]],
   ['flippositions_19',['flipPositions',['../namespaceinviwo_1_1util.html#a0cb3c9707e78b11bc105e3b2614f1621',1,'inviwo::util']]],
@@ -46,5 +46,6 @@ var searchData=
   ['fromqstring_43',['fromQString',['../namespaceinviwo_1_1utilqt.html#a717ceef4640ba5f545b9a9683de486b2',1,'inviwo::utilqt']]],
   ['fromwstring_44',['fromWstring',['../namespaceinviwo_1_1util.html#a53ec5e6658368eb78ce7b3161c63eddb',1,'inviwo::util']]],
   ['front_45',['front',['../classinviwo_1_1MultiFileProperty.html#a7dae4fb3fb11b2d1d3e256af9d965ee6',1,'inviwo::MultiFileProperty']]],
-  ['fstream_46',['fstream',['../namespaceinviwo_1_1filesystem.html#ab3fa52b79c7a57bdf0b9b9e1d647db0d',1,'inviwo::filesystem']]]
+  ['fstream_46',['fstream',['../namespaceinviwo_1_1filesystem.html#ab3fa52b79c7a57bdf0b9b9e1d647db0d',1,'inviwo::filesystem']]],
+  ['fullvisibilitycos_47',['fullVisibilityCos',['../structinviwo_1_1light_1_1Spot.html#a73109429f44495c3763239796ffe7a3d',1,'inviwo::light::Spot']]]
 ];

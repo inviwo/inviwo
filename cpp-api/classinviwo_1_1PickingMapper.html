@@ -129,8 +129,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a9db666cf423028595d4dcdaa63c6ec94" id="r_a9db666cf423028595d4dcdaa63c6ec94"><td class="memItemLeft" align="right" valign="top"><a id="a9db666cf423028595d4dcdaa63c6ec94" name="a9db666cf423028595d4dcdaa63c6ec94"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>PickingMapper</b> (<a class="el" href="classinviwo_1_1PickingMapper.html">PickingMapper</a> &amp;&amp;rhs)</td></tr>
 <tr class="separator:a9db666cf423028595d4dcdaa63c6ec94"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0293a6b10ce43c54dbc5c8093a06631b" id="r_a0293a6b10ce43c54dbc5c8093a06631b"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0293a6b10ce43c54dbc5c8093a06631b">PickingMapper</a> (<a class="el" href="classinviwo_1_1Processor.html">Processor</a> *p, size_t size, std::function&lt; void(<a class="el" href="classinviwo_1_1PickingEvent.html">PickingEvent</a> *)&gt; callback, <a class="el" href="classinviwo_1_1PickingManager.html">PickingManager</a> *manager=PickingManager::getPtr())</td></tr>
-<tr class="separator:a0293a6b10ce43c54dbc5c8093a06631b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5d083aae7473a01baaf451294219489a" id="r_a5d083aae7473a01baaf451294219489a"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5d083aae7473a01baaf451294219489a">PickingMapper</a> (<a class="el" href="classinviwo_1_1Processor.html">Processor</a> *p, size_t size, const std::function&lt; void(<a class="el" href="classinviwo_1_1PickingEvent.html">PickingEvent</a> *)&gt; &amp;callback, <a class="el" href="classinviwo_1_1PickingManager.html">PickingManager</a> *manager=PickingManager::getPtr())</td></tr>
+<tr class="separator:a5d083aae7473a01baaf451294219489a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a197c75e8f584c6d5dd509dd0a2057e2a" id="r_a197c75e8f584c6d5dd509dd0a2057e2a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a197c75e8f584c6d5dd509dd0a2057e2a">resize</a> (size_t newSize)</td></tr>
 <tr class="separator:a197c75e8f584c6d5dd509dd0a2057e2a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a20adba04927945d167914713f7cf97db" id="r_a20adba04927945d167914713f7cf97db"><td class="memItemLeft" align="right" valign="top"><a id="a20adba04927945d167914713f7cf97db" name="a20adba04927945d167914713f7cf97db"></a>
@@ -140,8 +140,8 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setEnabled</b> (bool 
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>RAII tool for PickingActions. </p>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
-<a id="a0293a6b10ce43c54dbc5c8093a06631b" name="a0293a6b10ce43c54dbc5c8093a06631b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0293a6b10ce43c54dbc5c8093a06631b">&#9670;&#160;</a></span>PickingMapper()</h2>
+<a id="a5d083aae7473a01baaf451294219489a" name="a5d083aae7473a01baaf451294219489a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5d083aae7473a01baaf451294219489a">&#9670;&#160;</a></span>PickingMapper()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -159,7 +159,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setEnabled</b> (bool 
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::function&lt; void(<a class="el" href="classinviwo_1_1PickingEvent.html">PickingEvent</a> *)&gt;</td>          <td class="paramname"><span class="paramname"><em>callback</em>, </span></td>
+          <td class="paramtype">const std::function&lt; void(<a class="el" href="classinviwo_1_1PickingEvent.html">PickingEvent</a> *)&gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>callback</em>, </span></td>
         </tr>
         <tr>
           <td class="paramkey"></td>

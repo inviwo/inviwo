@@ -126,6 +126,18 @@ LogVerbosity&#160;</td><td class="memItemRight" valign="bottom"><b>getVerbosity<
 <tr class="separator:a564033fc789c1896aaaff2c29e0615d1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:accc6be0eeebe7acd0535d7810ea1fed9" id="r_accc6be0eeebe7acd0535d7810ea1fed9"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#accc6be0eeebe7acd0535d7810ea1fed9">log</a> (std::string_view source, LogLevel level, LogAudience audience, std::string_view file, std::string_view function, int line, std::string_view msg) override</td></tr>
 <tr class="separator:accc6be0eeebe7acd0535d7810ea1fed9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a563a09342e2daebbd774c56e64893d1d" id="r_a563a09342e2daebbd774c56e64893d1d"><td class="memItemLeft" align="right" valign="top"><a id="a563a09342e2daebbd774c56e64893d1d" name="a563a09342e2daebbd774c56e64893d1d"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>LogCentral</b> (const <a class="el" href="classinviwo_1_1LogCentral.html">LogCentral</a> &amp;)=delete</td></tr>
+<tr class="separator:a563a09342e2daebbd774c56e64893d1d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae771bb42e4c82818b98a07900e124dc9" id="r_ae771bb42e4c82818b98a07900e124dc9"><td class="memItemLeft" align="right" valign="top"><a id="ae771bb42e4c82818b98a07900e124dc9" name="ae771bb42e4c82818b98a07900e124dc9"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>LogCentral</b> (<a class="el" href="classinviwo_1_1LogCentral.html">LogCentral</a> &amp;&amp;)=delete</td></tr>
+<tr class="separator:ae771bb42e4c82818b98a07900e124dc9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a007048836d5396b27e4e09c9fd3c4ff4" id="r_a007048836d5396b27e4e09c9fd3c4ff4"><td class="memItemLeft" align="right" valign="top"><a id="a007048836d5396b27e4e09c9fd3c4ff4" name="a007048836d5396b27e4e09c9fd3c4ff4"></a>
+<a class="el" href="classinviwo_1_1LogCentral.html">LogCentral</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1LogCentral.html">LogCentral</a> &amp;)=delete</td></tr>
+<tr class="separator:a007048836d5396b27e4e09c9fd3c4ff4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abb882171f768dc92e70e2b76a01775ac" id="r_abb882171f768dc92e70e2b76a01775ac"><td class="memItemLeft" align="right" valign="top"><a id="abb882171f768dc92e70e2b76a01775ac" name="abb882171f768dc92e70e2b76a01775ac"></a>
+<a class="el" href="classinviwo_1_1LogCentral.html">LogCentral</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1LogCentral.html">LogCentral</a> &amp;&amp;)=delete</td></tr>
+<tr class="separator:abb882171f768dc92e70e2b76a01775ac"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5eeb127460684e9410b4d01db3c73530" id="r_a5eeb127460684e9410b4d01db3c73530"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5eeb127460684e9410b4d01db3c73530">registerLogger</a> (std::weak_ptr&lt; <a class="el" href="classinviwo_1_1Logger.html">Logger</a> &gt; logger)</td></tr>
 <tr class="memdesc:a5eeb127460684e9410b4d01db3c73530"><td class="mdescLeft">&#160;</td><td class="mdescRight">Register logger for use. <a class="el" href="classinviwo_1_1LogCentral.html">LogCentral</a> does not take ownership of registered loggers.  <br /></td></tr>
 <tr class="separator:a5eeb127460684e9410b4d01db3c73530"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -145,12 +157,18 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setVerbosity</b> (Log
 void&#160;</td><td class="memItemRight" valign="bottom"><b>unregisterLogger</b> (std::shared_ptr&lt; <a class="el" href="classinviwo_1_1Logger.html">Logger</a> &gt; logger)</td></tr>
 <tr class="separator:a592b2217b22fdeac42983e42c7029b47"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pub_methods_classinviwo_1_1Singleton"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classinviwo_1_1Singleton')"><img src="closed.png" alt="-"/>&#160;Public Member Functions inherited from <a class="el" href="classinviwo_1_1Singleton.html">inviwo::Singleton&lt; LogCentral &gt;</a></td></tr>
-<tr class="memitem:a87e9b13c5bd41cc6bc99b56dc624fbe7 inherit pub_methods_classinviwo_1_1Singleton" id="r_a87e9b13c5bd41cc6bc99b56dc624fbe7"><td class="memItemLeft" align="right" valign="top">
-void&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1Singleton.html">Singleton</a> &amp;)=delete</td></tr>
-<tr class="separator:a87e9b13c5bd41cc6bc99b56dc624fbe7 inherit pub_methods_classinviwo_1_1Singleton"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a08f7f772241d8b9ab92c3367af5e0ff9 inherit pub_methods_classinviwo_1_1Singleton" id="r_a08f7f772241d8b9ab92c3367af5e0ff9"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1Singleton.html">Singleton</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1Singleton.html">Singleton</a> &amp;)=delete</td></tr>
+<tr class="separator:a08f7f772241d8b9ab92c3367af5e0ff9 inherit pub_methods_classinviwo_1_1Singleton"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a81a69ca68b4848c4172c4bf14eb56660 inherit pub_methods_classinviwo_1_1Singleton" id="r_a81a69ca68b4848c4172c4bf14eb56660"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1Singleton.html">Singleton</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1Singleton.html">Singleton</a> &amp;&amp;)=delete</td></tr>
+<tr class="separator:a81a69ca68b4848c4172c4bf14eb56660 inherit pub_methods_classinviwo_1_1Singleton"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2546aae31ce582abee7a490f10de913c inherit pub_methods_classinviwo_1_1Singleton" id="r_a2546aae31ce582abee7a490f10de913c"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>Singleton</b> (const <a class="el" href="classinviwo_1_1Singleton.html">Singleton</a> &amp;)=delete</td></tr>
 <tr class="separator:a2546aae31ce582abee7a490f10de913c inherit pub_methods_classinviwo_1_1Singleton"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa765c1d827cde56bdd0937568034b453 inherit pub_methods_classinviwo_1_1Singleton" id="r_aa765c1d827cde56bdd0937568034b453"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>Singleton</b> (<a class="el" href="classinviwo_1_1Singleton.html">Singleton</a> &amp;&amp;)=delete</td></tr>
+<tr class="separator:aa765c1d827cde56bdd0937568034b453 inherit pub_methods_classinviwo_1_1Singleton"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -176,6 +194,22 @@ static void&#160;</td><td class="memItemRight" valign="bottom"><b>init</b> (<a c
 <tr class="memitem:a2db9bfbbca87b1caea8b12d7c1284284 inherit pub_static_methods_classinviwo_1_1Singleton" id="r_a2db9bfbbca87b1caea8b12d7c1284284"><td class="memItemLeft" align="right" valign="top">
 static bool&#160;</td><td class="memItemRight" valign="bottom"><b>isInitialized</b> ()</td></tr>
 <tr class="separator:a2db9bfbbca87b1caea8b12d7c1284284 inherit pub_static_methods_classinviwo_1_1Singleton"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
+Additional Inherited Members</h2></td></tr>
+<tr class="inherit_header pro_methods_classinviwo_1_1Logger"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1Logger')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1Logger.html">inviwo::Logger</a></td></tr>
+<tr class="memitem:ae4843039e82f9958a23e5823ee58ed07 inherit pro_methods_classinviwo_1_1Logger" id="r_ae4843039e82f9958a23e5823ee58ed07"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>Logger</b> (const <a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;)=default</td></tr>
+<tr class="separator:ae4843039e82f9958a23e5823ee58ed07 inherit pro_methods_classinviwo_1_1Logger"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7f548e6203094b827d74795bde6e2829 inherit pro_methods_classinviwo_1_1Logger" id="r_a7f548e6203094b827d74795bde6e2829"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>Logger</b> (<a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;&amp;)=default</td></tr>
+<tr class="separator:a7f548e6203094b827d74795bde6e2829 inherit pro_methods_classinviwo_1_1Logger"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac8f5932debcd8c96f1cee4a0ec8c5b6a inherit pro_methods_classinviwo_1_1Logger" id="r_ac8f5932debcd8c96f1cee4a0ec8c5b6a"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;)=default</td></tr>
+<tr class="separator:ac8f5932debcd8c96f1cee4a0ec8c5b6a inherit pro_methods_classinviwo_1_1Logger"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a792abff5406d6936f915ae83e904a795 inherit pro_methods_classinviwo_1_1Logger" id="r_a792abff5406d6936f915ae83e904a795"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1Logger.html">Logger</a> &amp;&amp;)=default</td></tr>
+<tr class="separator:a792abff5406d6936f915ae83e904a795 inherit pro_methods_classinviwo_1_1Logger"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Member Function Documentation</h2>
 <a id="accc6be0eeebe7acd0535d7810ea1fed9" name="accc6be0eeebe7acd0535d7810ea1fed9"></a>

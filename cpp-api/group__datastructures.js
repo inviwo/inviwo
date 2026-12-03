@@ -35,7 +35,7 @@ var group__datastructures =
       [ "append", "classinviwo_1_1CategoricalColumn.html#a387def2663af6d9ec8b8007d512d729d", null ],
       [ "begin", "classinviwo_1_1CategoricalColumn.html#a19bfadf741f8bf965890f2879c0e4642", null ],
       [ "end", "classinviwo_1_1CategoricalColumn.html#ad1021b52656d93e8344717d7bf327503", null ],
-      [ "get", "classinviwo_1_1CategoricalColumn.html#a1da72e44b28f4ccc158c54d8dac66bf9", null ],
+      [ "get", "classinviwo_1_1CategoricalColumn.html#ac5642726d22249edcd51021b0c78600d", null ],
       [ "getAsDouble", "classinviwo_1_1CategoricalColumn.html#a68ede7fcb771bd07d23ba14dc2e6dcbc", null ],
       [ "getAsString", "classinviwo_1_1CategoricalColumn.html#ad1ef360a4eb5297b719b6b2b680d14af", null ],
       [ "getBuffer", "classinviwo_1_1CategoricalColumn.html#ae6ce6e97355f135168748690671562c0", null ],
@@ -92,7 +92,9 @@ var group__datastructures =
     ] ],
     [ "inviwo::DataGroup< Self, Repr >", "classinviwo_1_1DataGroup.html", null ],
     [ "inviwo::DataGroupRepresentation< Owner >", "classinviwo_1_1DataGroupRepresentation.html", null ],
-    [ "inviwo::DataRepresentation< Owner >", "classinviwo_1_1DataRepresentation.html", null ],
+    [ "inviwo::DataRepresentation< Owner >", "classinviwo_1_1DataRepresentation.html", [
+      [ "isLossy", "classinviwo_1_1DataRepresentation.html#a6e506c42b0a84a7fb957d0a1928837a9", null ]
+    ] ],
     [ "inviwo::DiskRepresentation< Repr, Self >", "classinviwo_1_1DiskRepresentation.html", null ],
     [ "inviwo::Image", "classinviwo_1_1Image.html", [
       [ "Image", "classinviwo_1_1Image.html#a5928b27d7a64870e0dabe36bfd85e007", null ],
@@ -145,11 +147,23 @@ var group__datastructures =
       [ "updateDataFormat", "classinviwo_1_1LayerDisk.html#a5c4ba5335bfde966e4452588197f4558", null ]
     ] ],
     [ "inviwo::LayerGL", "classinviwo_1_1LayerGL.html", [
+      [ "LayerGL", "classinviwo_1_1LayerGL.html#aa34124bc076af38a1931299fdaca067d", null ],
       [ "copyRepresentationsTo", "classinviwo_1_1LayerGL.html#a934c5ce8247a62ced97c43db6a4fa678", null ],
       [ "setDimensions", "classinviwo_1_1LayerGL.html#a777f94a4d21fc8e50d9186891bdd3fd2", null ],
       [ "setInterpolation", "classinviwo_1_1LayerGL.html#ada7a98f2d20ade92663bc309e61178e2", null ],
       [ "setSwizzleMask", "classinviwo_1_1LayerGL.html#a962914ca5decd6eaec460ae958af2b17", null ],
       [ "setWrapping", "classinviwo_1_1LayerGL.html#a95590dbeb19c7c3c7cfd928707a93e6a", null ]
+    ] ],
+    [ "inviwo::hdf5::LayerHDF", "classinviwo_1_1hdf5_1_1LayerHDF.html", [
+      [ "LayerHDF", "classinviwo_1_1hdf5_1_1LayerHDF.html#ac3d6e570282a42aaf5a79ec79091885c", null ],
+      [ "copyRepresentationsTo", "classinviwo_1_1hdf5_1_1LayerHDF.html#a434eac8ded2a3f2e8dbeac870bc22a72", null ],
+      [ "getSizeInBytes", "classinviwo_1_1hdf5_1_1LayerHDF.html#ab6a2eb484e5812939b5c6202e312ef59", null ],
+      [ "readInto", "classinviwo_1_1hdf5_1_1LayerHDF.html#ad35977fed477b06f060ddcc11978c0a4", null ],
+      [ "readInto", "classinviwo_1_1hdf5_1_1LayerHDF.html#af8ca6d6504192a83c5f0f7adb92a7ced", null ],
+      [ "setDimensions", "classinviwo_1_1hdf5_1_1LayerHDF.html#aaf2157044f92f9ea0e0cad557510d237", null ],
+      [ "setInterpolation", "classinviwo_1_1hdf5_1_1LayerHDF.html#aedc85327804404be9eb06f63544e23ee", null ],
+      [ "setSwizzleMask", "classinviwo_1_1hdf5_1_1LayerHDF.html#add41e1fcbeaf96e68bfc993b12e5eba6", null ],
+      [ "setWrapping", "classinviwo_1_1hdf5_1_1LayerHDF.html#a27e302344bb24f95eed222ff3e47ead8", null ]
     ] ],
     [ "inviwo::LayerPy", "classinviwo_1_1LayerPy.html", [
       [ "copyRepresentationsTo", "classinviwo_1_1LayerPy.html#aab8772bad863566041975e1313348ca0", null ],
@@ -303,7 +317,16 @@ var group__datastructures =
       [ "setSwizzleMask", "classinviwo_1_1VolumeDisk.html#a2bab666ff1fe9d602b08f333fbd45a2c", null ]
     ] ],
     [ "inviwo::VolumeGL", "classinviwo_1_1VolumeGL.html", [
+      [ "VolumeGL", "classinviwo_1_1VolumeGL.html#a1c5e7dfb05fafa34e10b6f44abeee47b", null ],
       [ "setSwizzleMask", "classinviwo_1_1VolumeGL.html#abb500fe800856982c8a2bc64d9608af4", null ]
+    ] ],
+    [ "inviwo::hdf5::VolumeHDF", "classinviwo_1_1hdf5_1_1VolumeHDF.html", [
+      [ "VolumeHDF", "classinviwo_1_1hdf5_1_1VolumeHDF.html#a7fdbaa6e758cd35d22c5395ec5a08e27", null ],
+      [ "getSizeInBytes", "classinviwo_1_1hdf5_1_1VolumeHDF.html#aab087344d14ef4c5e2ca829865a7d354", null ],
+      [ "readInto", "classinviwo_1_1hdf5_1_1VolumeHDF.html#a691749986f1d944992ebd2bbedc012d5", null ],
+      [ "readInto", "classinviwo_1_1hdf5_1_1VolumeHDF.html#a4ff4e6028ef31d16f14e1d49b43ba25e", null ],
+      [ "setDimensions", "classinviwo_1_1hdf5_1_1VolumeHDF.html#a38d5e69789645723747f53ea360e4ab2", null ],
+      [ "setSwizzleMask", "classinviwo_1_1hdf5_1_1VolumeHDF.html#a07eb3a12d5c7016b0098daf01cc0a569", null ]
     ] ],
     [ "inviwo::VolumePy", "classinviwo_1_1VolumePy.html", [
       [ "setSwizzleMask", "classinviwo_1_1VolumePy.html#a81c78760e3ee150ea6722831d0844379", null ]

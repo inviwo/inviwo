@@ -6,6 +6,6 @@ var classinviwo_1_1PositionProperty =
     [ "getOffset", "classinviwo_1_1PositionProperty.html#a444a62b25bbf1e8d66f0191a3c301def", null ],
     [ "set", "classinviwo_1_1PositionProperty.html#a8c125ccc65d07d1559c59e8e0ebb7f7a", null ],
     [ "set", "classinviwo_1_1PositionProperty.html#aa03c07aba9c351324d45afc15405f1d6", null ],
-    [ "setPositionSemantics", "classinviwo_1_1PositionProperty.html#a30bff98a7269e0b7c8527d0fac282402", null ],
+    [ "setPositionSemantics", "classinviwo_1_1PositionProperty.html#a3172ce58b374cdc4a5d5685ffdc7d18f", null ],
     [ "updatePosition", "classinviwo_1_1PositionProperty.html#a06b8ec0b92f96688e882d426a2d1c2e8", null ]
 ];

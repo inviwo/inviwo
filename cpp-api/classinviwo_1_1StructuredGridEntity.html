@@ -96,6 +96,7 @@ $(function(){initNavTree('classinviwo_1_1StructuredGridEntity.html',''); initRes
   <div class="summary">
 <a href="#pub-types">Public Types</a> &#124;
 <a href="#pub-methods">Public Member Functions</a> &#124;
+<a href="#pro-methods">Protected Member Functions</a> &#124;
 <a href="classinviwo_1_1StructuredGridEntity-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">inviwo::StructuredGridEntity&lt; N &gt; Class Template Reference<span class="mlabels"><span class="mlabel">abstract</span></span></div></div>
 </div><!--header-->
@@ -131,9 +132,6 @@ virtual glm::vec&lt; N, size_t &gt;&#160;</td><td class="memItemRight" valign="b
 <tr class="separator:a9c20bec087439849e6d5457a6b1d5a19"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7fc94fdc550510e104bc4b4c794e0baa" id="r_a7fc94fdc550510e104bc4b4c794e0baa"><td class="memItemLeft" align="right" valign="top">glm::dmat4&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7fc94fdc550510e104bc4b4c794e0baa">getIndexMatrix</a> () const</td></tr>
 <tr class="separator:a7fc94fdc550510e104bc4b4c794e0baa"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4754712b46a0c11cfe6f3d53266361ac" id="r_a4754712b46a0c11cfe6f3d53266361ac"><td class="memItemLeft" align="right" valign="top"><a id="a4754712b46a0c11cfe6f3d53266361ac" name="a4754712b46a0c11cfe6f3d53266361ac"></a>
-<a class="el" href="classinviwo_1_1StructuredGridEntity.html">StructuredGridEntity</a>&lt; N &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1StructuredGridEntity.html">StructuredGridEntity</a>&lt; N &gt; &amp;that)=default</td></tr>
-<tr class="separator:a4754712b46a0c11cfe6f3d53266361ac"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9dfb670ca9646b4823b512607501aa33" id="r_a9dfb670ca9646b4823b512607501aa33"><td class="memItemLeft" align="right" valign="top"><a id="a9dfb670ca9646b4823b512607501aa33" name="a9dfb670ca9646b4823b512607501aa33"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>StructuredGridEntity</b> (const dmat4 &amp;modelMatrix)</td></tr>
 <tr class="separator:a9dfb670ca9646b4823b512607501aa33"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -143,9 +141,6 @@ virtual glm::vec&lt; N, size_t &gt;&#160;</td><td class="memItemRight" valign="b
 <tr class="memitem:a7359f19690e17915b2b5169c57b034e8" id="r_a7359f19690e17915b2b5169c57b034e8"><td class="memItemLeft" align="right" valign="top"><a id="a7359f19690e17915b2b5169c57b034e8" name="a7359f19690e17915b2b5169c57b034e8"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>StructuredGridEntity</b> (const glm::vec&lt; N, size_t &gt; &amp;dimensions, const glm::vec&lt; N, float &gt; &amp;spacing)</td></tr>
 <tr class="separator:a7359f19690e17915b2b5169c57b034e8"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac5a109804ded21f4244ffe8a52e3959b" id="r_ac5a109804ded21f4244ffe8a52e3959b"><td class="memItemLeft" align="right" valign="top"><a id="ac5a109804ded21f4244ffe8a52e3959b" name="ac5a109804ded21f4244ffe8a52e3959b"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>StructuredGridEntity</b> (const <a class="el" href="classinviwo_1_1StructuredGridEntity.html">StructuredGridEntity</a>&lt; N &gt; &amp;rhs)=default</td></tr>
-<tr class="separator:ac5a109804ded21f4244ffe8a52e3959b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pub_methods_classinviwo_1_1SpatialEntity"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classinviwo_1_1SpatialEntity')"><img src="closed.png" alt="-"/>&#160;Public Member Functions inherited from <a class="el" href="classinviwo_1_1SpatialEntity.html">inviwo::SpatialEntity</a></td></tr>
 <tr class="memitem:ac29a472affd252c2d1d49ce85881ffb3 inherit pub_methods_classinviwo_1_1SpatialEntity" id="r_ac29a472affd252c2d1d49ce85881ffb3"><td class="memItemLeft" align="right" valign="top">virtual const <a class="el" href="structinviwo_1_1Axis.html">Axis</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classinviwo_1_1SpatialEntity.html#ac29a472affd252c2d1d49ce85881ffb3">getAxis</a> (size_t index) const =0</td></tr>
 <tr class="separator:ac29a472affd252c2d1d49ce85881ffb3 inherit pub_methods_classinviwo_1_1SpatialEntity"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -161,9 +156,6 @@ glm::dvec3&#160;</td><td class="memItemRight" valign="bottom"><b>getOffset</b> (
 <tr class="memitem:a50be282aeb3cc78455a179c48c73f69d inherit pub_methods_classinviwo_1_1SpatialEntity" id="r_a50be282aeb3cc78455a179c48c73f69d"><td class="memItemLeft" align="right" valign="top">
 glm::dmat4&#160;</td><td class="memItemRight" valign="bottom"><b>getWorldMatrix</b> () const</td></tr>
 <tr class="separator:a50be282aeb3cc78455a179c48c73f69d inherit pub_methods_classinviwo_1_1SpatialEntity"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a6840cc922163d840f37ce34881a92205 inherit pub_methods_classinviwo_1_1SpatialEntity" id="r_a6840cc922163d840f37ce34881a92205"><td class="memItemLeft" align="right" valign="top">
-<a class="el" href="classinviwo_1_1SpatialEntity.html">SpatialEntity</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1SpatialEntity.html">SpatialEntity</a> &amp;that)</td></tr>
-<tr class="separator:a6840cc922163d840f37ce34881a92205 inherit pub_methods_classinviwo_1_1SpatialEntity"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa37b6f47dcf5998d5961920571a1552c inherit pub_methods_classinviwo_1_1SpatialEntity" id="r_aa37b6f47dcf5998d5961920571a1552c"><td class="memItemLeft" align="right" valign="top">
 void&#160;</td><td class="memItemRight" valign="bottom"><b>setBasis</b> (const glm::dmat3 &amp;basis)</td></tr>
 <tr class="separator:aa37b6f47dcf5998d5961920571a1552c inherit pub_methods_classinviwo_1_1SpatialEntity"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -182,9 +174,34 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setWorldMatrix</b> (c
 <tr class="memitem:a3b813a74f571f0ffd927e8ea05901e9b inherit pub_methods_classinviwo_1_1SpatialEntity" id="r_a3b813a74f571f0ffd927e8ea05901e9b"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>SpatialEntity</b> (const glm::dmat4 &amp;modelMatrix, const glm::dmat4 &amp;worldMatrix)</td></tr>
 <tr class="separator:a3b813a74f571f0ffd927e8ea05901e9b inherit pub_methods_classinviwo_1_1SpatialEntity"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a8daeb099cf876b1b761ce81637c7ae32 inherit pub_methods_classinviwo_1_1SpatialEntity" id="r_a8daeb099cf876b1b761ce81637c7ae32"><td class="memItemLeft" align="right" valign="top">
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Member Functions</h2></td></tr>
+<tr class="memitem:a4754712b46a0c11cfe6f3d53266361ac" id="r_a4754712b46a0c11cfe6f3d53266361ac"><td class="memItemLeft" align="right" valign="top"><a id="a4754712b46a0c11cfe6f3d53266361ac" name="a4754712b46a0c11cfe6f3d53266361ac"></a>
+<a class="el" href="classinviwo_1_1StructuredGridEntity.html">StructuredGridEntity</a>&lt; N &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1StructuredGridEntity.html">StructuredGridEntity</a>&lt; N &gt; &amp;that)=default</td></tr>
+<tr class="separator:a4754712b46a0c11cfe6f3d53266361ac"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a189a5bea0c7f4ee50e885ee916510ca7" id="r_a189a5bea0c7f4ee50e885ee916510ca7"><td class="memItemLeft" align="right" valign="top"><a id="a189a5bea0c7f4ee50e885ee916510ca7" name="a189a5bea0c7f4ee50e885ee916510ca7"></a>
+<a class="el" href="classinviwo_1_1StructuredGridEntity.html">StructuredGridEntity</a>&lt; N &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1StructuredGridEntity.html">StructuredGridEntity</a>&lt; N &gt; &amp;&amp;that)=default</td></tr>
+<tr class="separator:a189a5bea0c7f4ee50e885ee916510ca7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac5a109804ded21f4244ffe8a52e3959b" id="r_ac5a109804ded21f4244ffe8a52e3959b"><td class="memItemLeft" align="right" valign="top"><a id="ac5a109804ded21f4244ffe8a52e3959b" name="ac5a109804ded21f4244ffe8a52e3959b"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>StructuredGridEntity</b> (const <a class="el" href="classinviwo_1_1StructuredGridEntity.html">StructuredGridEntity</a>&lt; N &gt; &amp;rhs)=default</td></tr>
+<tr class="separator:ac5a109804ded21f4244ffe8a52e3959b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a04da00250f9d81f55e6255964562c1e5" id="r_a04da00250f9d81f55e6255964562c1e5"><td class="memItemLeft" align="right" valign="top"><a id="a04da00250f9d81f55e6255964562c1e5" name="a04da00250f9d81f55e6255964562c1e5"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>StructuredGridEntity</b> (<a class="el" href="classinviwo_1_1StructuredGridEntity.html">StructuredGridEntity</a>&lt; N &gt; &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:a04da00250f9d81f55e6255964562c1e5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="inherit_header pro_methods_classinviwo_1_1SpatialEntity"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1SpatialEntity')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1SpatialEntity.html">inviwo::SpatialEntity</a></td></tr>
+<tr class="memitem:a6840cc922163d840f37ce34881a92205 inherit pro_methods_classinviwo_1_1SpatialEntity" id="r_a6840cc922163d840f37ce34881a92205"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1SpatialEntity.html">SpatialEntity</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1SpatialEntity.html">SpatialEntity</a> &amp;that)</td></tr>
+<tr class="separator:a6840cc922163d840f37ce34881a92205 inherit pro_methods_classinviwo_1_1SpatialEntity"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9fb8f1d87d5f4ad6474433fa03fdd64d inherit pro_methods_classinviwo_1_1SpatialEntity" id="r_a9fb8f1d87d5f4ad6474433fa03fdd64d"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1SpatialEntity.html">SpatialEntity</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1SpatialEntity.html">SpatialEntity</a> &amp;&amp;that) noexcept</td></tr>
+<tr class="separator:a9fb8f1d87d5f4ad6474433fa03fdd64d inherit pro_methods_classinviwo_1_1SpatialEntity"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8daeb099cf876b1b761ce81637c7ae32 inherit pro_methods_classinviwo_1_1SpatialEntity" id="r_a8daeb099cf876b1b761ce81637c7ae32"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>SpatialEntity</b> (const <a class="el" href="classinviwo_1_1SpatialEntity.html">SpatialEntity</a> &amp;rhs)</td></tr>
-<tr class="separator:a8daeb099cf876b1b761ce81637c7ae32 inherit pub_methods_classinviwo_1_1SpatialEntity"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="separator:a8daeb099cf876b1b761ce81637c7ae32 inherit pro_methods_classinviwo_1_1SpatialEntity"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a718f7f7757a19c309e54bb2c36b0dcee inherit pro_methods_classinviwo_1_1SpatialEntity" id="r_a718f7f7757a19c309e54bb2c36b0dcee"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>SpatialEntity</b> (<a class="el" href="classinviwo_1_1SpatialEntity.html">SpatialEntity</a> &amp;&amp;rhs) noexcept</td></tr>
+<tr class="separator:a718f7f7757a19c309e54bb2c36b0dcee inherit pro_methods_classinviwo_1_1SpatialEntity"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>

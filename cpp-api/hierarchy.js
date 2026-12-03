@@ -1,8 +1,5 @@
 var hierarchy =
 [
-    [ "Action", null, [
-      [ "inviwo::TrackballAction", "classinviwo_1_1TrackballAction.html", null ]
-    ] ],
     [ "inviwo::EventProperty::Action", "structinviwo_1_1EventProperty_1_1Action.html", null ],
     [ "inviwo::utilgl::Activate< T >", "structinviwo_1_1utilgl_1_1Activate.html", null ],
     [ "inviwo::utilgl::ActivateFBO", "classinviwo_1_1utilgl_1_1ActivateFBO.html", null ],
@@ -27,6 +24,7 @@ var hierarchy =
       [ "inviwo::FFmpegModule", "classinviwo_1_1FFmpegModule.html", null ]
     ] ],
     [ "inviwo::animation::AnimationTimeState", "structinviwo_1_1animation_1_1AnimationTimeState.html", null ],
+    [ "inviwo::light::Area", "structinviwo_1_1light_1_1Area.html", null ],
     [ "TCLAP::Arg", null, [
       [ "inviwo::WildCardArg", "classinviwo_1_1WildCardArg.html", null ]
     ] ],
@@ -110,6 +108,18 @@ var hierarchy =
         [ "inviwo::RepresentationConverterType< VolumeRepresentation, VolumeRAM, VolumePy >", "classinviwo_1_1RepresentationConverterType.html", [
           [ "inviwo::VolumeRAM2PyConverter", "classinviwo_1_1VolumeRAM2PyConverter.html", null ]
         ] ],
+        [ "inviwo::RepresentationConverterType< LayerRepresentation, LayerHDF, LayerGL >", "classinviwo_1_1RepresentationConverterType.html", [
+          [ "inviwo::hdf5::LayerHDF2GLConverter", "classinviwo_1_1hdf5_1_1LayerHDF2GLConverter.html", null ]
+        ] ],
+        [ "inviwo::RepresentationConverterType< LayerRepresentation, LayerHDF, LayerRAM >", "classinviwo_1_1RepresentationConverterType.html", [
+          [ "inviwo::hdf5::LayerHDF2RAMConverter", "classinviwo_1_1hdf5_1_1LayerHDF2RAMConverter.html", null ]
+        ] ],
+        [ "inviwo::RepresentationConverterType< VolumeRepresentation, VolumeHDF, VolumeGL >", "classinviwo_1_1RepresentationConverterType.html", [
+          [ "inviwo::hdf5::VolumeHDF2GLConverter", "classinviwo_1_1hdf5_1_1VolumeHDF2GLConverter.html", null ]
+        ] ],
+        [ "inviwo::RepresentationConverterType< VolumeRepresentation, VolumeHDF, VolumeRAM >", "classinviwo_1_1RepresentationConverterType.html", [
+          [ "inviwo::hdf5::VolumeHDF2RAMConverter", "classinviwo_1_1hdf5_1_1VolumeHDF2RAMConverter.html", null ]
+        ] ],
         [ "inviwo::RepresentationConverterType< BaseRepr, From, To >", "classinviwo_1_1RepresentationConverterType.html", null ]
       ] ]
     ] ],
@@ -154,9 +164,6 @@ var hierarchy =
     [ "inviwo::ByteSize< T >", "structinviwo_1_1ByteSize.html", null ],
     [ "inviwo::shuntingyard::Calculator", "classinviwo_1_1shuntingyard_1_1Calculator.html", null ],
     [ "inviwo::CallBackList", "classinviwo_1_1CallBackList.html", null ],
-    [ "inviwo::CallbackWithSingleArgument", "classinviwo_1_1CallbackWithSingleArgument.html", [
-      [ "inviwo::BaseModuleCallback< T, U >", "classinviwo_1_1BaseModuleCallback.html", null ]
-    ] ],
     [ "inviwo::CameraFactoryObject", "classinviwo_1_1CameraFactoryObject.html", [
       [ "inviwo::CameraFactoryObjectTemplate< T >", "classinviwo_1_1CameraFactoryObjectTemplate.html", null ]
     ] ],
@@ -332,12 +339,12 @@ var hierarchy =
       [ "inviwo::DataOutport< std::vector< std::string > >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< DataType >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< inviwo::DataSequence< inviwo::Image > >", "classinviwo_1_1DataOutport.html", null ],
-      [ "inviwo::DataOutport< inviwo::LightSource >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< IntegralLineSet >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< Volume >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< Eigen::MatrixXf >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< Layer >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< inviwo::SpatialSampler< dvec2 > >", "classinviwo_1_1DataOutport.html", null ],
+      [ "inviwo::DataOutport< inviwo::LightSource >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< inviwo::Plane >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< inviwo::DataSequence< inviwo::Mesh > >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< std::vector< vec3 > >", "classinviwo_1_1DataOutport.html", null ],
@@ -345,6 +352,7 @@ var hierarchy =
       [ "inviwo::DataOutport< SeedPoint3DVector >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< MeshSequence >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< TemporalVolume >", "classinviwo_1_1DataOutport.html", null ],
+      [ "inviwo::DataOutport< inviwo::GizmoData >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< VolumeSequence >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< std::vector< inviwo::Plane > >", "classinviwo_1_1DataOutport.html", null ],
       [ "inviwo::DataOutport< std::vector< inviwo::Histogram1D > >", "classinviwo_1_1DataOutport.html", null ],
@@ -365,6 +373,7 @@ var hierarchy =
     [ "inviwo::detail::DataOutportImpl< DataOutport< inviwo::DataFrame > >", "structinviwo_1_1detail_1_1DataOutportImpl.html", null ],
     [ "inviwo::detail::DataOutportImpl< DataOutport< inviwo::DataSequence< inviwo::Image > > >", "structinviwo_1_1detail_1_1DataOutportImpl.html", null ],
     [ "inviwo::detail::DataOutportImpl< DataOutport< inviwo::DataSequence< inviwo::Mesh > > >", "structinviwo_1_1detail_1_1DataOutportImpl.html", null ],
+    [ "inviwo::detail::DataOutportImpl< DataOutport< inviwo::GizmoData > >", "structinviwo_1_1detail_1_1DataOutportImpl.html", null ],
     [ "inviwo::detail::DataOutportImpl< DataOutport< inviwo::Histogram2D > >", "structinviwo_1_1detail_1_1DataOutportImpl.html", null ],
     [ "inviwo::detail::DataOutportImpl< DataOutport< inviwo::LightSource > >", "structinviwo_1_1detail_1_1DataOutportImpl.html", null ],
     [ "inviwo::detail::DataOutportImpl< DataOutport< inviwo::Plane > >", "structinviwo_1_1detail_1_1DataOutportImpl.html", null ],
@@ -449,6 +458,7 @@ var hierarchy =
     [ "inviwo::DataOutportInterface< IntegralLineSet >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::DataFrame >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::DataSequence< inviwo::Image > >", "structinviwo_1_1DataOutportInterface.html", null ],
+    [ "inviwo::DataOutportInterface< inviwo::GizmoData >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::LightSource >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::Spatial4DSampler< dvec3 > >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::SpatialEntity >", "structinviwo_1_1DataOutportInterface.html", null ],
@@ -538,7 +548,8 @@ var hierarchy =
         [ "inviwo::LayerRAM", "classinviwo_1_1LayerRAM.html", [
           [ "inviwo::LayerRAMPrecision< vec4 >", "classinviwo_1_1LayerRAMPrecision.html", null ],
           [ "inviwo::LayerRAMPrecision< T >", "classinviwo_1_1LayerRAMPrecision.html", null ]
-        ] ]
+        ] ],
+        [ "inviwo::hdf5::LayerHDF", "classinviwo_1_1hdf5_1_1LayerHDF.html", null ]
       ] ]
     ] ],
     [ "inviwo::DataRepresentation< Volume >", "classinviwo_1_1DataRepresentation.html", [
@@ -548,7 +559,8 @@ var hierarchy =
         [ "inviwo::VolumePy", "classinviwo_1_1VolumePy.html", null ],
         [ "inviwo::VolumeRAM", "classinviwo_1_1VolumeRAM.html", [
           [ "inviwo::VolumeRAMPrecision< T >", "classinviwo_1_1VolumeRAMPrecision.html", null ]
-        ] ]
+        ] ],
+        [ "inviwo::hdf5::VolumeHDF", "classinviwo_1_1hdf5_1_1VolumeHDF.html", null ]
       ] ]
     ] ],
     [ "inviwo::DataSequence< Data >", "classinviwo_1_1DataSequence.html", null ],
@@ -564,6 +576,7 @@ var hierarchy =
     [ "inviwo::DataTraits< DataFrame >", "structinviwo_1_1DataTraits_3_01DataFrame_01_4.html", null ],
     [ "inviwo::DataTraits< DataSequence< Data > >", "structinviwo_1_1DataTraits_3_01DataSequence_3_01Data_01_4_01_4.html", null ],
     [ "inviwo::DataTraits< Eigen::MatrixXf >", "structinviwo_1_1DataTraits_3_01Eigen_1_1MatrixXf_01_4.html", null ],
+    [ "inviwo::DataTraits< GizmoData >", "structinviwo_1_1DataTraits_3_01GizmoData_01_4.html", null ],
     [ "inviwo::DataTraits< Histogram1D >", "structinviwo_1_1DataTraits_3_01Histogram1D_01_4.html", null ],
     [ "inviwo::DataTraits< Histogram2D >", "structinviwo_1_1DataTraits_3_01Histogram2D_01_4.html", null ],
     [ "inviwo::DataTraits< IntegralLineSet >", "structinviwo_1_1DataTraits_3_01IntegralLineSet_01_4.html", null ],
@@ -587,6 +600,7 @@ var hierarchy =
     [ "inviwo::DataTraits< TetraMesh >", "structinviwo_1_1DataTraits_3_01TetraMesh_01_4.html", null ],
     [ "inviwo::DataTraits< TransferFunction >", "structinviwo_1_1DataTraits_3_01TransferFunction_01_4.html", null ],
     [ "inviwo::DataVisualizer", "classinviwo_1_1DataVisualizer.html", [
+      [ "inviwo::DataFrameDockTableVisualizer", "classinviwo_1_1DataFrameDockTableVisualizer.html", null ],
       [ "inviwo::DataFrameTableVisualizer", "classinviwo_1_1DataFrameTableVisualizer.html", null ],
       [ "inviwo::ImageBackgroundVisualizer", "classinviwo_1_1ImageBackgroundVisualizer.html", null ],
       [ "inviwo::ImageInformationVisualizer", "classinviwo_1_1ImageInformationVisualizer.html", null ],
@@ -671,6 +685,7 @@ var hierarchy =
     [ "inviwo::DialogFactoryObject", "classinviwo_1_1DialogFactoryObject.html", [
       [ "inviwo::DialogFactoryObjectTemplate< T >", "classinviwo_1_1DialogFactoryObjectTemplate.html", null ]
     ] ],
+    [ "inviwo::light::Directional", "structinviwo_1_1light_1_1Directional.html", null ],
     [ "inviwo::DisjointSets< T >", "classinviwo_1_1DisjointSets.html", null ],
     [ "inviwo::kind::Disk", "structinviwo_1_1kind_1_1Disk.html", null ],
     [ "inviwo::DiskRepresentation< Repr, Self >", "classinviwo_1_1DiskRepresentation.html", null ],
@@ -812,8 +827,6 @@ var hierarchy =
         [ "inviwo::DataToSequence< Image >", "classinviwo_1_1DataToSequence_3_01Image_01_4.html", null ],
         [ "inviwo::DepthDarkening", "classinviwo_1_1DepthDarkening.html", null ],
         [ "inviwo::DepthOfField", "classinviwo_1_1DepthOfField.html", null ],
-        [ "inviwo::DiffuseLightSourceProcessor", "classinviwo_1_1DiffuseLightSourceProcessor.html", null ],
-        [ "inviwo::DirectionalLightSourceProcessor", "classinviwo_1_1DirectionalLightSourceProcessor.html", null ],
         [ "inviwo::DiscardShortLines", "classinviwo_1_1DiscardShortLines.html", null ],
         [ "inviwo::DrawLines", "classinviwo_1_1DrawLines.html", null ],
         [ "inviwo::DrawPoints", "classinviwo_1_1DrawPoints.html", null ],
@@ -828,6 +841,7 @@ var hierarchy =
         [ "inviwo::Fog", "classinviwo_1_1Fog.html", null ],
         [ "inviwo::GLUITestProcessor", "classinviwo_1_1GLUITestProcessor.html", null ],
         [ "inviwo::GeometryEntryExitPoints", "classinviwo_1_1GeometryEntryExitPoints.html", null ],
+        [ "inviwo::GizmoRenderer", "classinviwo_1_1GizmoRenderer.html", null ],
         [ "inviwo::GridPlanes", "classinviwo_1_1GridPlanes.html", null ],
         [ "inviwo::HdrBloom", "classinviwo_1_1HdrBloom.html", null ],
         [ "inviwo::HedgeHog2D", "classinviwo_1_1HedgeHog2D.html", null ],
@@ -905,6 +919,7 @@ var hierarchy =
           [ "inviwo::GridLayout", "classinviwo_1_1GridLayout.html", null ],
           [ "inviwo::RowLayout", "classinviwo_1_1RowLayout.html", null ]
         ] ],
+        [ "inviwo::LightSourceProcessor", "classinviwo_1_1LightSourceProcessor.html", null ],
         [ "inviwo::LightVolumeGL", "classinviwo_1_1LightVolumeGL.html", null ],
         [ "inviwo::LightingRaycaster", "classinviwo_1_1LightingRaycaster.html", null ],
         [ "inviwo::LineRendererProcessor", "classinviwo_1_1LineRendererProcessor.html", null ],
@@ -935,7 +950,6 @@ var hierarchy =
         [ "inviwo::PixelToBufferProcessor", "classinviwo_1_1PixelToBufferProcessor.html", null ],
         [ "inviwo::PixelValue", "classinviwo_1_1PixelValue.html", null ],
         [ "inviwo::Point3DGenerationProcessor", "classinviwo_1_1Point3DGenerationProcessor.html", null ],
-        [ "inviwo::PointLightSourceProcessor", "classinviwo_1_1PointLightSourceProcessor.html", null ],
         [ "inviwo::PointRenderer", "classinviwo_1_1PointRenderer.html", null ],
         [ "inviwo::PoolProcessor", "classinviwo_1_1PoolProcessor.html", [
           [ "inviwo::DistanceTransformRAM", "classinviwo_1_1DistanceTransformRAM.html", null ],
@@ -1006,7 +1020,6 @@ var hierarchy =
         [ "inviwo::SpatialBoundingBox", "classinviwo_1_1SpatialBoundingBox.html", null ],
         [ "inviwo::SphereRenderer", "classinviwo_1_1SphereRenderer.html", null ],
         [ "inviwo::SplitImage", "classinviwo_1_1SplitImage.html", null ],
-        [ "inviwo::SpotLightSourceProcessor", "classinviwo_1_1SpotLightSourceProcessor.html", null ],
         [ "inviwo::StereoCameraSyncer", "classinviwo_1_1StereoCameraSyncer.html", null ],
         [ "inviwo::StreamLinesDeprecated", "classinviwo_1_1StreamLinesDeprecated.html", null ],
         [ "inviwo::StreamParticles", "classinviwo_1_1StreamParticles.html", null ],
@@ -1015,6 +1028,7 @@ var hierarchy =
         [ "inviwo::TFFromDataFrameColumn", "classinviwo_1_1TFFromDataFrameColumn.html", null ],
         [ "inviwo::TFSelector", "classinviwo_1_1TFSelector.html", null ],
         [ "inviwo::TMIP", "classinviwo_1_1TMIP.html", null ],
+        [ "inviwo::TemporalVolumeDummy", "classinviwo_1_1TemporalVolumeDummy.html", null ],
         [ "inviwo::TemporalVolumePlayer", "classinviwo_1_1TemporalVolumePlayer.html", null ],
         [ "inviwo::TemporalVolumeSource", "classinviwo_1_1TemporalVolumeSource.html", null ],
         [ "inviwo::TestMatrix", "classinviwo_1_1TestMatrix.html", null ],
@@ -1023,6 +1037,7 @@ var hierarchy =
         [ "inviwo::TetraMeshVolumeRaycaster", "classinviwo_1_1TetraMeshVolumeRaycaster.html", null ],
         [ "inviwo::TextOverlayGL", "classinviwo_1_1TextOverlayGL.html", null ],
         [ "inviwo::Transform< T >", "classinviwo_1_1Transform.html", null ],
+        [ "inviwo::TransformGizmo< T >", "classinviwo_1_1TransformGizmo.html", null ],
         [ "inviwo::TrianglesToWireframe", "classinviwo_1_1TrianglesToWireframe.html", null ],
         [ "inviwo::TubeRendering", "classinviwo_1_1TubeRendering.html", null ],
         [ "inviwo::VectorFieldGenerator2D", "classinviwo_1_1VectorFieldGenerator2D.html", null ],
@@ -1073,6 +1088,7 @@ var hierarchy =
         [ "inviwo::WebBrowserProcessor", "classinviwo_1_1WebBrowserProcessor.html", null ],
         [ "inviwo::WorldTransformDeprecated< T >", "classinviwo_1_1WorldTransformDeprecated.html", null ],
         [ "inviwo::glui::GLUIProcessor", "classinviwo_1_1glui_1_1GLUIProcessor.html", null ],
+        [ "inviwo::hdf5::HDF5DirectoryToTemporalVolume", "classinviwo_1_1hdf5_1_1HDF5DirectoryToTemporalVolume.html", null ],
         [ "inviwo::hdf5::HDF5ToBuffer", "classinviwo_1_1hdf5_1_1HDF5ToBuffer.html", null ],
         [ "inviwo::hdf5::HDF5ToDataFrame", "classinviwo_1_1hdf5_1_1HDF5ToDataFrame.html", null ],
         [ "inviwo::hdf5::HDF5ToLayer", "classinviwo_1_1hdf5_1_1HDF5ToLayer.html", null ],
@@ -1104,6 +1120,7 @@ var hierarchy =
     [ "inviwo::EnumTraits< EasingType >", "structinviwo_1_1EnumTraits_3_01EasingType_01_4.html", null ],
     [ "inviwo::EnumTraits< filters::NumberComp >", "structinviwo_1_1EnumTraits_3_01filters_1_1NumberComp_01_4.html", null ],
     [ "inviwo::EnumTraits< filters::StringComp >", "structinviwo_1_1EnumTraits_3_01filters_1_1StringComp_01_4.html", null ],
+    [ "inviwo::EnumTraits< LightSourceType >", "structinviwo_1_1EnumTraits_3_01LightSourceType_01_4.html", null ],
     [ "inviwo::util::detail::epsilon< T >", "structinviwo_1_1util_1_1detail_1_1epsilon.html", null ],
     [ "inviwo::equalPtr", "structinviwo_1_1equalPtr.html", null ],
     [ "inviwo::utilgl::BlendModeEquationState::Equation", "structinviwo_1_1utilgl_1_1BlendModeEquationState_1_1Equation.html", null ],
@@ -1125,143 +1142,6 @@ var hierarchy =
       [ "inviwo::RasterizeEvent", "classinviwo_1_1RasterizeEvent.html", null ],
       [ "inviwo::ResizeEvent", "classinviwo_1_1ResizeEvent.html", null ],
       [ "inviwo::ViewEvent", "classinviwo_1_1ViewEvent.html", null ]
-    ] ],
-    [ "inviwo::EventHandler", "classinviwo_1_1EventHandler.html", null ],
-    [ "inviwo::EventListener", "classinviwo_1_1EventListener.html", [
-      [ "inviwo::InteractionHandler", "classinviwo_1_1InteractionHandler.html", [
-        [ "inviwo::CEFInteractionHandler", "classinviwo_1_1CEFInteractionHandler.html", null ],
-        [ "inviwo::PointLightInteractionHandler", "classinviwo_1_1PointLightInteractionHandler.html", null ],
-        [ "inviwo::plot::ScatterPlotGL", "classinviwo_1_1plot_1_1ScatterPlotGL.html", null ]
-      ] ],
-      [ "inviwo::PropertyOwner", "classinviwo_1_1PropertyOwner.html", [
-        [ "inviwo::CompositeProperty", "classinviwo_1_1CompositeProperty.html", [
-          [ "inviwo::GaussianProperty< double >", "classinviwo_1_1GaussianProperty.html", null ],
-          [ "inviwo::StringsProperty< 2 >", "classinviwo_1_1StringsProperty.html", null ],
-          [ "inviwo::StringsProperty< 3 >", "classinviwo_1_1StringsProperty.html", null ],
-          [ "inviwo::AdvancedMaterialProperty", "classinviwo_1_1AdvancedMaterialProperty.html", null ],
-          [ "inviwo::BaseOrdinalAnimationProperty", "classinviwo_1_1BaseOrdinalAnimationProperty.html", [
-            [ "inviwo::OrdinalAnimationProperty< T >", "classinviwo_1_1OrdinalAnimationProperty.html", null ]
-          ] ],
-          [ "inviwo::BasisProperty", "classinviwo_1_1BasisProperty.html", null ],
-          [ "inviwo::BoolCompositeProperty", "classinviwo_1_1BoolCompositeProperty.html", [
-            [ "inviwo::SyncedListProperty< inviwo::BoolProperty, 3 >", "classinviwo_1_1SyncedListProperty.html", null ],
-            [ "inviwo::SyncedListProperty< OrdinalProperty< float >, 3 >", "classinviwo_1_1SyncedListProperty.html", null ],
-            [ "inviwo::SyncedListProperty< MinMaxProperty< float >, 3 >", "classinviwo_1_1SyncedListProperty.html", null ],
-            [ "inviwo::SyncedListProperty< OrdinalProperty< vec4 >, 3 >", "classinviwo_1_1SyncedListProperty.html", null ],
-            [ "inviwo::ColumnMetaDataProperty", "classinviwo_1_1ColumnMetaDataProperty.html", null ],
-            [ "inviwo::LayerInformationProperty", "classinviwo_1_1LayerInformationProperty.html", null ],
-            [ "inviwo::PlaneProperty", "classinviwo_1_1PlaneProperty.html", null ],
-            [ "inviwo::SelectionColorProperty", "classinviwo_1_1SelectionColorProperty.html", null ],
-            [ "inviwo::SplitterProperty", "classinviwo_1_1SplitterProperty.html", null ],
-            [ "inviwo::SyncedListProperty< Prop, N >", "classinviwo_1_1SyncedListProperty.html", null ],
-            [ "inviwo::VolumeIndicatorProperty", "classinviwo_1_1VolumeIndicatorProperty.html", null ],
-            [ "inviwo::VolumeInformationProperty", "classinviwo_1_1VolumeInformationProperty.html", null ],
-            [ "inviwo::plot::AxisProperty", "classinviwo_1_1plot_1_1AxisProperty.html", null ],
-            [ "inviwo::plot::PCPAxisSettings", "classinviwo_1_1plot_1_1PCPAxisSettings.html", null ],
-            [ "inviwo::plot::PlotGridProperty", "classinviwo_1_1plot_1_1PlotGridProperty.html", null ],
-            [ "inviwo::plot::PlotTextProperty", "classinviwo_1_1plot_1_1PlotTextProperty.html", null ]
-          ] ],
-          [ "inviwo::BufferInformationProperty", "classinviwo_1_1BufferInformationProperty.html", [
-            [ "inviwo::IndexBufferInformationProperty", "classinviwo_1_1IndexBufferInformationProperty.html", null ],
-            [ "inviwo::MeshBufferInformationProperty", "classinviwo_1_1MeshBufferInformationProperty.html", null ]
-          ] ],
-          [ "inviwo::CameraProperty", "classinviwo_1_1CameraProperty.html", null ],
-          [ "inviwo::ColormapProperty", "classinviwo_1_1ColormapProperty.html", null ],
-          [ "inviwo::DataFrameColormapProperty", "classinviwo_1_1DataFrameColormapProperty.html", null ],
-          [ "inviwo::DataRangeProperty", "classinviwo_1_1DataRangeProperty.html", null ],
-          [ "inviwo::FilePatternProperty", "classinviwo_1_1FilePatternProperty.html", null ],
-          [ "inviwo::FontProperty", "classinviwo_1_1FontProperty.html", null ],
-          [ "inviwo::GaussianProperty< T >", "classinviwo_1_1GaussianProperty.html", null ],
-          [ "inviwo::ImageInformationProperty", "classinviwo_1_1ImageInformationProperty.html", null ],
-          [ "inviwo::IntegralLineProperties", "classinviwo_1_1IntegralLineProperties.html", [
-            [ "inviwo::PathLineProperties", "classinviwo_1_1PathLineProperties.html", null ],
-            [ "inviwo::StreamLineProperties", "classinviwo_1_1StreamLineProperties.html", null ]
-          ] ],
-          [ "inviwo::IntegralLineVectorToMesh::ColorByProperty", "classinviwo_1_1IntegralLineVectorToMesh_1_1ColorByProperty.html", null ],
-          [ "inviwo::IsoTFProperty", "classinviwo_1_1IsoTFProperty.html", null ],
-          [ "inviwo::LineSettingsProperty", "classinviwo_1_1LineSettingsProperty.html", null ],
-          [ "inviwo::ListProperty", "classinviwo_1_1ListProperty.html", [
-            [ "inviwo::ColumnMetaDataListProperty", "classinviwo_1_1ColumnMetaDataListProperty.html", null ],
-            [ "inviwo::FilterListProperty", "classinviwo_1_1FilterListProperty.html", null ],
-            [ "inviwo::TransformationList", "classinviwo_1_1TransformationList.html", null ]
-          ] ],
-          [ "inviwo::MarginProperty", "classinviwo_1_1MarginProperty.html", null ],
-          [ "inviwo::MeshInformationProperty", "classinviwo_1_1MeshInformationProperty.html", null ],
-          [ "inviwo::MeshRasterizer::AlphaSettings", "structinviwo_1_1MeshRasterizer_1_1AlphaSettings.html", null ],
-          [ "inviwo::MeshRasterizer::EdgeSettings", "structinviwo_1_1MeshRasterizer_1_1EdgeSettings.html", null ],
-          [ "inviwo::OverlayProperty", "classinviwo_1_1OverlayProperty.html", null ],
-          [ "inviwo::PositionProperty", "classinviwo_1_1PositionProperty.html", null ],
-          [ "inviwo::RaycastingProperty", "classinviwo_1_1RaycastingProperty.html", null ],
-          [ "inviwo::SequenceTimerProperty", "classinviwo_1_1SequenceTimerProperty.html", null ],
-          [ "inviwo::SimpleLightingProperty", "classinviwo_1_1SimpleLightingProperty.html", null ],
-          [ "inviwo::SimpleRaycastingProperty", "classinviwo_1_1SimpleRaycastingProperty.html", null ],
-          [ "inviwo::StipplingProperty", "classinviwo_1_1StipplingProperty.html", null ],
-          [ "inviwo::StringsProperty< N >", "classinviwo_1_1StringsProperty.html", null ],
-          [ "inviwo::TextOverlayProperty", "classinviwo_1_1TextOverlayProperty.html", null ],
-          [ "inviwo::Trackball", "classinviwo_1_1Trackball.html", [
-            [ "inviwo::CameraTrackball", "classinviwo_1_1CameraTrackball.html", null ],
-            [ "inviwo::PointLightTrackball", "classinviwo_1_1PointLightTrackball.html", null ]
-          ] ],
-          [ "inviwo::TransformListProperty", "classinviwo_1_1TransformListProperty.html", null ],
-          [ "inviwo::ValueAxisProperty", "classinviwo_1_1ValueAxisProperty.html", null ],
-          [ "inviwo::hdf5::DimSelectionProperty", "classinviwo_1_1hdf5_1_1DimSelectionProperty.html", null ],
-          [ "inviwo::hdf5::DimSelectionsProperty", "classinviwo_1_1hdf5_1_1DimSelectionsProperty.html", null ],
-          [ "inviwo::plot::AxisStyleProperty", "classinviwo_1_1plot_1_1AxisStyleProperty.html", null ],
-          [ "inviwo::plot::BoxSelectionProperty", "classinviwo_1_1plot_1_1BoxSelectionProperty.html", null ],
-          [ "inviwo::plot::CategoricalAxisProperty", "classinviwo_1_1plot_1_1CategoricalAxisProperty.html", null ],
-          [ "inviwo::plot::MajorTickProperty", "classinviwo_1_1plot_1_1MajorTickProperty.html", null ],
-          [ "inviwo::plot::MinorTickProperty", "classinviwo_1_1plot_1_1MinorTickProperty.html", null ],
-          [ "inviwo::plot::PersistenceDiagramPlotGL::Properties", "classinviwo_1_1plot_1_1PersistenceDiagramPlotGL_1_1Properties.html", null ],
-          [ "inviwo::plot::ScatterPlotGL::Properties", "classinviwo_1_1plot_1_1ScatterPlotGL_1_1Properties.html", null ],
-          [ "inviwo::transform::TransformProperty", "classinviwo_1_1transform_1_1TransformProperty.html", [
-            [ "inviwo::transform::CustomTransformProperty", "classinviwo_1_1transform_1_1CustomTransformProperty.html", null ],
-            [ "inviwo::transform::PortTransformProperty", "classinviwo_1_1transform_1_1PortTransformProperty.html", null ],
-            [ "inviwo::transform::RotateProperty", "classinviwo_1_1transform_1_1RotateProperty.html", null ],
-            [ "inviwo::transform::ScaleProperty", "classinviwo_1_1transform_1_1ScaleProperty.html", null ],
-            [ "inviwo::transform::SpatialEntityTransformProperty", "classinviwo_1_1transform_1_1SpatialEntityTransformProperty.html", null ],
-            [ "inviwo::transform::TranslateProperty", "classinviwo_1_1transform_1_1TranslateProperty.html", null ]
-          ] ]
-        ] ],
-        [ "inviwo::Processor", "classinviwo_1_1Processor.html", null ],
-        [ "inviwo::Settings", "classinviwo_1_1Settings.html", [
-          [ "inviwo::CameraSettings", "classinviwo_1_1CameraSettings.html", null ],
-          [ "inviwo::EditorSettings", "classinviwo_1_1EditorSettings.html", null ],
-          [ "inviwo::GLSLSyntaxHighlight", "classinviwo_1_1GLSLSyntaxHighlight.html", null ],
-          [ "inviwo::LinkSettings", "classinviwo_1_1LinkSettings.html", null ],
-          [ "inviwo::OpenGLSettings", "classinviwo_1_1OpenGLSettings.html", null ],
-          [ "inviwo::PythonSyntaxHighlight", "classinviwo_1_1PythonSyntaxHighlight.html", null ],
-          [ "inviwo::SGCTSettings", "classinviwo_1_1SGCTSettings.html", null ],
-          [ "inviwo::SystemSettings", "classinviwo_1_1SystemSettings.html", null ],
-          [ "inviwo::UnitSettings", "classinviwo_1_1UnitSettings.html", null ],
-          [ "inviwo::WebBrowserSettings", "classinviwo_1_1WebBrowserSettings.html", null ]
-        ] ],
-        [ "inviwo::WorkspaceAnnotations", "classinviwo_1_1WorkspaceAnnotations.html", [
-          [ "inviwo::WorkspaceAnnotationsQt", "classinviwo_1_1WorkspaceAnnotationsQt.html", null ]
-        ] ],
-        [ "inviwo::animation::AnimationController", "classinviwo_1_1animation_1_1AnimationController.html", null ],
-        [ "inviwo::animation::DemoController", "classinviwo_1_1animation_1_1DemoController.html", null ],
-        [ "inviwo::animation::DemoNavigatorDockWidgetQt", "classinviwo_1_1animation_1_1DemoNavigatorDockWidgetQt.html", null ],
-        [ "inviwo::animation::Interpolation", "classinviwo_1_1animation_1_1Interpolation.html", [
-          [ "inviwo::animation::InterpolationTyped< CameraKeyframe, CameraKeyframe::value_type >", "classinviwo_1_1animation_1_1InterpolationTyped.html", [
-            [ "inviwo::animation::CameraAnimation", "classinviwo_1_1animation_1_1CameraAnimation.html", null ],
-            [ "inviwo::animation::CameraLinearInterpolation", "classinviwo_1_1animation_1_1CameraLinearInterpolation.html", null ],
-            [ "inviwo::animation::CameraSphericalInterpolation", "classinviwo_1_1animation_1_1CameraSphericalInterpolation.html", null ]
-          ] ],
-          [ "inviwo::animation::InterpolationTyped< Key, Key::value_type >", "classinviwo_1_1animation_1_1InterpolationTyped.html", null ],
-          [ "inviwo::animation::InterpolationTyped< ValueKeyframe< IsoValueCollection >, IsoValueCollection >", "classinviwo_1_1animation_1_1InterpolationTyped.html", [
-            [ "inviwo::animation::IsoValuePropertyInterpolationBlend", "classinviwo_1_1animation_1_1IsoValuePropertyInterpolationBlend.html", null ],
-            [ "inviwo::animation::IsoValuePropertyInterpolationFade", "classinviwo_1_1animation_1_1IsoValuePropertyInterpolationFade.html", null ]
-          ] ],
-          [ "inviwo::animation::InterpolationTyped< ValueKeyframe< TransferFunction >, TransferFunction >", "classinviwo_1_1animation_1_1InterpolationTyped.html", [
-            [ "inviwo::animation::TFInterpolationBlend", "classinviwo_1_1animation_1_1TFInterpolationBlend.html", null ],
-            [ "inviwo::animation::TFInterpolationOptimalTransport", "classinviwo_1_1animation_1_1TFInterpolationOptimalTransport.html", null ]
-          ] ],
-          [ "inviwo::animation::InterpolationTyped< Key, Result >", "classinviwo_1_1animation_1_1InterpolationTyped.html", [
-            [ "inviwo::animation::ConstantInterpolation< Key, Result >", "classinviwo_1_1animation_1_1ConstantInterpolation.html", null ],
-            [ "inviwo::animation::LinearInterpolation< Key, Result >", "classinviwo_1_1animation_1_1LinearInterpolation.html", null ]
-          ] ]
-        ] ]
-      ] ]
     ] ],
     [ "inviwo::EventPropagator", "classinviwo_1_1EventPropagator.html", [
       [ "inviwo::CanvasProcessorWidgetQt", "classinviwo_1_1CanvasProcessorWidgetQt.html", null ],
@@ -1496,7 +1376,12 @@ var hierarchy =
     [ "inviwo::ffmpeg::Frame", "classinviwo_1_1ffmpeg_1_1Frame.html", null ],
     [ "inviwo::TemporalVolume::Frame", "structinviwo_1_1TemporalVolume_1_1Frame.html", null ],
     [ "inviwo::FrameBufferObject", "classinviwo_1_1FrameBufferObject.html", null ],
+    [ "inviwo::buffertraits::FromMesh", "structinviwo_1_1buffertraits_1_1FromMesh.html", null ],
     [ "inviwo::util::detailzip::get_iterator< T >", "structinviwo_1_1util_1_1detailzip_1_1get__iterator.html", null ],
+    [ "inviwo::Gizmo", "classinviwo_1_1Gizmo.html", null ],
+    [ "inviwo::GizmoConfig", "structinviwo_1_1GizmoConfig.html", null ],
+    [ "inviwo::GizmoData", "structinviwo_1_1GizmoData.html", null ],
+    [ "inviwo::GizmoResources", "classinviwo_1_1GizmoResources.html", null ],
     [ "inviwo::kind::GL", "structinviwo_1_1kind_1_1GL.html", null ],
     [ "inviwo::resource::GL", "structinviwo_1_1resource_1_1GL.html", null ],
     [ "inviwo::utilgl::GlBoolState", "structinviwo_1_1utilgl_1_1GlBoolState.html", [
@@ -1629,6 +1514,9 @@ var hierarchy =
     [ "inviwo::IntegralLine", "classinviwo_1_1IntegralLine.html", null ],
     [ "inviwo::IntegralLineSet", "classinviwo_1_1IntegralLineSet.html", null ],
     [ "inviwo::IntegralLineTracer< SpatialSampler, TimeDependent >", "classinviwo_1_1IntegralLineTracer.html", null ],
+    [ "inviwo::InteractionHandler", "classinviwo_1_1InteractionHandler.html", [
+      [ "inviwo::CEFInteractionHandler", "classinviwo_1_1CEFInteractionHandler.html", null ]
+    ] ],
     [ "inviwo::Interpolation< T, P >", "classinviwo_1_1Interpolation.html", null ],
     [ "inviwo::animation::InterpolationFactoryObject", "classinviwo_1_1animation_1_1InterpolationFactoryObject.html", [
       [ "inviwo::animation::InterpolationFactoryObjectKeyframe< InterpTyped::key_type >", "classinviwo_1_1animation_1_1InterpolationFactoryObjectKeyframe.html", [
@@ -1666,6 +1554,7 @@ var hierarchy =
       [ "inviwo::FFmpegModule", "classinviwo_1_1FFmpegModule.html", null ],
       [ "inviwo::FontRenderingModule", "classinviwo_1_1FontRenderingModule.html", null ],
       [ "inviwo::GLFWModule", "classinviwo_1_1GLFWModule.html", null ],
+      [ "inviwo::HDF5GLModule", "classinviwo_1_1HDF5GLModule.html", null ],
       [ "inviwo::HDF5Module", "classinviwo_1_1HDF5Module.html", null ],
       [ "inviwo::InviwoCore", "classinviwo_1_1InviwoCore.html", null ],
       [ "inviwo::JSONModule", "classinviwo_1_1JSONModule.html", null ],
@@ -1759,6 +1648,7 @@ var hierarchy =
     [ "inviwo::LicenseInfo", "classinviwo_1_1LicenseInfo.html", null ],
     [ "inviwo::LightingConfig", "structinviwo_1_1LightingConfig.html", null ],
     [ "inviwo::LightingState", "structinviwo_1_1LightingState.html", null ],
+    [ "inviwo::Line", "structinviwo_1_1Line.html", null ],
     [ "inviwo::LinearMap", "structinviwo_1_1LinearMap.html", null ],
     [ "inviwo::plot::LinearRange", "structinviwo_1_1plot_1_1LinearRange.html", null ],
     [ "inviwo::LineData", "structinviwo_1_1LineData.html", null ],
@@ -1821,9 +1711,9 @@ var hierarchy =
       [ "inviwo::Mesh", "classinviwo_1_1Mesh.html", null ],
       [ "inviwo::Processor", "classinviwo_1_1Processor.html", null ],
       [ "inviwo::Property", "classinviwo_1_1Property.html", [
+        [ "inviwo::MinMaxProperty< float >", "classinviwo_1_1MinMaxProperty.html", null ],
         [ "inviwo::MinMaxProperty< double >", "classinviwo_1_1MinMaxProperty.html", null ],
         [ "inviwo::MinMaxProperty< int >", "classinviwo_1_1MinMaxProperty.html", null ],
-        [ "inviwo::MinMaxProperty< float >", "classinviwo_1_1MinMaxProperty.html", null ],
         [ "inviwo::MinMaxProperty< size_t >", "classinviwo_1_1MinMaxProperty.html", null ],
         [ "inviwo::OrdinalOptProperty< size_t >", "classinviwo_1_1OrdinalOptProperty.html", null ],
         [ "inviwo::OrdinalOptProperty< dvec2 >", "classinviwo_1_1OrdinalOptProperty.html", null ],
@@ -1913,6 +1803,7 @@ var hierarchy =
           [ "inviwo::OptionProperty< Sizing >", "classinviwo_1_1OptionProperty.html", null ],
           [ "inviwo::OptionProperty< layout::InputMode >", "classinviwo_1_1OptionProperty.html", null ],
           [ "inviwo::OptionProperty< layout::Sorting >", "classinviwo_1_1OptionProperty.html", null ],
+          [ "inviwo::OptionProperty< LightSourceType >", "classinviwo_1_1OptionProperty.html", null ],
           [ "inviwo::OptionProperty< ShadingMode >", "classinviwo_1_1OptionProperty.html", null ],
           [ "inviwo::OptionProperty< ClipSide >", "classinviwo_1_1OptionProperty.html", null ],
           [ "inviwo::OptionProperty< Transform >", "classinviwo_1_1OptionProperty.html", null ],
@@ -1958,6 +1849,7 @@ var hierarchy =
           [ "inviwo::OptionProperty< Interpolation >", "classinviwo_1_1OptionProperty.html", null ],
           [ "inviwo::OptionProperty< TimeMode >", "classinviwo_1_1OptionProperty.html", null ],
           [ "inviwo::OptionProperty< Operation >", "classinviwo_1_1OptionProperty.html", null ],
+          [ "inviwo::OptionProperty< GizmoType >", "classinviwo_1_1OptionProperty.html", null ],
           [ "inviwo::OptionProperty< BufferUsage >", "classinviwo_1_1OptionProperty.html", null ],
           [ "inviwo::OptionProperty< BufferTarget >", "classinviwo_1_1OptionProperty.html", null ],
           [ "inviwo::OptionProperty< DataMapper::Space >", "classinviwo_1_1OptionProperty.html", null ],
@@ -1990,7 +1882,94 @@ var hierarchy =
         ] ],
         [ "inviwo::ButtonGroupProperty", "classinviwo_1_1ButtonGroupProperty.html", null ],
         [ "inviwo::ButtonProperty", "classinviwo_1_1ButtonProperty.html", null ],
-        [ "inviwo::CompositeProperty", "classinviwo_1_1CompositeProperty.html", null ],
+        [ "inviwo::CompositeProperty", "classinviwo_1_1CompositeProperty.html", [
+          [ "inviwo::GaussianProperty< double >", "classinviwo_1_1GaussianProperty.html", null ],
+          [ "inviwo::StringsProperty< 2 >", "classinviwo_1_1StringsProperty.html", null ],
+          [ "inviwo::StringsProperty< 3 >", "classinviwo_1_1StringsProperty.html", null ],
+          [ "inviwo::AdvancedMaterialProperty", "classinviwo_1_1AdvancedMaterialProperty.html", null ],
+          [ "inviwo::BaseOrdinalAnimationProperty", "classinviwo_1_1BaseOrdinalAnimationProperty.html", [
+            [ "inviwo::OrdinalAnimationProperty< T >", "classinviwo_1_1OrdinalAnimationProperty.html", null ]
+          ] ],
+          [ "inviwo::BasisProperty", "classinviwo_1_1BasisProperty.html", null ],
+          [ "inviwo::BoolCompositeProperty", "classinviwo_1_1BoolCompositeProperty.html", [
+            [ "inviwo::SyncedListProperty< inviwo::BoolProperty, 3 >", "classinviwo_1_1SyncedListProperty.html", null ],
+            [ "inviwo::SyncedListProperty< OrdinalProperty< float >, 3 >", "classinviwo_1_1SyncedListProperty.html", null ],
+            [ "inviwo::SyncedListProperty< MinMaxProperty< float >, 3 >", "classinviwo_1_1SyncedListProperty.html", null ],
+            [ "inviwo::SyncedListProperty< OrdinalProperty< vec4 >, 3 >", "classinviwo_1_1SyncedListProperty.html", null ],
+            [ "inviwo::ColumnMetaDataProperty", "classinviwo_1_1ColumnMetaDataProperty.html", null ],
+            [ "inviwo::LayerInformationProperty", "classinviwo_1_1LayerInformationProperty.html", null ],
+            [ "inviwo::PlaneProperty", "classinviwo_1_1PlaneProperty.html", null ],
+            [ "inviwo::SelectionColorProperty", "classinviwo_1_1SelectionColorProperty.html", null ],
+            [ "inviwo::SplitterProperty", "classinviwo_1_1SplitterProperty.html", null ],
+            [ "inviwo::SyncedListProperty< Prop, N >", "classinviwo_1_1SyncedListProperty.html", null ],
+            [ "inviwo::VolumeIndicatorProperty", "classinviwo_1_1VolumeIndicatorProperty.html", null ],
+            [ "inviwo::VolumeInformationProperty", "classinviwo_1_1VolumeInformationProperty.html", null ],
+            [ "inviwo::plot::AxisProperty", "classinviwo_1_1plot_1_1AxisProperty.html", null ],
+            [ "inviwo::plot::PCPAxisSettings", "classinviwo_1_1plot_1_1PCPAxisSettings.html", null ],
+            [ "inviwo::plot::PlotGridProperty", "classinviwo_1_1plot_1_1PlotGridProperty.html", null ],
+            [ "inviwo::plot::PlotTextProperty", "classinviwo_1_1plot_1_1PlotTextProperty.html", null ]
+          ] ],
+          [ "inviwo::BufferInformationProperty", "classinviwo_1_1BufferInformationProperty.html", [
+            [ "inviwo::IndexBufferInformationProperty", "classinviwo_1_1IndexBufferInformationProperty.html", null ],
+            [ "inviwo::MeshBufferInformationProperty", "classinviwo_1_1MeshBufferInformationProperty.html", null ]
+          ] ],
+          [ "inviwo::CameraProperty", "classinviwo_1_1CameraProperty.html", null ],
+          [ "inviwo::ColormapProperty", "classinviwo_1_1ColormapProperty.html", null ],
+          [ "inviwo::DataFrameColormapProperty", "classinviwo_1_1DataFrameColormapProperty.html", null ],
+          [ "inviwo::DataRangeProperty", "classinviwo_1_1DataRangeProperty.html", null ],
+          [ "inviwo::FilePatternProperty", "classinviwo_1_1FilePatternProperty.html", null ],
+          [ "inviwo::FontProperty", "classinviwo_1_1FontProperty.html", null ],
+          [ "inviwo::GaussianProperty< T >", "classinviwo_1_1GaussianProperty.html", null ],
+          [ "inviwo::GizmoProperty", "classinviwo_1_1GizmoProperty.html", null ],
+          [ "inviwo::ImageInformationProperty", "classinviwo_1_1ImageInformationProperty.html", null ],
+          [ "inviwo::IntegralLineProperties", "classinviwo_1_1IntegralLineProperties.html", [
+            [ "inviwo::PathLineProperties", "classinviwo_1_1PathLineProperties.html", null ],
+            [ "inviwo::StreamLineProperties", "classinviwo_1_1StreamLineProperties.html", null ]
+          ] ],
+          [ "inviwo::IntegralLineVectorToMesh::ColorByProperty", "classinviwo_1_1IntegralLineVectorToMesh_1_1ColorByProperty.html", null ],
+          [ "inviwo::IsoTFProperty", "classinviwo_1_1IsoTFProperty.html", null ],
+          [ "inviwo::LineSettingsProperty", "classinviwo_1_1LineSettingsProperty.html", null ],
+          [ "inviwo::ListProperty", "classinviwo_1_1ListProperty.html", [
+            [ "inviwo::ColumnMetaDataListProperty", "classinviwo_1_1ColumnMetaDataListProperty.html", null ],
+            [ "inviwo::FilterListProperty", "classinviwo_1_1FilterListProperty.html", null ],
+            [ "inviwo::TransformationList", "classinviwo_1_1TransformationList.html", null ]
+          ] ],
+          [ "inviwo::MarginProperty", "classinviwo_1_1MarginProperty.html", null ],
+          [ "inviwo::MeshInformationProperty", "classinviwo_1_1MeshInformationProperty.html", null ],
+          [ "inviwo::MeshRasterizer::AlphaSettings", "structinviwo_1_1MeshRasterizer_1_1AlphaSettings.html", null ],
+          [ "inviwo::MeshRasterizer::EdgeSettings", "structinviwo_1_1MeshRasterizer_1_1EdgeSettings.html", null ],
+          [ "inviwo::OverlayProperty", "classinviwo_1_1OverlayProperty.html", null ],
+          [ "inviwo::PositionProperty", "classinviwo_1_1PositionProperty.html", null ],
+          [ "inviwo::RaycastingProperty", "classinviwo_1_1RaycastingProperty.html", null ],
+          [ "inviwo::SequenceTimerProperty", "classinviwo_1_1SequenceTimerProperty.html", null ],
+          [ "inviwo::SimpleLightingProperty", "classinviwo_1_1SimpleLightingProperty.html", null ],
+          [ "inviwo::SimpleRaycastingProperty", "classinviwo_1_1SimpleRaycastingProperty.html", null ],
+          [ "inviwo::StipplingProperty", "classinviwo_1_1StipplingProperty.html", null ],
+          [ "inviwo::StringsProperty< N >", "classinviwo_1_1StringsProperty.html", null ],
+          [ "inviwo::TextOverlayProperty", "classinviwo_1_1TextOverlayProperty.html", null ],
+          [ "inviwo::Trackball", "classinviwo_1_1Trackball.html", [
+            [ "inviwo::CameraTrackball", "classinviwo_1_1CameraTrackball.html", null ]
+          ] ],
+          [ "inviwo::TransformListProperty", "classinviwo_1_1TransformListProperty.html", null ],
+          [ "inviwo::ValueAxisProperty", "classinviwo_1_1ValueAxisProperty.html", null ],
+          [ "inviwo::hdf5::DimSelectionProperty", "classinviwo_1_1hdf5_1_1DimSelectionProperty.html", null ],
+          [ "inviwo::hdf5::DimSelectionsProperty", "classinviwo_1_1hdf5_1_1DimSelectionsProperty.html", null ],
+          [ "inviwo::plot::AxisStyleProperty", "classinviwo_1_1plot_1_1AxisStyleProperty.html", null ],
+          [ "inviwo::plot::BoxSelectionProperty", "classinviwo_1_1plot_1_1BoxSelectionProperty.html", null ],
+          [ "inviwo::plot::CategoricalAxisProperty", "classinviwo_1_1plot_1_1CategoricalAxisProperty.html", null ],
+          [ "inviwo::plot::MajorTickProperty", "classinviwo_1_1plot_1_1MajorTickProperty.html", null ],
+          [ "inviwo::plot::MinorTickProperty", "classinviwo_1_1plot_1_1MinorTickProperty.html", null ],
+          [ "inviwo::plot::PersistenceDiagramPlotGL::Properties", "classinviwo_1_1plot_1_1PersistenceDiagramPlotGL_1_1Properties.html", null ],
+          [ "inviwo::plot::ScatterPlotGL::Properties", "classinviwo_1_1plot_1_1ScatterPlotGL_1_1Properties.html", null ],
+          [ "inviwo::transform::TransformProperty", "classinviwo_1_1transform_1_1TransformProperty.html", [
+            [ "inviwo::transform::CustomTransformProperty", "classinviwo_1_1transform_1_1CustomTransformProperty.html", null ],
+            [ "inviwo::transform::PortTransformProperty", "classinviwo_1_1transform_1_1PortTransformProperty.html", null ],
+            [ "inviwo::transform::RotateProperty", "classinviwo_1_1transform_1_1RotateProperty.html", null ],
+            [ "inviwo::transform::ScaleProperty", "classinviwo_1_1transform_1_1ScaleProperty.html", null ],
+            [ "inviwo::transform::SpatialEntityTransformProperty", "classinviwo_1_1transform_1_1SpatialEntityTransformProperty.html", null ],
+            [ "inviwo::transform::TranslateProperty", "classinviwo_1_1transform_1_1TranslateProperty.html", null ]
+          ] ]
+        ] ],
         [ "inviwo::EventProperty", "classinviwo_1_1EventProperty.html", null ],
         [ "inviwo::FileProperty", "classinviwo_1_1FileProperty.html", null ],
         [ "inviwo::IsoValueProperty", "classinviwo_1_1IsoValueProperty.html", null ],
@@ -2011,8 +1990,7 @@ var hierarchy =
     [ "inviwo::util::detail::min< T >", "structinviwo_1_1util_1_1detail_1_1min.html", null ],
     [ "inviwo::MinMaxPropertyState< T >", "structinviwo_1_1MinMaxPropertyState.html", null ],
     [ "inviwo::utilgl::BlendModeState::Mode", "structinviwo_1_1utilgl_1_1BlendModeState_1_1Mode.html", null ],
-    [ "inviwo::ModuleCallback", "classinviwo_1_1ModuleCallback.html", null ],
-    [ "inviwo::ModuleCallbackAction", "classinviwo_1_1ModuleCallbackAction.html", null ],
+    [ "inviwo::ModuleAction", "structinviwo_1_1ModuleAction.html", null ],
     [ "inviwo::ModuleContainer", "classinviwo_1_1ModuleContainer.html", null ],
     [ "inviwo::ModuleManager", "classinviwo_1_1ModuleManager.html", null ],
     [ "inviwo::pyutil::ModulePath", "structinviwo_1_1pyutil_1_1ModulePath.html", null ],
@@ -2154,7 +2132,48 @@ var hierarchy =
       ] ],
       [ "inviwo::Observable< PropertyOwnerObserver >", "classinviwo_1_1Observable.html", [
         [ "inviwo::PropertyOwnerObservable", "classinviwo_1_1PropertyOwnerObservable.html", [
-          [ "inviwo::PropertyOwner", "classinviwo_1_1PropertyOwner.html", null ]
+          [ "inviwo::PropertyOwner", "classinviwo_1_1PropertyOwner.html", [
+            [ "inviwo::CompositeProperty", "classinviwo_1_1CompositeProperty.html", null ],
+            [ "inviwo::Processor", "classinviwo_1_1Processor.html", null ],
+            [ "inviwo::Settings", "classinviwo_1_1Settings.html", [
+              [ "inviwo::CameraSettings", "classinviwo_1_1CameraSettings.html", null ],
+              [ "inviwo::EditorSettings", "classinviwo_1_1EditorSettings.html", null ],
+              [ "inviwo::GLSLSyntaxHighlight", "classinviwo_1_1GLSLSyntaxHighlight.html", null ],
+              [ "inviwo::LinkSettings", "classinviwo_1_1LinkSettings.html", null ],
+              [ "inviwo::OpenGLSettings", "classinviwo_1_1OpenGLSettings.html", null ],
+              [ "inviwo::PythonSyntaxHighlight", "classinviwo_1_1PythonSyntaxHighlight.html", null ],
+              [ "inviwo::SGCTSettings", "classinviwo_1_1SGCTSettings.html", null ],
+              [ "inviwo::SystemSettings", "classinviwo_1_1SystemSettings.html", null ],
+              [ "inviwo::UnitSettings", "classinviwo_1_1UnitSettings.html", null ],
+              [ "inviwo::WebBrowserSettings", "classinviwo_1_1WebBrowserSettings.html", null ]
+            ] ],
+            [ "inviwo::WorkspaceAnnotations", "classinviwo_1_1WorkspaceAnnotations.html", [
+              [ "inviwo::WorkspaceAnnotationsQt", "classinviwo_1_1WorkspaceAnnotationsQt.html", null ]
+            ] ],
+            [ "inviwo::animation::AnimationController", "classinviwo_1_1animation_1_1AnimationController.html", null ],
+            [ "inviwo::animation::DemoController", "classinviwo_1_1animation_1_1DemoController.html", null ],
+            [ "inviwo::animation::DemoNavigatorDockWidgetQt", "classinviwo_1_1animation_1_1DemoNavigatorDockWidgetQt.html", null ],
+            [ "inviwo::animation::Interpolation", "classinviwo_1_1animation_1_1Interpolation.html", [
+              [ "inviwo::animation::InterpolationTyped< CameraKeyframe, CameraKeyframe::value_type >", "classinviwo_1_1animation_1_1InterpolationTyped.html", [
+                [ "inviwo::animation::CameraAnimation", "classinviwo_1_1animation_1_1CameraAnimation.html", null ],
+                [ "inviwo::animation::CameraLinearInterpolation", "classinviwo_1_1animation_1_1CameraLinearInterpolation.html", null ],
+                [ "inviwo::animation::CameraSphericalInterpolation", "classinviwo_1_1animation_1_1CameraSphericalInterpolation.html", null ]
+              ] ],
+              [ "inviwo::animation::InterpolationTyped< Key, Key::value_type >", "classinviwo_1_1animation_1_1InterpolationTyped.html", null ],
+              [ "inviwo::animation::InterpolationTyped< ValueKeyframe< IsoValueCollection >, IsoValueCollection >", "classinviwo_1_1animation_1_1InterpolationTyped.html", [
+                [ "inviwo::animation::IsoValuePropertyInterpolationBlend", "classinviwo_1_1animation_1_1IsoValuePropertyInterpolationBlend.html", null ],
+                [ "inviwo::animation::IsoValuePropertyInterpolationFade", "classinviwo_1_1animation_1_1IsoValuePropertyInterpolationFade.html", null ]
+              ] ],
+              [ "inviwo::animation::InterpolationTyped< ValueKeyframe< TransferFunction >, TransferFunction >", "classinviwo_1_1animation_1_1InterpolationTyped.html", [
+                [ "inviwo::animation::TFInterpolationBlend", "classinviwo_1_1animation_1_1TFInterpolationBlend.html", null ],
+                [ "inviwo::animation::TFInterpolationOptimalTransport", "classinviwo_1_1animation_1_1TFInterpolationOptimalTransport.html", null ]
+              ] ],
+              [ "inviwo::animation::InterpolationTyped< Key, Result >", "classinviwo_1_1animation_1_1InterpolationTyped.html", [
+                [ "inviwo::animation::ConstantInterpolation< Key, Result >", "classinviwo_1_1animation_1_1ConstantInterpolation.html", null ],
+                [ "inviwo::animation::LinearInterpolation< Key, Result >", "classinviwo_1_1animation_1_1LinearInterpolation.html", null ]
+              ] ]
+            ] ]
+          ] ]
         ] ]
       ] ],
       [ "inviwo::Observable< PythonExecutionOutputObserver >", "classinviwo_1_1Observable.html", [
@@ -2633,6 +2652,7 @@ var hierarchy =
         [ "inviwo::util::IterRangeGenerator< Iter >", "structinviwo_1_1util_1_1IterRangeGenerator.html", null ]
       ] ]
     ] ],
+    [ "inviwo::light::Parameters", "structinviwo_1_1light_1_1Parameters.html", null ],
     [ "inviwo::hdf5::Path", "classinviwo_1_1hdf5_1_1Path.html", null ],
     [ "inviwo::Document::PathComponent", "classinviwo_1_1Document_1_1PathComponent.html", null ],
     [ "inviwo::PathHash", "structinviwo_1_1PathHash.html", null ],
@@ -2644,9 +2664,11 @@ var hierarchy =
     [ "inviwo::PickingControllerMouseState", "classinviwo_1_1PickingControllerMouseState.html", null ],
     [ "inviwo::PickingControllerTouchState", "classinviwo_1_1PickingControllerTouchState.html", null ],
     [ "inviwo::PickingMapper", "classinviwo_1_1PickingMapper.html", null ],
+    [ "inviwo::PixelUnpackBuffer", "classinviwo_1_1PixelUnpackBuffer.html", null ],
     [ "inviwo::ShaderSegment::Placeholder", "structinviwo_1_1ShaderSegment_1_1Placeholder.html", null ],
     [ "inviwo::Plane", "classinviwo_1_1Plane.html", null ],
     [ "inviwo::util::PMRDeleter", "structinviwo_1_1util_1_1PMRDeleter.html", null ],
+    [ "inviwo::light::Point", "structinviwo_1_1light_1_1Point.html", null ],
     [ "inviwo::plot::ScatterPlotGL::Points", "structinviwo_1_1plot_1_1ScatterPlotGL_1_1Points.html", null ],
     [ "inviwo::utilgl::detail::PointSizePolicy", "structinviwo_1_1utilgl_1_1detail_1_1PointSizePolicy.html", null ],
     [ "inviwo::Polygon< T >", "classinviwo_1_1Polygon.html", null ],
@@ -2702,6 +2724,9 @@ var hierarchy =
     [ "inviwo::ProcessorTraits< Transform< Mesh > >", "structinviwo_1_1ProcessorTraits_3_01Transform_3_01Mesh_01_4_01_4.html", null ],
     [ "inviwo::ProcessorTraits< Transform< TetraMesh > >", "structinviwo_1_1ProcessorTraits_3_01Transform_3_01TetraMesh_01_4_01_4.html", null ],
     [ "inviwo::ProcessorTraits< Transform< Volume > >", "structinviwo_1_1ProcessorTraits_3_01Transform_3_01Volume_01_4_01_4.html", null ],
+    [ "inviwo::ProcessorTraits< TransformGizmo< Layer > >", "structinviwo_1_1ProcessorTraits_3_01TransformGizmo_3_01Layer_01_4_01_4.html", null ],
+    [ "inviwo::ProcessorTraits< TransformGizmo< Mesh > >", "structinviwo_1_1ProcessorTraits_3_01TransformGizmo_3_01Mesh_01_4_01_4.html", null ],
+    [ "inviwo::ProcessorTraits< TransformGizmo< Volume > >", "structinviwo_1_1ProcessorTraits_3_01TransformGizmo_3_01Volume_01_4_01_4.html", null ],
     [ "inviwo::ProcessorTraits< VectorToBuffer< T > >", "structinviwo_1_1ProcessorTraits_3_01VectorToBuffer_3_01T_01_4_01_4.html", null ],
     [ "inviwo::ProcessorTraits< WorldTransformDeprecated< Mesh > >", "structinviwo_1_1ProcessorTraits_3_01WorldTransformDeprecated_3_01Mesh_01_4_01_4.html", null ],
     [ "inviwo::ProcessorTraits< WorldTransformDeprecated< Volume > >", "structinviwo_1_1ProcessorTraits_3_01WorldTransformDeprecated_3_01Volume_01_4_01_4.html", null ],
@@ -3130,6 +3155,7 @@ var hierarchy =
     [ "inviwo::utilqt::Save< T >", "structinviwo_1_1utilqt_1_1Save.html", null ],
     [ "inviwo::util::SawToothOptions", "structinviwo_1_1util_1_1SawToothOptions.html", null ],
     [ "inviwo::util::ColumnMapper::ScaleAndOffset", "structinviwo_1_1util_1_1ColumnMapper_1_1ScaleAndOffset.html", null ],
+    [ "inviwo::plot::ScatterPlotGL", "classinviwo_1_1plot_1_1ScatterPlotGL.html", null ],
     [ "inviwo::utilgl::ScissorBox", "structinviwo_1_1utilgl_1_1ScissorBox.html", null ],
     [ "inviwo::utilgl::ScissorState", "structinviwo_1_1utilgl_1_1ScissorState.html", null ],
     [ "inviwo::ScopedIncrement< I >", "structinviwo_1_1ScopedIncrement.html", null ],
@@ -3204,6 +3230,7 @@ var hierarchy =
       [ "inviwo::OptionPropertyOption< Sizing >", "classinviwo_1_1OptionPropertyOption.html", null ],
       [ "inviwo::OptionPropertyOption< layout::InputMode >", "classinviwo_1_1OptionPropertyOption.html", null ],
       [ "inviwo::OptionPropertyOption< layout::Sorting >", "classinviwo_1_1OptionPropertyOption.html", null ],
+      [ "inviwo::OptionPropertyOption< LightSourceType >", "classinviwo_1_1OptionPropertyOption.html", null ],
       [ "inviwo::OptionPropertyOption< ShadingMode >", "classinviwo_1_1OptionPropertyOption.html", null ],
       [ "inviwo::OptionPropertyOption< ClipSide >", "classinviwo_1_1OptionPropertyOption.html", null ],
       [ "inviwo::OptionPropertyOption< Transform >", "classinviwo_1_1OptionPropertyOption.html", null ],
@@ -3249,6 +3276,7 @@ var hierarchy =
       [ "inviwo::OptionPropertyOption< Interpolation >", "classinviwo_1_1OptionPropertyOption.html", null ],
       [ "inviwo::OptionPropertyOption< TimeMode >", "classinviwo_1_1OptionPropertyOption.html", null ],
       [ "inviwo::OptionPropertyOption< Operation >", "classinviwo_1_1OptionPropertyOption.html", null ],
+      [ "inviwo::OptionPropertyOption< GizmoType >", "classinviwo_1_1OptionPropertyOption.html", null ],
       [ "inviwo::OptionPropertyOption< BufferUsage >", "classinviwo_1_1OptionPropertyOption.html", null ],
       [ "inviwo::OptionPropertyOption< BufferTarget >", "classinviwo_1_1OptionPropertyOption.html", null ],
       [ "inviwo::OptionPropertyOption< DataMapper::Space >", "classinviwo_1_1OptionPropertyOption.html", null ],
@@ -3297,9 +3325,7 @@ var hierarchy =
       [ "inviwo::ImageLabel", "classinviwo_1_1ImageLabel.html", null ],
       [ "inviwo::IndexList", "classinviwo_1_1IndexList.html", null ],
       [ "inviwo::MetaData", "classinviwo_1_1MetaData.html", [
-        [ "inviwo::MetaDataType< T >", "classinviwo_1_1MetaDataType.html", [
-          [ "inviwo::PositionMetaData", "classinviwo_1_1PositionMetaData.html", null ]
-        ] ],
+        [ "inviwo::MetaDataType< T >", "classinviwo_1_1MetaDataType.html", null ],
         [ "inviwo::ProcessorMetaData", "classinviwo_1_1ProcessorMetaData.html", null ],
         [ "inviwo::ProcessorWidgetMetaData", "classinviwo_1_1ProcessorWidgetMetaData.html", null ]
       ] ],
@@ -3325,6 +3351,7 @@ var hierarchy =
           [ "inviwo::DataInport< T, 0, true >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< IntegralLineSet >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< Eigen::MatrixXf >", "classinviwo_1_1DataInport.html", null ],
+          [ "inviwo::DataInport< inviwo::GizmoData >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< Layer >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< typename Tracer::Sampler >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< Tracer::Sampler::SpatialDimensions >", "classinviwo_1_1DataInport.html", null ],
@@ -3369,12 +3396,12 @@ var hierarchy =
           [ "inviwo::DataOutport< DataType >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< inviwo::DataSequence< T > >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< inviwo::DataSequence< inviwo::Image > >", "classinviwo_1_1DataOutport.html", null ],
-          [ "inviwo::DataOutport< inviwo::LightSource >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< IntegralLineSet >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< Volume >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< Eigen::MatrixXf >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< Layer >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< inviwo::SpatialSampler< dvec2 > >", "classinviwo_1_1DataOutport.html", null ],
+          [ "inviwo::DataOutport< inviwo::LightSource >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< inviwo::Plane >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< inviwo::DataSequence< inviwo::Mesh > >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< std::vector< vec3 > >", "classinviwo_1_1DataOutport.html", null ],
@@ -3382,6 +3409,7 @@ var hierarchy =
           [ "inviwo::DataOutport< SeedPoint3DVector >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< MeshSequence >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< TemporalVolume >", "classinviwo_1_1DataOutport.html", null ],
+          [ "inviwo::DataOutport< inviwo::GizmoData >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< VolumeSequence >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< std::vector< inviwo::Plane > >", "classinviwo_1_1DataOutport.html", null ],
           [ "inviwo::DataOutport< std::vector< inviwo::Histogram1D > >", "classinviwo_1_1DataOutport.html", null ],
@@ -3504,12 +3532,7 @@ var hierarchy =
         [ "inviwo::Volume", "classinviwo_1_1Volume.html", null ]
       ] ],
       [ "inviwo::CompositeTransform", "structinviwo_1_1CompositeTransform.html", null ],
-      [ "inviwo::LightSource", "classinviwo_1_1LightSource.html", [
-        [ "inviwo::DiffuseLight", "classinviwo_1_1DiffuseLight.html", null ],
-        [ "inviwo::DirectionalLight", "classinviwo_1_1DirectionalLight.html", null ],
-        [ "inviwo::PointLight", "classinviwo_1_1PointLight.html", null ],
-        [ "inviwo::SpotLight", "classinviwo_1_1SpotLight.html", null ]
-      ] ],
+      [ "inviwo::LightSource", "classinviwo_1_1LightSource.html", null ],
       [ "inviwo::Mesh", "classinviwo_1_1Mesh.html", null ],
       [ "inviwo::SpatialIdentity", "classinviwo_1_1SpatialIdentity.html", null ],
       [ "inviwo::StructuredGridEntity< N >", "classinviwo_1_1StructuredGridEntity.html", null ],
@@ -3535,6 +3558,7 @@ var hierarchy =
     [ "inviwo::SplitterSettings", "classinviwo_1_1SplitterSettings.html", [
       [ "inviwo::SplitterProperty", "classinviwo_1_1SplitterProperty.html", null ]
     ] ],
+    [ "inviwo::light::Spot", "structinviwo_1_1light_1_1Spot.html", null ],
     [ "inviwo::StandardEvaluationErrorHandler", "structinviwo_1_1StandardEvaluationErrorHandler.html", null ],
     [ "inviwo::StandardExceptionHandler", "structinviwo_1_1StandardExceptionHandler.html", null ],
     [ "inviwo::util::starts_with_fn", "structinviwo_1_1util_1_1starts__with__fn.html", null ],
@@ -3570,6 +3594,7 @@ var hierarchy =
     [ "inviwo::TemporalVolumeLoader", "classinviwo_1_1TemporalVolumeLoader.html", [
       [ "inviwo::FileSequenceLoader", "classinviwo_1_1FileSequenceLoader.html", null ],
       [ "inviwo::ProceduralLoader", "classinviwo_1_1ProceduralLoader.html", null ],
+      [ "inviwo::hdf5::HDF5MultiFileTemporalVolumeLoader", "classinviwo_1_1hdf5_1_1HDF5MultiFileTemporalVolumeLoader.html", null ],
       [ "inviwo::hdf5::HDF5TemporalVolumeLoader", "classinviwo_1_1hdf5_1_1HDF5TemporalVolumeLoader.html", null ]
     ] ],
     [ "inviwo::TetraMeshBuffers", "structinviwo_1_1TetraMeshBuffers.html", null ],
@@ -3579,7 +3604,6 @@ var hierarchy =
     [ "inviwo::utilgl::TexParameter", "structinviwo_1_1utilgl_1_1TexParameter.html", null ],
     [ "inviwo::TextBoundingBox", "structinviwo_1_1TextBoundingBox.html", null ],
     [ "inviwo::plot::TextData", "structinviwo_1_1plot_1_1TextData.html", null ],
-    [ "inviwo::TextFileReader", "classinviwo_1_1TextFileReader.html", null ],
     [ "inviwo::TextRenderer", "classinviwo_1_1TextRenderer.html", null ],
     [ "inviwo::TextTextureObject", "structinviwo_1_1TextTextureObject.html", null ],
     [ "inviwo::util::TextureAtlas", "classinviwo_1_1util_1_1TextureAtlas.html", null ],
@@ -3589,6 +3613,7 @@ var hierarchy =
       [ "inviwo::Texture", "classinviwo_1_1Texture.html", null ]
     ] ],
     [ "inviwo::TextureQuadRenderer", "classinviwo_1_1TextureQuadRenderer.html", null ],
+    [ "inviwo::utilgl::TextureStorage", "structinviwo_1_1utilgl_1_1TextureStorage.html", null ],
     [ "inviwo::TextureUnit", "classinviwo_1_1TextureUnit.html", null ],
     [ "inviwo::TextureUnitContainer", "classinviwo_1_1TextureUnitContainer.html", null ],
     [ "inviwo::TFData", "classinviwo_1_1TFData.html", null ],
@@ -3612,7 +3637,7 @@ var hierarchy =
     [ "inviwo::TouchPoint", "classinviwo_1_1TouchPoint.html", null ],
     [ "inviwo::TrackballObject", "classinviwo_1_1TrackballObject.html", [
       [ "inviwo::CameraProperty", "classinviwo_1_1CameraProperty.html", null ],
-      [ "inviwo::PointLightInteractionHandler", "classinviwo_1_1PointLightInteractionHandler.html", null ]
+      [ "inviwo::LightTrackballObject", "classinviwo_1_1LightTrackballObject.html", null ]
     ] ],
     [ "inviwo::animation::TrackFactoryObject", "classinviwo_1_1animation_1_1TrackFactoryObject.html", [
       [ "inviwo::animation::TrackFactoryObjectTemplate< T >", "classinviwo_1_1animation_1_1TrackFactoryObjectTemplate.html", null ]

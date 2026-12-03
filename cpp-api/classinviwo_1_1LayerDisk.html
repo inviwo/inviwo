@@ -95,6 +95,7 @@ $(function(){initNavTree('classinviwo_1_1LayerDisk.html',''); initResizable(); }
 <div class="header">
   <div class="summary">
 <a href="#pub-methods">Public Member Functions</a> &#124;
+<a href="#pro-methods">Protected Member Functions</a> &#124;
 <a href="classinviwo_1_1LayerDisk-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">inviwo::LayerDisk Class Reference<div class="ingroups"><a class="el" href="group__datastructures.html">Datastructures</a></div></div></div>
 </div><!--header-->
@@ -131,9 +132,6 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:aa86cf172a57e1aaed3bf26e39df0d691"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae235506dd3164239b797526fa1ca92a5" id="r_ae235506dd3164239b797526fa1ca92a5"><td class="memItemLeft" align="right" valign="top">virtual Wrapping2D&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae235506dd3164239b797526fa1ca92a5">getWrapping</a> () const override</td></tr>
 <tr class="separator:ae235506dd3164239b797526fa1ca92a5"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a78bf23d6d07d4da7043e80f595bae85b" id="r_a78bf23d6d07d4da7043e80f595bae85b"><td class="memItemLeft" align="right" valign="top"><a id="a78bf23d6d07d4da7043e80f595bae85b" name="a78bf23d6d07d4da7043e80f595bae85b"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>LayerDisk</b> (const <a class="el" href="classinviwo_1_1LayerDisk.html">LayerDisk</a> &amp;rhs)=default</td></tr>
-<tr class="separator:a78bf23d6d07d4da7043e80f595bae85b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1c2310cbcfa463e1284d7c7a1f4d7743" id="r_a1c2310cbcfa463e1284d7c7a1f4d7743"><td class="memItemLeft" align="right" valign="top"><a id="a1c2310cbcfa463e1284d7c7a1f4d7743" name="a1c2310cbcfa463e1284d7c7a1f4d7743"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>LayerDisk</b> (const <a class="el" href="structinviwo_1_1LayerReprConfig.html">LayerReprConfig</a> &amp;config, const std::filesystem::path &amp;path={})</td></tr>
 <tr class="separator:a1c2310cbcfa463e1284d7c7a1f4d7743"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -143,9 +141,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aa7d81f03ff4a8ac33d324fbb35cdedbd" id="r_aa7d81f03ff4a8ac33d324fbb35cdedbd"><td class="memItemLeft" align="right" valign="top"><a id="aa7d81f03ff4a8ac33d324fbb35cdedbd" name="aa7d81f03ff4a8ac33d324fbb35cdedbd"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>LayerDisk</b> (size2_t dimensions, const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *format, LayerType type=LayerConfig::defaultType, const SwizzleMask &amp;swizzleMask=LayerConfig::defaultSwizzleMask, InterpolationType interpolation=LayerConfig::defaultInterpolation, const Wrapping2D &amp;wrap=LayerConfig::defaultWrapping)</td></tr>
 <tr class="separator:aa7d81f03ff4a8ac33d324fbb35cdedbd"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a531a88fb61ce9e1a732b71051f49a30b" id="r_a531a88fb61ce9e1a732b71051f49a30b"><td class="memItemLeft" align="right" valign="top"><a id="a531a88fb61ce9e1a732b71051f49a30b" name="a531a88fb61ce9e1a732b71051f49a30b"></a>
-<a class="el" href="classinviwo_1_1LayerDisk.html">LayerDisk</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1LayerDisk.html">LayerDisk</a> &amp;that)=default</td></tr>
-<tr class="separator:a531a88fb61ce9e1a732b71051f49a30b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae58d8551c1859f178c2ba52805033ced" id="r_ae58d8551c1859f178c2ba52805033ced"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae58d8551c1859f178c2ba52805033ced">setInterpolation</a> (InterpolationType interpolation) override</td></tr>
 <tr class="memdesc:ae58d8551c1859f178c2ba52805033ced"><td class="mdescLeft">&#160;</td><td class="mdescRight">update the interpolation for sampling layer Needs to be overloaded by child classes.  <br /></td></tr>
 <tr class="separator:ae58d8551c1859f178c2ba52805033ced"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -175,9 +170,14 @@ LayerType&#160;</td><td class="memItemRight" valign="bottom"><b>getLayerType</b>
 <tr class="memitem:a3a4c8f68dd08f749ff41672fd1083b0e inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a3a4c8f68dd08f749ff41672fd1083b0e"><td class="memItemLeft" align="right" valign="top">
 const <a class="el" href="classinviwo_1_1Layer.html">Layer</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>getOwner</b> () const</td></tr>
 <tr class="separator:a3a4c8f68dd08f749ff41672fd1083b0e inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6e506c42b0a84a7fb957d0a1928837a9 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a6e506c42b0a84a7fb957d0a1928837a9"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classinviwo_1_1DataRepresentation.html#a6e506c42b0a84a7fb957d0a1928837a9">isLossy</a> () const</td></tr>
+<tr class="separator:a6e506c42b0a84a7fb957d0a1928837a9 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1665c81699a263d22e0b9182b182d3c4 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a1665c81699a263d22e0b9182b182d3c4"><td class="memItemLeft" align="right" valign="top">
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>isValid</b> () const</td></tr>
 <tr class="separator:a1665c81699a263d22e0b9182b182d3c4 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a71bff56794c4e21e0e2b599866695415 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a71bff56794c4e21e0e2b599866695415"><td class="memItemLeft" align="right" valign="top">
+void&#160;</td><td class="memItemRight" valign="bottom"><b>setLossy</b> (bool lossy)</td></tr>
+<tr class="separator:a71bff56794c4e21e0e2b599866695415 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a25d9683d4d203173ac3c3f020ea8c866 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a25d9683d4d203173ac3c3f020ea8c866"><td class="memItemLeft" align="right" valign="top">
 void&#160;</td><td class="memItemRight" valign="bottom"><b>setOwner</b> (const <a class="el" href="classinviwo_1_1Layer.html">Layer</a> *owner)</td></tr>
 <tr class="separator:a25d9683d4d203173ac3c3f020ea8c866 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -191,9 +191,6 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>updateResourc
 <tr class="memitem:af68ced6446ce758af84963e6dad50b38 inherit pub_methods_classinviwo_1_1DiskRepresentation" id="r_af68ced6446ce758af84963e6dad50b38"><td class="memItemLeft" align="right" valign="top">
 std::shared_ptr&lt; <a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>createRepresentation</b> (std::stop_token stop={}) const</td></tr>
 <tr class="separator:af68ced6446ce758af84963e6dad50b38 inherit pub_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a5c8d26e9cfcffa3b7399b9502877ff70 inherit pub_methods_classinviwo_1_1DiskRepresentation" id="r_a5c8d26e9cfcffa3b7399b9502877ff70"><td class="memItemLeft" align="right" valign="top">
-&#160;</td><td class="memItemRight" valign="bottom"><b>DiskRepresentation</b> (const <a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;rhs)=default</td></tr>
-<tr class="separator:a5c8d26e9cfcffa3b7399b9502877ff70 inherit pub_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a73ac5585f28d235f770d8dd558d0f36e inherit pub_methods_classinviwo_1_1DiskRepresentation" id="r_a73ac5585f28d235f770d8dd558d0f36e"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>DiskRepresentation</b> (std::filesystem::path srcFile, <a class="el" href="classinviwo_1_1DiskRepresentationLoader.html">DiskRepresentationLoader</a>&lt; <a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &gt; *loader=nullptr)</td></tr>
 <tr class="separator:a73ac5585f28d235f770d8dd558d0f36e inherit pub_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -203,9 +200,6 @@ const std::filesystem::path &amp;&#160;</td><td class="memItemRight" valign="bot
 <tr class="memitem:a1294af9a01373092095c7efb2d3120d3 inherit pub_methods_classinviwo_1_1DiskRepresentation" id="r_a1294af9a01373092095c7efb2d3120d3"><td class="memItemLeft" align="right" valign="top">
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>hasSourceFile</b> () const</td></tr>
 <tr class="separator:a1294af9a01373092095c7efb2d3120d3 inherit pub_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a7d53e1a3747b352a0130370008d982f5 inherit pub_methods_classinviwo_1_1DiskRepresentation" id="r_a7d53e1a3747b352a0130370008d982f5"><td class="memItemLeft" align="right" valign="top">
-<a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;that)=default</td></tr>
-<tr class="separator:a7d53e1a3747b352a0130370008d982f5 inherit pub_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a860fb8aee386c314764a052230e79fd8 inherit pub_methods_classinviwo_1_1DiskRepresentation" id="r_a860fb8aee386c314764a052230e79fd8"><td class="memItemLeft" align="right" valign="top">
 void&#160;</td><td class="memItemRight" valign="bottom"><b>setLoader</b> (<a class="el" href="classinviwo_1_1DiskRepresentationLoader.html">DiskRepresentationLoader</a>&lt; <a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &gt; *loader)</td></tr>
 <tr class="separator:a860fb8aee386c314764a052230e79fd8 inherit pub_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -213,34 +207,77 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setLoader</b> (<a cla
 void&#160;</td><td class="memItemRight" valign="bottom"><b>updateRepresentation</b> (std::shared_ptr&lt; <a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &gt; dest, std::stop_token stop={}) const</td></tr>
 <tr class="separator:aff3603335784e1d816e130b327ba2747 inherit pub_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
-Additional Inherited Members</h2></td></tr>
-<tr class="inherit_header pub_types_classinviwo_1_1DataRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_types_classinviwo_1_1DataRepresentation')"><img src="closed.png" alt="-"/>&#160;Public Types inherited from <a class="el" href="classinviwo_1_1DataRepresentation.html">inviwo::DataRepresentation&lt; Layer &gt;</a></td></tr>
-<tr class="memitem:ac6fb98c41456d1ec6498f42a7d031eb2 inherit pub_types_classinviwo_1_1DataRepresentation" id="r_ac6fb98c41456d1ec6498f42a7d031eb2"><td class="memItemLeft" align="right" valign="top">
-using&#160;</td><td class="memItemRight" valign="bottom"><b>ReprOwner</b></td></tr>
-<tr class="separator:ac6fb98c41456d1ec6498f42a7d031eb2 inherit pub_types_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Member Functions</h2></td></tr>
+<tr class="memitem:a78bf23d6d07d4da7043e80f595bae85b" id="r_a78bf23d6d07d4da7043e80f595bae85b"><td class="memItemLeft" align="right" valign="top"><a id="a78bf23d6d07d4da7043e80f595bae85b" name="a78bf23d6d07d4da7043e80f595bae85b"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>LayerDisk</b> (const <a class="el" href="classinviwo_1_1LayerDisk.html">LayerDisk</a> &amp;rhs)=default</td></tr>
+<tr class="separator:a78bf23d6d07d4da7043e80f595bae85b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2b7167bdb4b9639e213449a2be3a1703" id="r_a2b7167bdb4b9639e213449a2be3a1703"><td class="memItemLeft" align="right" valign="top"><a id="a2b7167bdb4b9639e213449a2be3a1703" name="a2b7167bdb4b9639e213449a2be3a1703"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>LayerDisk</b> (<a class="el" href="classinviwo_1_1LayerDisk.html">LayerDisk</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:a2b7167bdb4b9639e213449a2be3a1703"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a531a88fb61ce9e1a732b71051f49a30b" id="r_a531a88fb61ce9e1a732b71051f49a30b"><td class="memItemLeft" align="right" valign="top"><a id="a531a88fb61ce9e1a732b71051f49a30b" name="a531a88fb61ce9e1a732b71051f49a30b"></a>
+<a class="el" href="classinviwo_1_1LayerDisk.html">LayerDisk</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1LayerDisk.html">LayerDisk</a> &amp;that)=default</td></tr>
+<tr class="separator:a531a88fb61ce9e1a732b71051f49a30b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a833a3cc8556fc04b74d896e88f7ba48b" id="r_a833a3cc8556fc04b74d896e88f7ba48b"><td class="memItemLeft" align="right" valign="top"><a id="a833a3cc8556fc04b74d896e88f7ba48b" name="a833a3cc8556fc04b74d896e88f7ba48b"></a>
+<a class="el" href="classinviwo_1_1LayerDisk.html">LayerDisk</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1LayerDisk.html">LayerDisk</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:a833a3cc8556fc04b74d896e88f7ba48b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_methods_classinviwo_1_1LayerRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1LayerRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1LayerRepresentation.html">inviwo::LayerRepresentation</a></td></tr>
 <tr class="memitem:acad8827dac98f96e7f9ebb50a160c5de inherit pro_methods_classinviwo_1_1LayerRepresentation" id="r_acad8827dac98f96e7f9ebb50a160c5de"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>LayerRepresentation</b> (const <a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;rhs)=default</td></tr>
 <tr class="separator:acad8827dac98f96e7f9ebb50a160c5de inherit pro_methods_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac00a6e5c7516581db874b45403ab3187 inherit pro_methods_classinviwo_1_1LayerRepresentation" id="r_ac00a6e5c7516581db874b45403ab3187"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>LayerRepresentation</b> (<a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:ac00a6e5c7516581db874b45403ab3187 inherit pro_methods_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ada7066d7f22a0e5f8f06ce507f80be92 inherit pro_methods_classinviwo_1_1LayerRepresentation" id="r_ada7066d7f22a0e5f8f06ce507f80be92"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>LayerRepresentation</b> (LayerType type=LayerType::Color)</td></tr>
 <tr class="separator:ada7066d7f22a0e5f8f06ce507f80be92 inherit pro_methods_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1ac93558321775461853f43ed2175c27 inherit pro_methods_classinviwo_1_1LayerRepresentation" id="r_a1ac93558321775461853f43ed2175c27"><td class="memItemLeft" align="right" valign="top">
 <a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;that)=default</td></tr>
 <tr class="separator:a1ac93558321775461853f43ed2175c27 inherit pro_methods_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa4c5da9276a23bce992c5269308fa840 inherit pro_methods_classinviwo_1_1LayerRepresentation" id="r_aa4c5da9276a23bce992c5269308fa840"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:aa4c5da9276a23bce992c5269308fa840 inherit pro_methods_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_methods_classinviwo_1_1DataRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1DataRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1DataRepresentation.html">inviwo::DataRepresentation&lt; Layer &gt;</a></td></tr>
 <tr class="memitem:a3fde620fb25648ecbacceff8f10991cc inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_a3fde620fb25648ecbacceff8f10991cc"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>DataRepresentation</b> (const <a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;rhs)=default</td></tr>
 <tr class="separator:a3fde620fb25648ecbacceff8f10991cc inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abbbf8ab2ab5a3d65fb7c09f0788e44be inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_abbbf8ab2ab5a3d65fb7c09f0788e44be"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>DataRepresentation</b> (<a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:abbbf8ab2ab5a3d65fb7c09f0788e44be inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8b162f2a0b3fbc4790a5d8cd544a91d4 inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_a8b162f2a0b3fbc4790a5d8cd544a91d4"><td class="memItemLeft" align="right" valign="top">
 <a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;that)=default</td></tr>
 <tr class="separator:a8b162f2a0b3fbc4790a5d8cd544a91d4 inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4698301a8fa0ea60aecf953f3b839eff inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_a4698301a8fa0ea60aecf953f3b839eff"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:a4698301a8fa0ea60aecf953f3b839eff inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="inherit_header pro_methods_classinviwo_1_1DiskRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1DiskRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1DiskRepresentation.html">inviwo::DiskRepresentation&lt; LayerRepresentation, LayerDisk &gt;</a></td></tr>
+<tr class="memitem:a5c8d26e9cfcffa3b7399b9502877ff70 inherit pro_methods_classinviwo_1_1DiskRepresentation" id="r_a5c8d26e9cfcffa3b7399b9502877ff70"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>DiskRepresentation</b> (const <a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;rhs)=default</td></tr>
+<tr class="separator:a5c8d26e9cfcffa3b7399b9502877ff70 inherit pro_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a456febe258aa4eec0e23d88f943bd57d inherit pro_methods_classinviwo_1_1DiskRepresentation" id="r_a456febe258aa4eec0e23d88f943bd57d"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>DiskRepresentation</b> (<a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:a456febe258aa4eec0e23d88f943bd57d inherit pro_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7d53e1a3747b352a0130370008d982f5 inherit pro_methods_classinviwo_1_1DiskRepresentation" id="r_a7d53e1a3747b352a0130370008d982f5"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;that)=default</td></tr>
+<tr class="separator:a7d53e1a3747b352a0130370008d982f5 inherit pro_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7ef96869fa91b3b6d5d21c19df377188 inherit pro_methods_classinviwo_1_1DiskRepresentation" id="r_a7ef96869fa91b3b6d5d21c19df377188"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1DiskRepresentation.html">DiskRepresentation</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:a7ef96869fa91b3b6d5d21c19df377188 inherit pro_methods_classinviwo_1_1DiskRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
+Additional Inherited Members</h2></td></tr>
+<tr class="inherit_header pub_types_classinviwo_1_1DataRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_types_classinviwo_1_1DataRepresentation')"><img src="closed.png" alt="-"/>&#160;Public Types inherited from <a class="el" href="classinviwo_1_1DataRepresentation.html">inviwo::DataRepresentation&lt; Layer &gt;</a></td></tr>
+<tr class="memitem:ac6fb98c41456d1ec6498f42a7d031eb2 inherit pub_types_classinviwo_1_1DataRepresentation" id="r_ac6fb98c41456d1ec6498f42a7d031eb2"><td class="memItemLeft" align="right" valign="top">
+using&#160;</td><td class="memItemRight" valign="bottom"><b>ReprOwner</b></td></tr>
+<tr class="separator:ac6fb98c41456d1ec6498f42a7d031eb2 inherit pub_types_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_attribs_classinviwo_1_1LayerRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classinviwo_1_1LayerRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Attributes inherited from <a class="el" href="classinviwo_1_1LayerRepresentation.html">inviwo::LayerRepresentation</a></td></tr>
 <tr class="memitem:afedae1f254c9125e796f4e54e4f656c0 inherit pro_attribs_classinviwo_1_1LayerRepresentation" id="r_afedae1f254c9125e796f4e54e4f656c0"><td class="memItemLeft" align="right" valign="top">
 LayerType&#160;</td><td class="memItemRight" valign="bottom"><b>layerType_</b></td></tr>
 <tr class="separator:afedae1f254c9125e796f4e54e4f656c0 inherit pro_attribs_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_attribs_classinviwo_1_1DataRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classinviwo_1_1DataRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Attributes inherited from <a class="el" href="classinviwo_1_1DataRepresentation.html">inviwo::DataRepresentation&lt; Layer &gt;</a></td></tr>
+<tr class="memitem:aec8a5993ec836a854850abce1105a805 inherit pro_attribs_classinviwo_1_1DataRepresentation" id="r_aec8a5993ec836a854850abce1105a805"><td class="memItemLeft" align="right" valign="top">
+bool&#160;</td><td class="memItemRight" valign="bottom"><b>isLossy_</b></td></tr>
+<tr class="separator:aec8a5993ec836a854850abce1105a805 inherit pro_attribs_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7a3fb5e4d5eb6fd63c0ac391d35a7b61 inherit pro_attribs_classinviwo_1_1DataRepresentation" id="r_a7a3fb5e4d5eb6fd63c0ac391d35a7b61"><td class="memItemLeft" align="right" valign="top">
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>isValid_</b></td></tr>
 <tr class="separator:a7a3fb5e4d5eb6fd63c0ac391d35a7b61 inherit pro_attribs_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>

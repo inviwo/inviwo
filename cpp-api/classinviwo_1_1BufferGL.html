@@ -178,9 +178,14 @@ std::string_view&#160;</td><td class="memItemRight" valign="bottom"><b>getDataFo
 <tr class="memitem:a3a4c8f68dd08f749ff41672fd1083b0e inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a3a4c8f68dd08f749ff41672fd1083b0e"><td class="memItemLeft" align="right" valign="top">
 const <a class="el" href="classinviwo_1_1BufferBase.html">BufferBase</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>getOwner</b> () const</td></tr>
 <tr class="separator:a3a4c8f68dd08f749ff41672fd1083b0e inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6e506c42b0a84a7fb957d0a1928837a9 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a6e506c42b0a84a7fb957d0a1928837a9"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classinviwo_1_1DataRepresentation.html#a6e506c42b0a84a7fb957d0a1928837a9">isLossy</a> () const</td></tr>
+<tr class="separator:a6e506c42b0a84a7fb957d0a1928837a9 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1665c81699a263d22e0b9182b182d3c4 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a1665c81699a263d22e0b9182b182d3c4"><td class="memItemLeft" align="right" valign="top">
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>isValid</b> () const</td></tr>
 <tr class="separator:a1665c81699a263d22e0b9182b182d3c4 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a71bff56794c4e21e0e2b599866695415 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a71bff56794c4e21e0e2b599866695415"><td class="memItemLeft" align="right" valign="top">
+void&#160;</td><td class="memItemRight" valign="bottom"><b>setLossy</b> (bool lossy)</td></tr>
+<tr class="separator:a71bff56794c4e21e0e2b599866695415 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a25d9683d4d203173ac3c3f020ea8c866 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a25d9683d4d203173ac3c3f020ea8c866"><td class="memItemLeft" align="right" valign="top">
 void&#160;</td><td class="memItemRight" valign="bottom"><b>setOwner</b> (const <a class="el" href="classinviwo_1_1BufferBase.html">BufferBase</a> *owner)</td></tr>
 <tr class="separator:a25d9683d4d203173ac3c3f020ea8c866 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -210,6 +215,9 @@ BufferTarget&#160;</td><td class="memItemRight" valign="bottom"><b>target_</b></
 BufferUsage&#160;</td><td class="memItemRight" valign="bottom"><b>usage_</b></td></tr>
 <tr class="separator:a344ae1ae4ef51d089f16ca3e5d6c1c35 inherit pro_attribs_classinviwo_1_1BufferRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_attribs_classinviwo_1_1DataRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classinviwo_1_1DataRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Attributes inherited from <a class="el" href="classinviwo_1_1DataRepresentation.html">inviwo::DataRepresentation&lt; BufferBase &gt;</a></td></tr>
+<tr class="memitem:aec8a5993ec836a854850abce1105a805 inherit pro_attribs_classinviwo_1_1DataRepresentation" id="r_aec8a5993ec836a854850abce1105a805"><td class="memItemLeft" align="right" valign="top">
+bool&#160;</td><td class="memItemRight" valign="bottom"><b>isLossy_</b></td></tr>
+<tr class="separator:aec8a5993ec836a854850abce1105a805 inherit pro_attribs_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7a3fb5e4d5eb6fd63c0ac391d35a7b61 inherit pro_attribs_classinviwo_1_1DataRepresentation" id="r_a7a3fb5e4d5eb6fd63c0ac391d35a7b61"><td class="memItemLeft" align="right" valign="top">
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>isValid_</b></td></tr>
 <tr class="separator:a7a3fb5e4d5eb6fd63c0ac391d35a7b61 inherit pro_attribs_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -224,12 +232,18 @@ Additional Inherited Members</h2></td></tr>
 using&#160;</td><td class="memItemRight" valign="bottom"><b>ReprOwner</b></td></tr>
 <tr class="separator:ac6fb98c41456d1ec6498f42a7d031eb2 inherit pub_types_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_methods_classinviwo_1_1BufferRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1BufferRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1BufferRepresentation.html">inviwo::BufferRepresentation</a></td></tr>
+<tr class="memitem:a098d13e2ccf18607140f8aba84bddc3a inherit pro_methods_classinviwo_1_1BufferRepresentation" id="r_a098d13e2ccf18607140f8aba84bddc3a"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>BufferRepresentation</b> (<a class="el" href="classinviwo_1_1BufferRepresentation.html">BufferRepresentation</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:a098d13e2ccf18607140f8aba84bddc3a inherit pro_methods_classinviwo_1_1BufferRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aeefe8f48749b99c97d5bccd25df964f8 inherit pro_methods_classinviwo_1_1BufferRepresentation" id="r_aeefe8f48749b99c97d5bccd25df964f8"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>BufferRepresentation</b> (BufferUsage usage=BufferUsage::Static, BufferTarget target=BufferTarget::Data)</td></tr>
 <tr class="separator:aeefe8f48749b99c97d5bccd25df964f8 inherit pro_methods_classinviwo_1_1BufferRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9f8f8b0bf8d0bdd896b14a5e590cc757 inherit pro_methods_classinviwo_1_1BufferRepresentation" id="r_a9f8f8b0bf8d0bdd896b14a5e590cc757"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>BufferRepresentation</b> (const <a class="el" href="classinviwo_1_1BufferRepresentation.html">BufferRepresentation</a> &amp;rhs)=default</td></tr>
 <tr class="separator:a9f8f8b0bf8d0bdd896b14a5e590cc757 inherit pro_methods_classinviwo_1_1BufferRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6dd301f2da67a875d7cbe9500e2d3e35 inherit pro_methods_classinviwo_1_1BufferRepresentation" id="r_a6dd301f2da67a875d7cbe9500e2d3e35"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1BufferRepresentation.html">BufferRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1BufferRepresentation.html">BufferRepresentation</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:a6dd301f2da67a875d7cbe9500e2d3e35 inherit pro_methods_classinviwo_1_1BufferRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4e9965d7d88990a5cfaa4463e4d986e1 inherit pro_methods_classinviwo_1_1BufferRepresentation" id="r_a4e9965d7d88990a5cfaa4463e4d986e1"><td class="memItemLeft" align="right" valign="top">
 <a class="el" href="classinviwo_1_1BufferRepresentation.html">BufferRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1BufferRepresentation.html">BufferRepresentation</a> &amp;that)=default</td></tr>
 <tr class="separator:a4e9965d7d88990a5cfaa4463e4d986e1 inherit pro_methods_classinviwo_1_1BufferRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -237,9 +251,15 @@ using&#160;</td><td class="memItemRight" valign="bottom"><b>ReprOwner</b></td></
 <tr class="memitem:a3fde620fb25648ecbacceff8f10991cc inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_a3fde620fb25648ecbacceff8f10991cc"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>DataRepresentation</b> (const <a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;rhs)=default</td></tr>
 <tr class="separator:a3fde620fb25648ecbacceff8f10991cc inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abbbf8ab2ab5a3d65fb7c09f0788e44be inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_abbbf8ab2ab5a3d65fb7c09f0788e44be"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>DataRepresentation</b> (<a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:abbbf8ab2ab5a3d65fb7c09f0788e44be inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8b162f2a0b3fbc4790a5d8cd544a91d4 inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_a8b162f2a0b3fbc4790a5d8cd544a91d4"><td class="memItemLeft" align="right" valign="top">
 <a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;that)=default</td></tr>
 <tr class="separator:a8b162f2a0b3fbc4790a5d8cd544a91d4 inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4698301a8fa0ea60aecf953f3b839eff inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_a4698301a8fa0ea60aecf953f3b839eff"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:a4698301a8fa0ea60aecf953f3b839eff inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ab49161288e5d034a87359d9441e39c87" name="ab49161288e5d034a87359d9441e39c87"></a>

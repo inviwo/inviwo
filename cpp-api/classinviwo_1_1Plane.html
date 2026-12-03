@@ -109,6 +109,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a4b9de03eda2a52745cbfa8d1ec2da61c" id="r_a4b9de03eda2a52745cbfa8d1ec2da61c"><td class="memItemLeft" align="right" valign="top">std::optional&lt; dvec3 &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4b9de03eda2a52745cbfa8d1ec2da61c">getIntersection</a> (const dvec3 &amp;start, const dvec3 &amp;stop) const</td></tr>
 <tr class="memdesc:a4b9de03eda2a52745cbfa8d1ec2da61c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get intersection point with plane and line segment. Intersects if plane is in between start and stop. Segement start point will be returned if segment lies in the plane.  <br /></td></tr>
 <tr class="separator:a4b9de03eda2a52745cbfa8d1ec2da61c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2bb3fe1c0f92c0ff4025e29a14f22c72" id="r_a2bb3fe1c0f92c0ff4025e29a14f22c72"><td class="memItemLeft" align="right" valign="top"><a id="a2bb3fe1c0f92c0ff4025e29a14f22c72" name="a2bb3fe1c0f92c0ff4025e29a14f22c72"></a>
+std::optional&lt; dvec3 &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>getIntersection</b> (const <a class="el" href="structinviwo_1_1Line.html">Line</a> &amp;line) const</td></tr>
+<tr class="separator:a2bb3fe1c0f92c0ff4025e29a14f22c72"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a52700213f22283bb1697556445d52921" id="r_a52700213f22283bb1697556445d52921"><td class="memItemLeft" align="right" valign="top">std::optional&lt; double &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a52700213f22283bb1697556445d52921">getIntersectionWeight</a> (const dvec3 &amp;start, const dvec3 &amp;stop) const</td></tr>
 <tr class="separator:a52700213f22283bb1697556445d52921"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aabfbd4e07428a9a6c4292add15ce9452" id="r_aabfbd4e07428a9a6c4292add15ce9452"><td class="memItemLeft" align="right" valign="top"><a id="aabfbd4e07428a9a6c4292add15ce9452" name="aabfbd4e07428a9a6c4292add15ce9452"></a>
@@ -121,12 +124,24 @@ const dvec3 &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>getPoint
 <tr class="separator:af3add54b83687d62ee4acbe0b6882333"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aaea7f7ff1688fbfe48e182e4071ec203" id="r_aaea7f7ff1688fbfe48e182e4071ec203"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaea7f7ff1688fbfe48e182e4071ec203">isInside</a> (const dvec3 &amp;point) const</td></tr>
 <tr class="separator:aaea7f7ff1688fbfe48e182e4071ec203"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0a91a59f925a9230210f72b70cc39163" id="r_a0a91a59f925a9230210f72b70cc39163"><td class="memItemLeft" align="right" valign="top"><a id="a0a91a59f925a9230210f72b70cc39163" name="a0a91a59f925a9230210f72b70cc39163"></a>
+<a class="el" href="classinviwo_1_1Plane.html">Plane</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1Plane.html">Plane</a> &amp;)=default</td></tr>
+<tr class="separator:a0a91a59f925a9230210f72b70cc39163"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4167dd28a19200830274f4a680a9c71c" id="r_a4167dd28a19200830274f4a680a9c71c"><td class="memItemLeft" align="right" valign="top"><a id="a4167dd28a19200830274f4a680a9c71c" name="a4167dd28a19200830274f4a680a9c71c"></a>
+<a class="el" href="classinviwo_1_1Plane.html">Plane</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1Plane.html">Plane</a> &amp;&amp;)=default</td></tr>
+<tr class="separator:a4167dd28a19200830274f4a680a9c71c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a61f2b0ed95b459627059635238636e77" id="r_a61f2b0ed95b459627059635238636e77"><td class="memItemLeft" align="right" valign="top"><a id="a61f2b0ed95b459627059635238636e77" name="a61f2b0ed95b459627059635238636e77"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>perpendicularToPlane</b> (const dvec3 &amp;) const</td></tr>
 <tr class="separator:a61f2b0ed95b459627059635238636e77"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae874a6e885db57833e4d343230f9877b" id="r_ae874a6e885db57833e4d343230f9877b"><td class="memItemLeft" align="right" valign="top"><a id="ae874a6e885db57833e4d343230f9877b" name="ae874a6e885db57833e4d343230f9877b"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>Plane</b> (const <a class="el" href="classinviwo_1_1Plane.html">Plane</a> &amp;)=default</td></tr>
+<tr class="separator:ae874a6e885db57833e4d343230f9877b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a82c25d508b48cf29478ce48922347f0c" id="r_a82c25d508b48cf29478ce48922347f0c"><td class="memItemLeft" align="right" valign="top"><a id="a82c25d508b48cf29478ce48922347f0c" name="a82c25d508b48cf29478ce48922347f0c"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>Plane</b> (dvec3 point, dvec3 normal) noexcept</td></tr>
 <tr class="separator:a82c25d508b48cf29478ce48922347f0c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad88cbb8bd3cf976cda77f507ef6f5a3e" id="r_ad88cbb8bd3cf976cda77f507ef6f5a3e"><td class="memItemLeft" align="right" valign="top"><a id="ad88cbb8bd3cf976cda77f507ef6f5a3e" name="ad88cbb8bd3cf976cda77f507ef6f5a3e"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>Plane</b> (<a class="el" href="classinviwo_1_1Plane.html">Plane</a> &amp;&amp;)=default</td></tr>
+<tr class="separator:ad88cbb8bd3cf976cda77f507ef6f5a3e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1f1254be7b1579f33078eb55048256fc" id="r_a1f1254be7b1579f33078eb55048256fc"><td class="memItemLeft" align="right" valign="top">dvec3&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1f1254be7b1579f33078eb55048256fc">projectPoint</a> (const dvec3 &amp;p) const</td></tr>
 <tr class="separator:a1f1254be7b1579f33078eb55048256fc"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a64a604700dd4b8a2faf0124564c8b6ac" id="r_a64a604700dd4b8a2faf0124564c8b6ac"><td class="memItemLeft" align="right" valign="top"><a id="a64a604700dd4b8a2faf0124564c8b6ac" name="a64a604700dd4b8a2faf0124564c8b6ac"></a>

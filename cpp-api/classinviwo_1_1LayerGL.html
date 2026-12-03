@@ -145,9 +145,8 @@ std::shared_ptr&lt; <a class="el" href="classinviwo_1_1Texture2D.html">Texture2D
 <tr class="memitem:a9eadd124f30b807183fb3362fab78729" id="r_a9eadd124f30b807183fb3362fab78729"><td class="memItemLeft" align="right" valign="top"><a id="a9eadd124f30b807183fb3362fab78729" name="a9eadd124f30b807183fb3362fab78729"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>LayerGL</b> (const <a class="el" href="structinviwo_1_1LayerReprConfig.html">LayerReprConfig</a> &amp;config)</td></tr>
 <tr class="separator:a9eadd124f30b807183fb3362fab78729"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac45d5a753b209103341fa7878aadce21" id="r_ac45d5a753b209103341fa7878aadce21"><td class="memItemLeft" align="right" valign="top"><a id="ac45d5a753b209103341fa7878aadce21" name="ac45d5a753b209103341fa7878aadce21"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>LayerGL</b> (size2_t dimensions=LayerConfig::defaultDimensions, LayerType type=LayerConfig::defaultType, const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *format=DataFormatBase::get(LayerConfig::defaultFormatId), const SwizzleMask &amp;swizzleMask=LayerConfig::defaultSwizzleMask, InterpolationType interpolation=LayerConfig::defaultInterpolation, const Wrapping2D &amp;wrapping=LayerConfig::defaultWrapping)</td></tr>
-<tr class="separator:ac45d5a753b209103341fa7878aadce21"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa34124bc076af38a1931299fdaca067d" id="r_aa34124bc076af38a1931299fdaca067d"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa34124bc076af38a1931299fdaca067d">LayerGL</a> (size2_t dimensions=LayerConfig::defaultDimensions, LayerType type=LayerConfig::defaultType, const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *format=DataFormatBase::get(LayerConfig::defaultFormatId), const SwizzleMask &amp;swizzleMask=LayerConfig::defaultSwizzleMask, InterpolationType interpolation=LayerConfig::defaultInterpolation, const Wrapping2D &amp;wrapping=LayerConfig::defaultWrapping, <a class="el" href="namespaceinviwo_1_1utilgl.html#a43bb6c7f9844cc242c455e6d96e44edf">utilgl::StorageFormat</a> storage=utilgl::StorageFormat::Default)</td></tr>
+<tr class="separator:aa34124bc076af38a1931299fdaca067d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac6307604a18887e58119d320c1f73cfd" id="r_ac6307604a18887e58119d320c1f73cfd"><td class="memItemLeft" align="right" valign="top"><a id="ac6307604a18887e58119d320c1f73cfd" name="ac6307604a18887e58119d320c1f73cfd"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>LayerGL</b> (std::shared_ptr&lt; <a class="el" href="classinviwo_1_1Texture2D.html">Texture2D</a> &gt; tex, LayerType type=LayerConfig::defaultType)</td></tr>
 <tr class="separator:ac6307604a18887e58119d320c1f73cfd"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -187,9 +186,14 @@ LayerType&#160;</td><td class="memItemRight" valign="bottom"><b>getLayerType</b>
 <tr class="memitem:a3a4c8f68dd08f749ff41672fd1083b0e inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a3a4c8f68dd08f749ff41672fd1083b0e"><td class="memItemLeft" align="right" valign="top">
 const <a class="el" href="classinviwo_1_1Layer.html">Layer</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>getOwner</b> () const</td></tr>
 <tr class="separator:a3a4c8f68dd08f749ff41672fd1083b0e inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6e506c42b0a84a7fb957d0a1928837a9 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a6e506c42b0a84a7fb957d0a1928837a9"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classinviwo_1_1DataRepresentation.html#a6e506c42b0a84a7fb957d0a1928837a9">isLossy</a> () const</td></tr>
+<tr class="separator:a6e506c42b0a84a7fb957d0a1928837a9 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1665c81699a263d22e0b9182b182d3c4 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a1665c81699a263d22e0b9182b182d3c4"><td class="memItemLeft" align="right" valign="top">
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>isValid</b> () const</td></tr>
 <tr class="separator:a1665c81699a263d22e0b9182b182d3c4 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a71bff56794c4e21e0e2b599866695415 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a71bff56794c4e21e0e2b599866695415"><td class="memItemLeft" align="right" valign="top">
+void&#160;</td><td class="memItemRight" valign="bottom"><b>setLossy</b> (bool lossy)</td></tr>
+<tr class="separator:a71bff56794c4e21e0e2b599866695415 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a25d9683d4d203173ac3c3f020ea8c866 inherit pub_methods_classinviwo_1_1DataRepresentation" id="r_a25d9683d4d203173ac3c3f020ea8c866"><td class="memItemLeft" align="right" valign="top">
 void&#160;</td><td class="memItemRight" valign="bottom"><b>setOwner</b> (const <a class="el" href="classinviwo_1_1Layer.html">Layer</a> *owner)</td></tr>
 <tr class="separator:a25d9683d4d203173ac3c3f020ea8c866 inherit pub_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -207,24 +211,39 @@ using&#160;</td><td class="memItemRight" valign="bottom"><b>ReprOwner</b></td></
 <tr class="memitem:acad8827dac98f96e7f9ebb50a160c5de inherit pro_methods_classinviwo_1_1LayerRepresentation" id="r_acad8827dac98f96e7f9ebb50a160c5de"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>LayerRepresentation</b> (const <a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;rhs)=default</td></tr>
 <tr class="separator:acad8827dac98f96e7f9ebb50a160c5de inherit pro_methods_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac00a6e5c7516581db874b45403ab3187 inherit pro_methods_classinviwo_1_1LayerRepresentation" id="r_ac00a6e5c7516581db874b45403ab3187"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>LayerRepresentation</b> (<a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:ac00a6e5c7516581db874b45403ab3187 inherit pro_methods_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ada7066d7f22a0e5f8f06ce507f80be92 inherit pro_methods_classinviwo_1_1LayerRepresentation" id="r_ada7066d7f22a0e5f8f06ce507f80be92"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>LayerRepresentation</b> (LayerType type=LayerType::Color)</td></tr>
 <tr class="separator:ada7066d7f22a0e5f8f06ce507f80be92 inherit pro_methods_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1ac93558321775461853f43ed2175c27 inherit pro_methods_classinviwo_1_1LayerRepresentation" id="r_a1ac93558321775461853f43ed2175c27"><td class="memItemLeft" align="right" valign="top">
 <a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;that)=default</td></tr>
 <tr class="separator:a1ac93558321775461853f43ed2175c27 inherit pro_methods_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa4c5da9276a23bce992c5269308fa840 inherit pro_methods_classinviwo_1_1LayerRepresentation" id="r_aa4c5da9276a23bce992c5269308fa840"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1LayerRepresentation.html">LayerRepresentation</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:aa4c5da9276a23bce992c5269308fa840 inherit pro_methods_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_methods_classinviwo_1_1DataRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classinviwo_1_1DataRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classinviwo_1_1DataRepresentation.html">inviwo::DataRepresentation&lt; Layer &gt;</a></td></tr>
 <tr class="memitem:a3fde620fb25648ecbacceff8f10991cc inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_a3fde620fb25648ecbacceff8f10991cc"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>DataRepresentation</b> (const <a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;rhs)=default</td></tr>
 <tr class="separator:a3fde620fb25648ecbacceff8f10991cc inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abbbf8ab2ab5a3d65fb7c09f0788e44be inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_abbbf8ab2ab5a3d65fb7c09f0788e44be"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>DataRepresentation</b> (<a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&amp;rhs)=default</td></tr>
+<tr class="separator:abbbf8ab2ab5a3d65fb7c09f0788e44be inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8b162f2a0b3fbc4790a5d8cd544a91d4 inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_a8b162f2a0b3fbc4790a5d8cd544a91d4"><td class="memItemLeft" align="right" valign="top">
 <a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;that)=default</td></tr>
 <tr class="separator:a8b162f2a0b3fbc4790a5d8cd544a91d4 inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4698301a8fa0ea60aecf953f3b839eff inherit pro_methods_classinviwo_1_1DataRepresentation" id="r_a4698301a8fa0ea60aecf953f3b839eff"><td class="memItemLeft" align="right" valign="top">
+<a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="classinviwo_1_1DataRepresentation.html">DataRepresentation</a> &amp;&amp;that)=default</td></tr>
+<tr class="separator:a4698301a8fa0ea60aecf953f3b839eff inherit pro_methods_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_attribs_classinviwo_1_1LayerRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classinviwo_1_1LayerRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Attributes inherited from <a class="el" href="classinviwo_1_1LayerRepresentation.html">inviwo::LayerRepresentation</a></td></tr>
 <tr class="memitem:afedae1f254c9125e796f4e54e4f656c0 inherit pro_attribs_classinviwo_1_1LayerRepresentation" id="r_afedae1f254c9125e796f4e54e4f656c0"><td class="memItemLeft" align="right" valign="top">
 LayerType&#160;</td><td class="memItemRight" valign="bottom"><b>layerType_</b></td></tr>
 <tr class="separator:afedae1f254c9125e796f4e54e4f656c0 inherit pro_attribs_classinviwo_1_1LayerRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_attribs_classinviwo_1_1DataRepresentation"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classinviwo_1_1DataRepresentation')"><img src="closed.png" alt="-"/>&#160;Protected Attributes inherited from <a class="el" href="classinviwo_1_1DataRepresentation.html">inviwo::DataRepresentation&lt; Layer &gt;</a></td></tr>
+<tr class="memitem:aec8a5993ec836a854850abce1105a805 inherit pro_attribs_classinviwo_1_1DataRepresentation" id="r_aec8a5993ec836a854850abce1105a805"><td class="memItemLeft" align="right" valign="top">
+bool&#160;</td><td class="memItemRight" valign="bottom"><b>isLossy_</b></td></tr>
+<tr class="separator:aec8a5993ec836a854850abce1105a805 inherit pro_attribs_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7a3fb5e4d5eb6fd63c0ac391d35a7b61 inherit pro_attribs_classinviwo_1_1DataRepresentation" id="r_a7a3fb5e4d5eb6fd63c0ac391d35a7b61"><td class="memItemLeft" align="right" valign="top">
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>isValid_</b></td></tr>
 <tr class="separator:a7a3fb5e4d5eb6fd63c0ac391d35a7b61 inherit pro_attribs_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -232,6 +251,67 @@ bool&#160;</td><td class="memItemRight" valign="bottom"><b>isValid_</b></td></tr
 const <a class="el" href="classinviwo_1_1Layer.html">Layer</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>owner_</b></td></tr>
 <tr class="separator:a3cd1785e87435bcced8aababd4c21b1c inherit pro_attribs_classinviwo_1_1DataRepresentation"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
+<h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
+<a id="aa34124bc076af38a1931299fdaca067d" name="aa34124bc076af38a1931299fdaca067d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa34124bc076af38a1931299fdaca067d">&#9670;&#160;</a></span>LayerGL()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">inviwo::LayerGL::LayerGL </td>
+          <td>(</td>
+          <td class="paramtype">size2_t</td>          <td class="paramname"><span class="paramname"><em>dimensions</em><span class="paramdefsep"> = </span><span class="paramdefval">LayerConfig::defaultDimensions</span>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">LayerType</td>          <td class="paramname"><span class="paramname"><em>type</em><span class="paramdefsep"> = </span><span class="paramdefval">LayerConfig::defaultType</span>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *</td>          <td class="paramname"><span class="paramname"><em>format</em><span class="paramdefsep"> = </span><span class="paramdefval">DataFormatBase::get(LayerConfig::defaultFormatId)</span>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const SwizzleMask &amp;</td>          <td class="paramname"><span class="paramname"><em>swizzleMask</em><span class="paramdefsep"> = </span><span class="paramdefval">LayerConfig::defaultSwizzleMask</span>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">InterpolationType</td>          <td class="paramname"><span class="paramname"><em>interpolation</em><span class="paramdefsep"> = </span><span class="paramdefval">LayerConfig::defaultInterpolation</span>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Wrapping2D &amp;</td>          <td class="paramname"><span class="paramname"><em>wrapping</em><span class="paramdefsep"> = </span><span class="paramdefval">LayerConfig::defaultWrapping</span>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespaceinviwo_1_1utilgl.html#a43bb6c7f9844cc242c455e6d96e44edf">utilgl::StorageFormat</a></td>          <td class="paramname"><span class="paramname"><em>storage</em><span class="paramdefsep"> = </span><span class="paramdefval">utilgl::StorageFormat::Default</span></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">explicit</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">storage</td><td>Requested storage format of the texture, ignored for depth layers. If it differs from the default the representation is marked as lossy, while getDataFormat still reports <code>format</code>. See <a class="el" href="namespaceinviwo_1_1utilgl.html#a43bb6c7f9844cc242c455e6d96e44edf">utilgl::StorageFormat</a> for the supported mappings. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
 <h2 class="groupheader">Member Function Documentation</h2>
 <a id="acf080d30ddbe13eff64e17813ae88434" name="acf080d30ddbe13eff64e17813ae88434"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#acf080d30ddbe13eff64e17813ae88434">&#9670;&#160;</a></span>clone()</h2>

@@ -125,11 +125,14 @@ Public Types</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:ae0cc1155e394a79cbc93fcb16ff0a8d2" id="r_ae0cc1155e394a79cbc93fcb16ff0a8d2"><td class="memItemLeft" align="right" valign="top"><a id="ae0cc1155e394a79cbc93fcb16ff0a8d2" name="ae0cc1155e394a79cbc93fcb16ff0a8d2"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>AnalyticEntryExitComponent</b> (std::function&lt; glm::dmat4(<a class="el" href="namespaceinviwo.html#a5d5ef9c7cb55aff220f45ad7d5c891c8">CoordinateSpace</a> from, <a class="el" href="namespaceinviwo.html#a5d5ef9c7cb55aff220f45ad7d5c891c8">CoordinateSpace</a> to)&gt; getTransform, std::string_view cameraName=&quot;camera&quot;)</td></tr>
+&#160;</td><td class="memItemRight" valign="bottom"><b>AnalyticEntryExitComponent</b> (std::function&lt; glm::dmat4(<a class="el" href="namespaceinviwo.html#aa647f2d8ad76837a5e32df28413f417a">CoordinateSpace</a> from, <a class="el" href="namespaceinviwo.html#aa647f2d8ad76837a5e32df28413f417a">CoordinateSpace</a> to)&gt; getTransform, std::string_view cameraName=&quot;camera&quot;)</td></tr>
 <tr class="separator:ae0cc1155e394a79cbc93fcb16ff0a8d2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4920d29ff604a0a64e31ac6962e12e47" id="r_a4920d29ff604a0a64e31ac6962e12e47"><td class="memItemLeft" align="right" valign="top"><a id="a4920d29ff604a0a64e31ac6962e12e47" name="a4920d29ff604a0a64e31ac6962e12e47"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>AnalyticEntryExitComponent</b> (<a class="el" href="classinviwo_1_1DataInport.html">VolumeInport</a> &amp;volume, std::string_view cameraName=&quot;camera&quot;)</td></tr>
 <tr class="separator:a4920d29ff604a0a64e31ac6962e12e47"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3340d388013141c3cfe7ced848340685" id="r_a3340d388013141c3cfe7ced848340685"><td class="memItemLeft" align="right" valign="top"><a id="a3340d388013141c3cfe7ced848340685" name="a3340d388013141c3cfe7ced848340685"></a>
+glm::dmat4&#160;</td><td class="memItemRight" valign="bottom"><b>boundingBox</b> () const</td></tr>
+<tr class="separator:a3340d388013141c3cfe7ced848340685"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a74caf1749a870af1a1f3b732c9228a38" id="r_a74caf1749a870af1a1f3b732c9228a38"><td class="memItemLeft" align="right" valign="top">virtual std::string_view&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a74caf1749a870af1a1f3b732c9228a38">getName</a> () const override</td></tr>
 <tr class="memdesc:a74caf1749a870af1a1f3b732c9228a38"><td class="mdescLeft">&#160;</td><td class="mdescRight">The name of the <a class="el" href="classinviwo_1_1ShaderComponent.html">ShaderComponent</a>. Will show up as the source of the line in the shaderwidget when the file is preprocessed and in error messages.  <br /></td></tr>
 <tr class="separator:a74caf1749a870af1a1f3b732c9228a38"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -139,9 +142,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a7d1b5a77be323fc4303405a27ce06994" id="r_a7d1b5a77be323fc4303405a27ce06994"><td class="memItemLeft" align="right" valign="top">virtual std::vector&lt; <a class="el" href="structinviwo_1_1ShaderComponent_1_1Segment.html">Segment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7d1b5a77be323fc4303405a27ce06994">getSegments</a> () override</td></tr>
 <tr class="memdesc:a7d1b5a77be323fc4303405a27ce06994"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return all Segments to be injected into the shader. This gets called in <a class="el" href="classinviwo_1_1Processor.html#a9ca0ca1407ee6e9f0c5e3a9b1a453dd1">VolumeRaycasterBase::initializeResources</a> after the call to RaycasterComponent::initializeResources.  <br /></td></tr>
 <tr class="separator:a7d1b5a77be323fc4303405a27ce06994"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a89ca5052af5e109f806b2bd4fbe453b9" id="r_a89ca5052af5e109f806b2bd4fbe453b9"><td class="memItemLeft" align="right" valign="top"><a id="a89ca5052af5e109f806b2bd4fbe453b9" name="a89ca5052af5e109f806b2bd4fbe453b9"></a>
-glm::dmat4&#160;</td><td class="memItemRight" valign="bottom"><b>model</b> () const</td></tr>
-<tr class="separator:a89ca5052af5e109f806b2bd4fbe453b9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8b7a136fec38abfcbb7c016a3adf6f6c" id="r_a8b7a136fec38abfcbb7c016a3adf6f6c"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8b7a136fec38abfcbb7c016a3adf6f6c">process</a> (<a class="el" href="classinviwo_1_1Shader.html">Shader</a> &amp;shader, <a class="el" href="classinviwo_1_1TextureUnitContainer.html">TextureUnitContainer</a> &amp;cont) override</td></tr>
 <tr class="memdesc:a8b7a136fec38abfcbb7c016a3adf6f6c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Called from <a class="el" href="classinviwo_1_1Processor.html#a8aec4f59f1cccfa4f37993958f095359">Processor::process</a> Override to set uniforms, bind textures etc.  <br /></td></tr>
 <tr class="separator:a8b7a136fec38abfcbb7c016a3adf6f6c"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -173,6 +173,15 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:acb93195de101ba85d00af52c4e47c7ff" id="r_acb93195de101ba85d00af52c4e47c7ff"><td class="memItemLeft" align="right" valign="top"><a id="acb93195de101ba85d00af52c4e47c7ff" name="acb93195de101ba85d00af52c4e47c7ff"></a>
 <a class="el" href="classinviwo_1_1CompositeProperty.html">CompositeProperty</a>&#160;</td><td class="memItemRight" valign="bottom"><b>geometry</b></td></tr>
 <tr class="separator:acb93195de101ba85d00af52c4e47c7ff"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad58c58b04e0c8b967d29206a0dc57fa3" id="r_ad58c58b04e0c8b967d29206a0dc57fa3"><td class="memItemLeft" align="right" valign="top"><a id="ad58c58b04e0c8b967d29206a0dc57fa3" name="ad58c58b04e0c8b967d29206a0dc57fa3"></a>
+<a class="el" href="classinviwo_1_1OrdinalProperty.html">FloatProperty</a>&#160;</td><td class="memItemRight" valign="bottom"><b>innerRadius</b></td></tr>
+<tr class="separator:ad58c58b04e0c8b967d29206a0dc57fa3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:adfb0ae72bff81214ab9e4411ba5a1570" id="r_adfb0ae72bff81214ab9e4411ba5a1570"><td class="memItemLeft" align="right" valign="top"><a id="adfb0ae72bff81214ab9e4411ba5a1570" name="adfb0ae72bff81214ab9e4411ba5a1570"></a>
+<a class="el" href="classinviwo_1_1MinMaxProperty.html">FloatMinMaxProperty</a>&#160;</td><td class="memItemRight" valign="bottom"><b>latitude</b></td></tr>
+<tr class="separator:adfb0ae72bff81214ab9e4411ba5a1570"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9d133de2dd0bc4383c7cb976f8c4d368" id="r_a9d133de2dd0bc4383c7cb976f8c4d368"><td class="memItemLeft" align="right" valign="top"><a id="a9d133de2dd0bc4383c7cb976f8c4d368" name="a9d133de2dd0bc4383c7cb976f8c4d368"></a>
+<a class="el" href="classinviwo_1_1MinMaxProperty.html">FloatMinMaxProperty</a>&#160;</td><td class="memItemRight" valign="bottom"><b>longitude</b></td></tr>
+<tr class="separator:a9d133de2dd0bc4383c7cb976f8c4d368"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:accd0afd8e607f421f42590b4f78dfaad" id="r_accd0afd8e607f421f42590b4f78dfaad"><td class="memItemLeft" align="right" valign="top"><a id="accd0afd8e607f421f42590b4f78dfaad" name="accd0afd8e607f421f42590b4f78dfaad"></a>
 <a class="el" href="classinviwo_1_1OrdinalProperty.html">FloatVec3Property</a>&#160;</td><td class="memItemRight" valign="bottom"><b>origin</b></td></tr>
 <tr class="separator:accd0afd8e607f421f42590b4f78dfaad"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -183,12 +192,13 @@ Public Attributes</h2></td></tr>
 <a class="el" href="classinviwo_1_1OptionProperty.html">OptionProperty</a>&lt; Shape &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>shape</b></td></tr>
 <tr class="separator:ac1a6cdd9094d12cee973b1d2e9f29bdc"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aac0a7d00bdc24148ab0d9345e54ca4e2" id="r_aac0a7d00bdc24148ab0d9345e54ca4e2"><td class="memItemLeft" align="right" valign="top"><a id="aac0a7d00bdc24148ab0d9345e54ca4e2" name="aac0a7d00bdc24148ab0d9345e54ca4e2"></a>
-<a class="el" href="classinviwo_1_1OptionProperty.html">OptionProperty</a>&lt; <a class="el" href="namespaceinviwo.html#a5d5ef9c7cb55aff220f45ad7d5c891c8">CoordinateSpace</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>space</b></td></tr>
+<a class="el" href="classinviwo_1_1OptionProperty.html">OptionProperty</a>&lt; <a class="el" href="namespaceinviwo.html#aa647f2d8ad76837a5e32df28413f417a">CoordinateSpace</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>space</b></td></tr>
 <tr class="separator:aac0a7d00bdc24148ab0d9345e54ca4e2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A replacement for the <a class="el" href="classinviwo_1_1EntryExitComponent.html">EntryExitComponent</a> that computes the entry and exit points analytically in the fragment shader, by intersecting the camera ray of each fragment with a parallelepiped or a sphere. No entry and exit point images are needed.</p>
 <p>The geometry is defined in a selectable coordinate space of the volume (<a class="el" href="classinviwo_1_1Data.html" title="The base class for all data objects.">Data</a>, Model, or World). In <a class="el" href="classinviwo_1_1Data.html" title="The base class for all data objects.">Data</a> space the volume occupies the unit cube, hence the default parallelepiped (origin 0 and unit edges) reproduces the volume bounding box. Optionally, the geometry is also clipped against the volume bounding box, and it is always clipped against the near and far planes of the camera.</p>
+<p>A sphere can optionally be clipped to a spherical shell sector using an inner radius (relative to the radius) and longitude/latitude ranges in degrees, measured in the shape space around the z axis. Since only a single entry and exit point is produced, a ray passing through the hollow center or a clipped away sector spans the full range from the first to the last intersection.</p>
 <p>Like the <a class="el" href="classinviwo_1_1EntryExitComponent.html">EntryExitComponent</a>, the setup segment defines <code>entryPoint</code>, <code>exitPoint</code>, <code>entryPointDepth</code>, <code>exitPointDepth</code>, <code>rayLength</code>, and <code>rayDirection</code>. The <code>surfaceNormal</code> sampler and <code>useSurfaceNormals</code> are declared for compatibility with other components, but <code>useSurfaceNormals</code> is always false. Requires a camera uniform named by <code>cameraName</code>. </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
 <a id="a74caf1749a870af1a1f3b732c9228a38" name="a74caf1749a870af1a1f3b732c9228a38"></a>
