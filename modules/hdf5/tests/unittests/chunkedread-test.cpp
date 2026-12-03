@@ -71,7 +71,8 @@ std::vector<T> makeData(hsize_t steps) {
     std::vector<T> data(steps * nz * ny * nx);
     for (size_t i = 0; i < data.size(); ++i) {
         // mix of smooth and noisy so that some chunks compress and the values are distinct
-        data[i] = static_cast<T>((i * 7919) % 10007) + static_cast<T>(i / 1000);
+        const auto step = i / 1000;
+        data[i] = static_cast<T>((i * 7919) % 10007) + static_cast<T>(step);
     }
     return data;
 }
@@ -83,7 +84,7 @@ void writeFile(const std::filesystem::path& path, bool shuffle, bool deflate,
     const H5::H5File file(path.generic_string(), H5F_ACC_TRUNC);
     const auto group = file.createGroup("/data");
 
-    H5::DSetCreatPropList dcpl;
+    const H5::DSetCreatPropList dcpl;
     dcpl.setChunk(4, chunkDims.data());
     if (shuffle) dcpl.setShuffle();
     if (deflate) dcpl.setDeflate(1);
@@ -100,7 +101,7 @@ void writeFile(const std::filesystem::path& path, bool shuffle, bool deflate,
     dataset.write(data.data(), H5::PredType::NATIVE_FLOAT, memSpace, space);
 
     // A second dataset of a different type without filters, chunk edge aligned
-    H5::DSetCreatPropList dcpl16;
+    const H5::DSetCreatPropList dcpl16;
     const std::array<hsize_t, 4> chunk16{1, 1, ny, nx};
     dcpl16.setChunk(4, chunk16.data());
     const auto dataset16 =
@@ -110,7 +111,10 @@ void writeFile(const std::filesystem::path& path, bool shuffle, bool deflate,
 }
 
 std::vector<Selection> fullSelection(size_t t) {
-    return {Selection{0, 0, 1}, Selection{0, 0, 1}, Selection{0, 0, 1}, Selection{t, 1, 1}};
+    return {Selection{.start = 0, .count = 0, .stride = 1},
+            Selection{.start = 0, .count = 0, .stride = 1},
+            Selection{.start = 0, .count = 0, .stride = 1},
+            Selection{.start = t, .count = 1, .stride = 1}};
 }
 
 class ChunkedReadTest : public ::testing::TestWithParam<std::tuple<bool, bool>> {
@@ -168,7 +172,10 @@ TEST_P(ChunkedReadTest, PlansDirectReadForSupportedDataset) {
 
     const auto plan =
         ChunkedRead::plan(dataset, file, start, count, stride, DataFormat<float>::get());
-    ASSERT_TRUE(plan.has_value());
+    if (!plan) {
+        ADD_FAILURE() << "Expected a direct read plan";
+        return;
+    }
     EXPECT_TRUE(plan->complete());
     EXPECT_EQ(plan->numChunks(), 3u * 3u * 4u);  // ceil(5/2) * ceil(37/16) * ceil(51/16)
     EXPECT_EQ(plan->sizeInBytes(), nz * ny * nx * sizeof(float));
@@ -184,7 +191,10 @@ TEST_P(ChunkedReadTest, PlansDirectReadForSupportedDataset) {
     const std::array<hsize_t, 4> startLast{nt - 1, 0, 0, 0};
     const auto missing =
         ChunkedRead::plan(dataset, file, startLast, count, stride, DataFormat<float>::get());
-    ASSERT_TRUE(missing.has_value());
+    if (!missing) {
+        ADD_FAILURE() << "Expected a direct read plan for unallocated chunks";
+        return;
+    }
     EXPECT_FALSE(missing->complete());
     EXPECT_EQ(missing->numChunks(), 0u);
 }
@@ -199,16 +209,20 @@ TEST_P(ChunkedReadTest, FullTimeStepMatchesHDF5) {
 TEST_P(ChunkedReadTest, SubVolumeMatchesHDF5) {
     const auto h = handle();
     // offsets and extents that are not aligned to the chunk grid
-    const std::vector<Selection> selection{Selection{5, 30, 1}, Selection{3, 20, 1},
-                                           Selection{1, 3, 1}, Selection{0, 1, 1}};
+    const std::vector<Selection> selection{Selection{.start = 5, .count = 30, .stride = 1},
+                                           Selection{.start = 3, .count = 20, .stride = 1},
+                                           Selection{.start = 1, .count = 3, .stride = 1},
+                                           Selection{.start = 0, .count = 1, .stride = 1}};
     const auto [reference, direct] = readBoth<float>(h, selection, size3_t{30, 20, 3});
     EXPECT_EQ(reference, direct);
 }
 
 TEST_P(ChunkedReadTest, SingleSliceMatchesHDF5) {
     const auto h = handle();
-    const std::vector<Selection> selection{Selection{0, 0, 1}, Selection{0, 0, 1},
-                                           Selection{3, 1, 1}, Selection{1, 1, 1}};
+    const std::vector<Selection> selection{Selection{.start = 0, .count = 0, .stride = 1},
+                                           Selection{.start = 0, .count = 0, .stride = 1},
+                                           Selection{.start = 3, .count = 1, .stride = 1},
+                                           Selection{.start = 1, .count = 1, .stride = 1}};
     const auto [reference, direct] = readBoth<float>(h, selection, size3_t{nx, ny, 1});
     EXPECT_EQ(reference, direct);
 }
@@ -222,8 +236,10 @@ TEST_P(ChunkedReadTest, UnallocatedChunksReadAsFillValue) {
 
 TEST_P(ChunkedReadTest, StridedSelectionFallsBack) {
     const auto h = handle();
-    const std::vector<Selection> selection{Selection{1, 20, 2}, Selection{0, 10, 3},
-                                           Selection{0, 0, 1}, Selection{0, 1, 1}};
+    const std::vector<Selection> selection{Selection{.start = 1, .count = 20, .stride = 2},
+                                           Selection{.start = 0, .count = 10, .stride = 3},
+                                           Selection{.start = 0, .count = 0, .stride = 1},
+                                           Selection{.start = 0, .count = 1, .stride = 1}};
     const auto [reference, direct] = readBoth<float>(h, selection, size3_t{20, 10, nz});
     EXPECT_EQ(reference, direct);
 }
@@ -238,8 +254,12 @@ TEST_P(ChunkedReadTest, UnfilteredIntegerDataset) {
 TEST_P(ChunkedReadTest, VolumeHDFSlabsMatchFullRead) {
     const auto h = handle();
     const VolumeHDF repr{h, fullSelection(0)};
-    ASSERT_TRUE(repr.getChunkDimensions().has_value());
-    EXPECT_EQ(*repr.getChunkDimensions(), size3_t(16, 16, 2));
+    const auto chunks = repr.getChunkDimensions();
+    if (!chunks) {
+        ADD_FAILURE() << "Expected chunk dimensions";
+        return;
+    }
+    EXPECT_EQ(*chunks, size3_t(16, 16, 2));
 
     std::vector<float> full(nx * ny * nz);
     repr.readInto(std::as_writable_bytes(std::span{full}));

@@ -193,6 +193,8 @@ struct Id {
     explicit Id(hid_t anId) : id{anId} {}
     Id(const Id&) = delete;
     Id& operator=(const Id&) = delete;
+    Id(Id&&) = delete;
+    Id& operator=(Id&&) = delete;
     ~Id() {
         if (id >= 0) Close(id);
     }
@@ -227,7 +229,7 @@ std::optional<std::vector<H5Z_filter_t>> supportedFilters(hid_t dcpl) {
     const int nfilters = H5Pget_nfilters(dcpl);
     if (nfilters < 0) return std::nullopt;
     std::vector<H5Z_filter_t> filters;
-    for (unsigned i = 0; i < static_cast<unsigned>(nfilters); ++i) {
+    for (unsigned i = 0; std::cmp_less(i, nfilters); ++i) {
         unsigned flags = 0;
         size_t cdNelmts = 0;
         const H5Z_filter_t filter =
@@ -258,7 +260,7 @@ std::shared_ptr<ChunkIndex> buildIndex(hid_t dataset, const DataFormatBase* form
 
     const Space space{H5Dget_space(dataset)};
     const int rank = H5Sget_simple_extent_ndims(space.id);
-    if (rank <= 0 || static_cast<size_t>(rank) > maxRank) return nullptr;
+    if (rank <= 0 || std::cmp_greater(rank, maxRank)) return nullptr;
     index->rank = static_cast<size_t>(rank);
     index->dims.resize(index->rank);
     index->chunkDims.resize(index->rank);
@@ -311,19 +313,19 @@ std::shared_ptr<ChunkIndex> getIndex(const H5::DataSet& dataset, const std::file
 
 class RandomAccessFile {
 public:
-    explicit RandomAccessFile(const std::filesystem::path& path) {
+    explicit RandomAccessFile(const std::filesystem::path& path)
 #ifdef _WIN32
         // No FILE_FLAG_SEQUENTIAL_SCAN: the cache manager would then drop the pages behind the
         // read position early, but the prefetched data must stay cached until it is read again.
-        handle_ = CreateFileW(path.c_str(), GENERIC_READ,
+        : handle_{CreateFileW(path.c_str(), GENERIC_READ,
                               FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)} {
         if (handle_ == INVALID_HANDLE_VALUE) {
             throw Exception{SourceContext{}, "Could not open {} for reading (error {})", path,
                             GetLastError()};
         }
 #else
-        fd_ = ::open(path.c_str(), O_RDONLY);
+        : fd_{::open(path.c_str(), O_RDONLY)} {
         if (fd_ < 0) {
             throw Exception{SourceContext{}, "Could not open {} for reading (errno {})", path,
                             errno};
@@ -332,6 +334,8 @@ public:
     }
     RandomAccessFile(const RandomAccessFile&) = delete;
     RandomAccessFile& operator=(const RandomAccessFile&) = delete;
+    RandomAccessFile(RandomAccessFile&&) = delete;
+    RandomAccessFile& operator=(RandomAccessFile&&) = delete;
     ~RandomAccessFile() {
 #ifdef _WIN32
         CloseHandle(handle_);
@@ -396,7 +400,7 @@ void scanIndex(hid_t dataset, ChunkIndex& index, const std::filesystem::path& fi
         std::uint64_t prefetched = 0;
         std::vector<std::byte> buffer;
         std::exception_ptr error;
-    } state{.index = index, .stopAfter = lastLinear};
+    } state{.index = index, .stopAfter = lastLinear, .file = {}, .buffer = {}, .error = {}};
 
     std::error_code ec;
     state.fileSize = std::filesystem::file_size(file, ec);
@@ -469,6 +473,8 @@ public:
     }
     Inflater(const Inflater&) = delete;
     Inflater& operator=(const Inflater&) = delete;
+    Inflater(Inflater&&) = delete;
+    Inflater& operator=(Inflater&&) = delete;
     ~Inflater() { inflateEnd(&stream_); }
 
     /// Inflate @p src into @p dst, returns the number of bytes produced

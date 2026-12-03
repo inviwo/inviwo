@@ -74,7 +74,7 @@ VolumeHDF::VolumeHDF(Handle handle, std::vector<Selection> selection,
     if (const auto chunks = ::inviwo::hdf5::getChunkDimensions(handle_)) {
         size3_t chunkDims{1};
         for (size_t a = 0; a < 3; ++a) {
-            if (volumeAxes_[a]) chunkDims[a] = (*chunks)[*volumeAxes_[a]];
+            if (const auto volumeAxis = volumeAxes_[a]) chunkDims[a] = (*chunks)[*volumeAxis];
         }
         chunkDimensions_ = chunkDims;
     }
@@ -123,12 +123,13 @@ void VolumeHDF::readInto(std::span<std::byte> dst, const DataFormatBase* format,
         throw Exception{SourceContext{}, "Slab [{}, {}) out of range, volume has {} slices", zStart,
                         zStart + zCount, dimensions_.z};
     }
-    if (!volumeAxes_[2]) {  // single slice volume, nothing to narrow
+    const auto zAxis = volumeAxes_[2];
+    if (!zAxis) {  // single slice volume, nothing to narrow
         readInto(dst, format);
         return;
     }
     auto selection = resolvedSelection_;
-    auto& z = selection[*volumeAxes_[2]];
+    auto& z = selection[*zAxis];
     z.start += zStart * z.stride;
     z.count = zCount;
     readVolumeData(handle_, selection, size3_t{dimensions_.x, dimensions_.y, zCount}, format, dst);

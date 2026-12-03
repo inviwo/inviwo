@@ -36,6 +36,7 @@
 #include <inviwo/core/util/logcentral.h>
 
 #include <algorithm>
+#include <string>
 #include <thread>
 
 #include <fmt/format.h>
@@ -99,12 +100,18 @@ void HDF5Settings::apply() const {
     setDirectChunkRead(directChunkRead_.get());
     const auto threads = static_cast<unsigned>(std::max(0, internalThreads_.get()));
     const bool internal = setInternalThreads(threads);
+    std::string internalStatus;
+    if (!supportsInternalThreads()) {
+        internalStatus = "not available";
+    } else if (!internal) {
+        internalStatus = "failed";
+    } else if (threads > 1) {
+        internalStatus = fmt::to_string(threads);
+    } else {
+        internalStatus = "disabled";
+    }
     log::info("HDF5: direct chunk reading {}, {} decode threads, HDF5 internal threads {}",
-              directChunkRead_.get() ? "enabled" : "disabled", decodeThreads(),
-              !supportsInternalThreads() ? "not available"
-              : !internal                ? "failed"
-              : threads > 1              ? fmt::to_string(threads)
-                                         : "disabled");
+              directChunkRead_.get() ? "enabled" : "disabled", decodeThreads(), internalStatus);
 }
 
 }  // namespace inviwo::hdf5

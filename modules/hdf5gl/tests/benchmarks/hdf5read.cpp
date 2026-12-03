@@ -278,7 +278,7 @@ std::filesystem::path createSyntheticFile() {
 
     const H5::H5File h5file(file.generic_string(), H5F_ACC_TRUNC);
     const H5::DataSpace space(4, dims.data());
-    H5::DSetCreatPropList dcpl;
+    const H5::DSetCreatPropList dcpl;
     dcpl.setChunk(4, chunk.data());
     dcpl.setShuffle();
     dcpl.setDeflate(1);
@@ -463,7 +463,7 @@ void bmTemporal(benchmark::State& state, const Case& c, Target target, Loading l
         volume.reset();
         state.ResumeTiming();
     }
-    state.counters["frames"] = static_cast<double>(frames);
+    state.counters.insert_or_assign("frames", static_cast<double>(frames));
     state.SetBytesProcessed(static_cast<int64_t>(state.iterations() * frames * c.frameBytes));
 }
 
@@ -483,7 +483,7 @@ void bmPrefetch(benchmark::State& state, const Case& c, size_t frames) {
         temporal.clearCache();
         state.ResumeTiming();
     }
-    state.counters["frames"] = static_cast<double>(frames);
+    state.counters.insert_or_assign("frames", static_cast<double>(frames));
     state.SetBytesProcessed(static_cast<int64_t>(state.iterations() * frames * c.frameBytes));
 }
 
