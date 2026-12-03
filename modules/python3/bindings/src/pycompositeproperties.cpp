@@ -96,16 +96,20 @@ void exposeCompositeProperties(const py::module& m) {
 
         .def_property("maxNumberOfElements", &ListProperty::getMaxNumberOfElements,
                       &ListProperty::setMaxNumberOfElements)
-        .def("constructProperty", &ListProperty::constructProperty)
+        .def("constructProperty", &ListProperty::constructProperty,
+             py::return_value_policy::reference)
         .def_property_readonly("prefabCount", &ListProperty::getPrefabCount)
         .def("clear", &ListProperty::clear)
         .def("addPrefab",
              [](ListProperty& list, const Property& prefab) {
                  list.addPrefab(std::unique_ptr<Property>(prefab.clone()));
              })
-        .def("getPrefab", [](ListProperty& list, size_t idx) -> Property* {
-            return list.getPrefabs()[idx].get();
-        });
+        .def(
+            "getPrefab",
+            [](ListProperty& list, size_t idx) -> Property* {
+                return list.getPrefabs().at(idx).get();
+            },
+            py::return_value_policy::reference);
 
     py::classh<IsoTFProperty, CompositeProperty>(m, "IsoTFProperty")
         .def(py::init([](std::string_view identifier, std::string_view displayName,

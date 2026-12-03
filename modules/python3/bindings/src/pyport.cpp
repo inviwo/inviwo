@@ -48,6 +48,8 @@
 #include <modules/python3/pyportutils.h>
 
 #include <utility>
+#include <ranges>
+#include <vector>
 
 namespace inviwo {
 
@@ -97,8 +99,10 @@ void exposePort(pybind11::module& m) {
             "getConnectedOutport",
             [](Inport* p, size_t index) { return p->getConnectedOutport(index); },
             py::arg("index") = 0uz, py::return_value_policy::reference)
-        .def("getConnectedOutports", &Inport::getConnectedOutports,
-             py::return_value_policy::reference)
+        .def(
+            "getConnectedOutports",
+            [](Inport* p) { return std::ranges::to<std::vector>(p->getConnectedOutports()); },
+            py::return_value_policy::reference)
         .def("getMaxNumberOfConnections", &Inport::getMaxNumberOfConnections)
         .def("getNumberOfConnections", &Inport::getNumberOfConnections)
 
