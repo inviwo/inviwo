@@ -132,7 +132,6 @@
       PickingStatesIterator
       Port
       PortConnection
-      PositionMetaData
       Processor
       ProcessorFactory
       ProcessorFactoryObject
@@ -148,6 +147,10 @@
       PythonInport
       PythonOutport
       ResizeEvent
+      Resource
+      ResourceManager
+      ResourceManagerObserver
+      ResourceMeta
       SerializationTarget
       Serializer
       Settings
