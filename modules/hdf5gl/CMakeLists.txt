@@ -21,3 +21,8 @@ set(TEST_FILES
 ivw_add_unittest(${TEST_FILES})
 
 ivw_create_module(${SOURCE_FILES} ${HEADER_FILES})
+
+# Benchmarks need the GLFW module for an OpenGL context
+if(IVW_TEST_BENCHMARKS AND IVW_MODULE_GLFW)
+    add_subdirectory(tests/benchmarks)
+endif()

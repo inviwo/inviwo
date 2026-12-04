@@ -41,9 +41,13 @@
 namespace inviwo::hdf5 {
 
 /**
- * Uploads the data of a VolumeHDF directly into the texture of a VolumeGL. The data is read from
- * the HDF5 file into a mapped pixel buffer, in the client format of the texture, without creating
- * an intermediate VolumeRAM. The requested utilgl::StorageFormat of the owning Volume is honored.
+ * Uploads the data of a VolumeHDF directly into the texture of a VolumeGL without creating an
+ * intermediate VolumeRAM. The volume is streamed in z-slabs of about slabBytes: while the GL
+ * driver copies one slab out of a staging buffer with glTexSubImage3D, the next slab is already
+ * being read from the HDF5 file (concurrently, see ChunkedRead) into a second staging buffer on a
+ * background thread. Hence the memory overhead stays at two slabs regardless of the volume size,
+ * and the upload overlaps with the decoding. The requested utilgl::StorageFormat of the owning
+ * Volume is honored.
  */
 class IVW_MODULE_HDF5GL_API VolumeHDF2GLConverter
     : public RepresentationConverterType<VolumeRepresentation, VolumeHDF, VolumeGL> {
@@ -52,6 +56,9 @@ public:
         std::shared_ptr<const VolumeHDF> source) const override;
     virtual void update(std::shared_ptr<const VolumeHDF> source,
                         std::shared_ptr<VolumeGL> destination) const override;
+
+    /// Target size of one slab in bytes
+    static constexpr size_t slabBytes = 128u << 20;
 };
 
 }  // namespace inviwo::hdf5

@@ -39,6 +39,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 #include <span>
 #include <cstddef>
@@ -89,6 +90,21 @@ IVW_MODULE_HDF5_API void readVolumeData(const Handle& handle,
 IVW_MODULE_HDF5_API void readLayerData(const Handle& handle,
                                        const std::vector<Selection>& selection, size2_t dimensions,
                                        const DataFormatBase* format, std::span<std::byte> dst);
+
+/**
+ * Clamp the column major @p selection against the extent of the dataset at @p handle, i.e.
+ * resolve `count == 0` to the remaining number of elements. Must be called while holding
+ * Handle::globalMutex().
+ * @throws Exception if the selection does not match the rank of the dataset
+ */
+IVW_MODULE_HDF5_API std::vector<Selection> resolveSelection(
+    const Handle& handle, const std::vector<Selection>& selection);
+
+/**
+ * The chunk extents of the dataset at @p handle in column major order, or std::nullopt if the
+ * dataset is not chunked. Must be called while holding Handle::globalMutex().
+ */
+IVW_MODULE_HDF5_API std::optional<std::vector<size_t>> getChunkDimensions(const Handle& handle);
 
 /**
  * Read the dataset at @p handle into a Volume. The @p selection defines a hyperslab per
