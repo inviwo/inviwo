@@ -161,6 +161,8 @@ protected:
 
 }  // namespace
 
+// The gtest EXPECT/ADD_FAILURE macros expand to branches which count towards the complexity.
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 TEST_P(ChunkedReadTest, PlansDirectReadForSupportedDataset) {
     const auto h = handle();
     const std::scoped_lock lock{Handle::globalMutex()};
@@ -251,6 +253,8 @@ TEST_P(ChunkedReadTest, UnfilteredIntegerDataset) {
     EXPECT_EQ(reference, direct);
 }
 
+// The gtest EXPECT/ADD_FAILURE macros expand to branches which count towards the complexity.
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 TEST_P(ChunkedReadTest, VolumeHDFSlabsMatchFullRead) {
     const auto h = handle();
     const VolumeHDF repr{h, fullSelection(0)};

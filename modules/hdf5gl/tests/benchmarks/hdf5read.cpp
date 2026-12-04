@@ -208,6 +208,8 @@ std::vector<unsigned> defaultThreads() {
 }
 
 /// Extract our own flags from argv, leaving everything else for google benchmark.
+// A flat chain of flag checks, splitting it up would not make it easier to read.
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 Options parseOptions(int& argc, char** argv) {
     Options options;
     std::vector<std::string> datasets;
@@ -426,6 +428,8 @@ void bmSingle(benchmark::State& state, const Case& c, Target target, Loading loa
     configureRead(state);
     const auto handle = openDataset(c);
 
+    // The loop variable is only there to drive the google benchmark iteration.
+    // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
     for (auto _ : state) {
         auto volume = getVolumeAtPathAsType(
             handle, c.singleSelection, VolumeConfig{},
@@ -451,6 +455,8 @@ void bmTemporal(benchmark::State& state, const Case& c, Target target, Loading l
     const auto loader = makeLoader(c, loading);
     frames = std::min(frames, loader->size());
 
+    // The loop variable is only there to drive the google benchmark iteration.
+    // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
     for (auto _ : state) {
         std::shared_ptr<Volume> volume;
         for (size_t i = 0; i < frames; ++i) {
@@ -471,6 +477,8 @@ void bmPrefetch(benchmark::State& state, const Case& c, size_t frames) {
     configureRead(state);
     frames = std::min(frames, makeLoader(c, Loading::Eager)->size());
 
+    // The loop variable is only there to drive the google benchmark iteration.
+    // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
     for (auto _ : state) {
         TemporalVolume temporal{makeLoader(c, Loading::Eager), frames + 1};
         for (size_t i = 0; i < frames; ++i) temporal.prefetch(i);
@@ -488,7 +496,7 @@ void bmPrefetch(benchmark::State& state, const Case& c, size_t frames) {
 }
 
 void registerBenchmarks(const Case& c, const Options& options) {
-    const auto configure = [&](benchmark::internal::Benchmark* bm) {
+    const auto configure = [&](benchmark::Benchmark* bm) {
         bm->ArgNames({"threads", "direct"})->Unit(benchmark::kMillisecond)->UseRealTime();
         for (const auto direct : options.direct) {
             for (const auto threads : options.threads) {
@@ -537,14 +545,7 @@ std::vector<std::unique_ptr<InviwoModuleFactoryObject>> moduleList() {
     return modules;
 }
 
-}  // namespace
-
-}  // namespace inviwo::hdf5
-
-int main(int argc, char** argv) try {
-    using namespace inviwo;
-    using namespace inviwo::hdf5;
-
+int run(int argc, char** argv) {
     LogCentral logCentral;
     LogCentral::init(&logCentral);
     const auto logger = std::make_shared<ConsoleLogger>();
@@ -589,6 +590,14 @@ int main(int argc, char** argv) try {
     }
     app.resizePool(0);
     return 0;
+}
+
+}  // namespace
+
+}  // namespace inviwo::hdf5
+
+int main(int argc, char** argv) try {
+    return inviwo::hdf5::run(argc, argv);
 } catch (const inviwo::Exception& e) {
     fmt::print(stderr, "Error: {}\n", e.getMessage());
     return 1;

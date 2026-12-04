@@ -75,19 +75,20 @@
 #include <unistd.h>
 #endif
 
-// H5Dchunk_iter reports physical addresses (including any user block) from 1.14.4 on
-#if H5_VERSION_GE(1, 14, 4)
-#define IVW_HDF5_DIRECT_CHUNK_READ 1
-#else
-#define IVW_HDF5_DIRECT_CHUNK_READ 0
-#endif
+// Direct chunk reading relies on H5Dchunk_iter reporting physical file addresses (including any
+// user block), which is the case from 1.14.4 on. We require HDF5 2.0 or later.
+static_assert(H5_VERSION_GE(2, 0, 0), "HDF5 2.0 or later is required");
 
 namespace inviwo::hdf5 {
 
 namespace {
 
+// NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
+// Process wide settings that can be changed at runtime through setDirectChunkRead and
+// setDecodeThreads, hence they cannot be const. They are atomic so access is thread safe.
 std::atomic<bool> directChunkReadEnabled{true};
 std::atomic<unsigned> decodeThreadCount{std::max(1u, std::thread::hardware_concurrency())};
+// NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
 constexpr size_t maxRank = H5S_MAX_RANK;
 constexpr size_t runBytes = 4 << 20;      // target size of one sequential read
@@ -325,6 +326,9 @@ public:
                             GetLastError()};
         }
 #else
+        // open is a POSIX variadic function, there is no non-variadic alternative that gives a
+        // file descriptor for pread.
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
         : fd_{::open(path.c_str(), O_RDONLY)} {
         if (fd_ < 0) {
             throw Exception{SourceContext{}, "Could not open {} for reading (errno {})", path,
@@ -388,6 +392,9 @@ private:
  * the chunk addresses it sees, so that subsequent node reads, and the chunk reads that follow,
  * are served from the file cache. Large gaps (other datasets) are skipped.
  */
+// The prefetching logic in the H5Dchunk_iter callback is tightly coupled to the iteration state,
+// splitting it into smaller functions would only obscure it.
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 void scanIndex(hid_t dataset, ChunkIndex& index, const std::filesystem::path& file,
                size_t lastLinear) {
     struct State {
@@ -413,6 +420,8 @@ void scanIndex(hid_t dataset, ChunkIndex& index, const std::filesystem::path& fi
         }
     }
 
+    // The parameter list is dictated by the H5D_chunk_iter_op_t callback signature.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     const auto callback = [](const hsize_t* offset, unsigned filterMask, haddr_t addr, hsize_t size,
                              void* opData) -> int {
         auto& s = *static_cast<State*>(opData);
@@ -480,9 +489,13 @@ public:
     /// Inflate @p src into @p dst, returns the number of bytes produced
     size_t operator()(std::span<const std::byte> src, std::span<std::byte> dst) {
         inflateReset(&stream_);
+        // NOLINTBEGIN(cppcoreguidelines-pro-type-const-cast,cppcoreguidelines-pro-type-reinterpret-cast)
+        // zlib's z_stream takes non-const Bytef* pointers, also for the input, which it does not
+        // modify. std::byte and Bytef (unsigned char) may alias each other.
         stream_.next_in = const_cast<Bytef*>(reinterpret_cast<const Bytef*>(src.data()));
         stream_.avail_in = static_cast<uInt>(src.size());
         stream_.next_out = reinterpret_cast<Bytef*>(dst.data());
+        // NOLINTEND(cppcoreguidelines-pro-type-const-cast,cppcoreguidelines-pro-type-reinterpret-cast)
         stream_.avail_out = static_cast<uInt>(dst.size());
         const int status = inflate(&stream_, Z_FINISH);
         if (status != Z_STREAM_END) {
@@ -738,9 +751,6 @@ void clearChunkIndexCache() { indexCache().clear(); }
 std::optional<ChunkedRead> ChunkedRead::plan(
     const H5::DataSet& dataset, const std::filesystem::path& file, std::span<const hsize_t> start,
     std::span<const hsize_t> count, std::span<const hsize_t> stride, const DataFormatBase* format) {
-#if !IVW_HDF5_DIRECT_CHUNK_READ
-    return std::nullopt;
-#else
     if (!directChunkRead() || !format) return std::nullopt;
     if (std::ranges::any_of(stride, [](hsize_t s) { return s > 1; })) return std::nullopt;
 
@@ -804,13 +814,15 @@ std::optional<ChunkedRead> ChunkedRead::plan(
     // Sort by file address so that reads can be coalesced and are sequential
     std::ranges::sort(read.chunks_, {}, [&](std::uint32_t i) { return index->chunks[i].addr; });
     return read;
-#endif
 }
 
 size_t ChunkedRead::sizeInBytes() const {
     return std::accumulate(count_.begin(), count_.end(), index_->elementSize, std::multiplies<>{});
 }
 
+// The reader thread, the decoding workers and the error handling share the pipeline state, the
+// complexity comes from the nested lambda and try blocks that need to stay together.
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 void ChunkedRead::execute(std::span<std::byte> dst) const {
     const auto& index = *index_;
     if (dst.size() != sizeInBytes()) {

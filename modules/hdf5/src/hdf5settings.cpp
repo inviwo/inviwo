@@ -46,11 +46,15 @@
 #include <hdf5.h>
 #include <warn/pop>
 
+// A macro is needed since it selects whether H5TSset_internal_threads, which only exists in
+// recent HDF5 versions, is compiled at all. A constexpr constant would still have to compile it.
+// NOLINTBEGIN(cppcoreguidelines-macro-usage)
 #if defined(H5_HAVE_THREADS) && H5_VERSION_GE(2, 3, 0)
 #define IVW_HDF5_INTERNAL_THREADS 1
 #else
 #define IVW_HDF5_INTERNAL_THREADS 0
 #endif
+// NOLINTEND(cppcoreguidelines-macro-usage)
 
 namespace inviwo::hdf5 {
 

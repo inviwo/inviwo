@@ -73,11 +73,14 @@ void streamUpload(const VolumeHDF& source, Texture3D& texture) {
     const size_t sliceBytes = dims.x * dims.y * format->getSizeInBytes();
     const size_t slices = slabSlices(source, sliceBytes);
 
-    // uninitialized staging memory, it is completely overwritten by every slab read
+    // uninitialized staging memory, it is completely overwritten by every slab read. A
+    // std::vector would zero initialize the, potentially very large, buffers, hence the arrays.
+    // NOLINTBEGIN(cppcoreguidelines-avoid-c-arrays)
     std::array<std::unique_ptr<std::byte[]>, 2> staging{
         std::make_unique_for_overwrite<std::byte[]>(slices * sliceBytes),
         slices < dims.z ? std::make_unique_for_overwrite<std::byte[]>(slices * sliceBytes)
                         : nullptr};
+    // NOLINTEND(cppcoreguidelines-avoid-c-arrays)
 
     const auto read = [&](size_t z, std::byte* dst) {
         const size_t count = std::min(slices, dims.z - z);
