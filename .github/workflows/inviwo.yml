@@ -478,7 +478,7 @@ jobs:
         -DVCPKG_MANIFEST_FEATURES="python;qt;sgct"
 
     - name: "Run clang-tidy"
-      uses: cpp-linter/cpp-linter-action@v2.24.1
+      uses: cpp-linter/cpp-linter-action@v2.24.2
       id: linter
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
