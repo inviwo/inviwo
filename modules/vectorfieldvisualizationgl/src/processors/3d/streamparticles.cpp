@@ -82,6 +82,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <cmath>
 
 #include <glm/detail/qualifier.hpp>
 #include <glm/mat4x4.hpp>
@@ -113,6 +114,7 @@ StreamParticles::StreamParticles()
     , meshPort_{"particles",
                 "Mesh containing position, color and radii buffers. Can be "
                 "connected to (for example) the Sphere Renderer Processor to render them"_help}
+    , pathlinesPort_{"pathlines", "Particle pathline history"_help}
     , seedingSpace_{"seedingSpace",
                     "Seeding Space",
                     "Tells the processor which space the seeds are defined in"_help,
@@ -156,25 +158,41 @@ StreamParticles::StreamParticles()
                           .set("Seconds between reseeding. When reseeding particles whose "
                                "life is zero will get new position by selecting (randomly) "
                                "from the input seed vector"_help)}
+    , running_{"running", "Run Simulation", true}
+    , resetSimulation_{"resetSimulation", "Reset Simulation"}
+    , trailSampleInterval_{"trailSampleInterval", "Trail Sample Interval", 0.05f, 0.001f, 1.0f}
+    , trailLength_{"trailLength", "Trail Length", 30, 2, 200}
     , shader_{{{ShaderType::Compute, std::string{"streamparticles.comp"}}}, Shader::Build::No}
     , timer_{Timer::Milliseconds(17), [&]() { update(); }}
     , reseedtime_{0.0}
     , prevT_{0}
     , clock_{}
+    , simulationTime_{0.0}
+    , trailSampleAccumulator_{0.0}
+    , writeTrailSample_{false}
+    , trailHead_{0}
     , ready_{false}
     , buffersDirty_{true} {
 
     addPort(volume_);
     addPort(seeds_);
     addPort(meshPort_);
+    addPort(pathlinesPort_);
 
     addProperties(seedingSpace_, advectionSpeed_, internalSteps_, particleSize_, minV_, maxV_, tf_,
-                  reseedInterval_);
+                  reseedInterval_, running_, resetSimulation_, trailSampleInterval_, trailLength_);
 
     shader_.onReload([this]() {
         invalidate(InvalidationLevel::InvalidOutput);
         buffersDirty_ = true;
     });
+
+    resetSimulation_.onChange([this]() {
+        resetSimulation();
+        invalidate(InvalidationLevel::InvalidOutput);
+    });
+
+    trailLength_.onChange([this]() { buffersDirty_ = true; });
 
     timer_.start();
 }
@@ -199,9 +217,23 @@ void StreamParticles::process() {
         initBuffers();
     }
 
-    reseed();
-    advect();
+    if (running_.get()) {
+        reseed();
+        advect();
+    } else {
+        const auto currentTime = clock_.getElapsedSeconds();
+        prevT_ = currentTime;
+        reseedtime_ = currentTime;
+
+        writeTrailSample_ = false;
+    }
+
     meshPort_.setData(mesh_);
+
+    pathlinesPort_.setData(std::make_shared<ParticlePathlines>(
+        bufTrailPos_, bufTrailCount_, bufTrailCol_, seeds_.getData()->size(),
+        static_cast<size_t>(trailLength_.get()), trailHead_, bufPos_, bufCol_));
+
     ready_ = true;
 }
 
@@ -226,11 +258,34 @@ void StreamParticles::initBuffers() {
     bufRad_ = std::make_shared<Buffer<float>>(numPoints, BufferUsage::Dynamic);
     bufCol_ = std::make_shared<Buffer<vec4>>(numPoints, BufferUsage::Dynamic);
 
+    const auto trailLength = static_cast<size_t>(trailLength_.get());
+    if (numPoints > 0 && trailLength > std::numeric_limits<size_t>::max() / numPoints) {
+        throw Exception(SourceContext{},
+                        "Particle trail buffer size overflow: {} particles times {} samples",
+                        numPoints, trailLength);
+    }
+
+    const auto numTrailPositions = numPoints * trailLength;
+
+    bufTrailPos_ = std::make_shared<Buffer<vec4>>(numTrailPositions, BufferUsage::Dynamic);
+    bufTrailCount_ = std::make_shared<Buffer<uint32_t>>(numPoints, BufferUsage::Dynamic);
+    bufTrailCol_ = std::make_shared<Buffer<vec4>>(numTrailPositions, BufferUsage::Dynamic);
+
+
     std::mt19937 rand;
     std::uniform_real_distribution<float> dist(0, 1);
 
     auto& positions = bufPos_->getEditableRAMRepresentation()->getDataContainer();
     auto& lifes = bufLife_->getEditableRAMRepresentation()->getDataContainer();
+    auto& trailPositions = bufTrailPos_->getEditableRAMRepresentation()->getDataContainer();
+    auto& trailCounts = bufTrailCount_->getEditableRAMRepresentation()->getDataContainer();
+    auto& trailColor = bufTrailCol_->getEditableRAMRepresentation()->getDataContainer();
+
+    std::fill(trailPositions.begin(), trailPositions.end(), vec4{0.0f});
+    std::fill(trailCounts.begin(), trailCounts.end(), uint32_t{0});
+    std::fill(trailColor.begin(), trailColor.end(), vec4{0.0f});
+
+    trailHead_ = 0;
 
     if (seedingSpace_.get() == SeedingSpace::World) {
         std::transform(seeds->begin(), seeds->end(), positions.begin(),
@@ -251,6 +306,9 @@ void StreamParticles::initBuffers() {
     bufLife_->getEditableRepresentation<BufferGL>();
     bufRad_->getEditableRepresentation<BufferGL>();
     bufCol_->getEditableRepresentation<BufferGL>();
+    bufTrailPos_->getEditableRepresentation<BufferGL>();
+    bufTrailCount_->getEditableRepresentation<BufferGL>();
+    bufTrailCol_->getEditableRepresentation<BufferGL>();
 
     mesh_ = std::make_shared<Mesh>();
     mesh_->addBuffer(BufferType::PositionAttrib, bufPos_);
@@ -268,9 +326,13 @@ void StreamParticles::reseed() {
 
         auto& positions = bufPos_->getEditableRAMRepresentation()->getDataContainer();
         auto& lifes = bufLife_->getEditableRAMRepresentation()->getDataContainer();
+        auto& trailCounts = bufTrailCount_->getEditableRAMRepresentation()->getDataContainer();
+        if (seeds->empty()) {
+            return;
+        }
 
         std::mt19937 rand;
-        std::uniform_int_distribution<size_t> dist(0, seeds->size());
+        std::uniform_int_distribution<size_t> dist(0, seeds->size() - 1);
 
         const auto seedTransform =
             [space = seedingSpace_.get(),
@@ -284,10 +346,15 @@ void StreamParticles::reseed() {
             }
         };
 
-        for (const auto z : util::zip(positions, lifes)) {
-            if (get<1>(z) <= 0) {
-                get<0>(z) = seedTransform((*seeds)[dist(rand)]);
-                get<1>(z) = 1.0f;
+        for (const auto z : util::zip(positions, lifes, trailCounts)) {
+            auto& position = get<0>(z);
+            auto& life = get<1>(z);
+            auto& trailCount = get<2>(z);
+
+            if (life <= 0.0f){
+                position = seedTransform((*seeds)[dist(rand)]);
+                life = 1.0f;
+                trailCount = 0u;
             }
         }
 
@@ -302,17 +369,22 @@ void StreamParticles::advect() {
     const auto dt = t - prevT_;
     prevT_ = t;
 
+    const float clampedDt = std::min(static_cast<float>(dt), 0.1f);
+    updateTrailSampling(clampedDt);
+
     const auto volume = volume_.getData();
 
     auto bufPosGL = bufPos_->getEditableRepresentation<BufferGL>();
     auto bufLifeGL = bufLife_->getEditableRepresentation<BufferGL>();
     auto bufRadGL = bufRad_->getEditableRepresentation<BufferGL>();
     auto bufColGL = bufCol_->getEditableRepresentation<BufferGL>();
+    auto bufTrailPosGL = bufTrailPos_->getEditableRepresentation<BufferGL>();
+    auto bufTrailCountGL = bufTrailCount_->getEditableRepresentation<BufferGL>();
+    auto bufTrailColGL = bufTrailCol_->getEditableRepresentation<BufferGL>();
 
     shader_.activate();
 
-    // using min(dt,0.1) prevent big jumps when execution is slow / have been paused
-    shader_.setUniform("dt", std::min(static_cast<float>(dt), 0.1f));
+    shader_.setUniform("dt", clampedDt);
     utilgl::setUniforms(shader_, advectionSpeed_, internalSteps_, minV_, maxV_);
     utilgl::bindAndSetUniforms(shader_, cont, tf_);
 
@@ -321,23 +393,66 @@ void StreamParticles::advect() {
     shader_.setUniform("toTextureMatrix",
                        volume->getCoordinateTransformer().getWorldToTextureMatrix());
 
+    shader_.setUniform("trailLength", static_cast<unsigned int>(trailLength_.get()));
+    shader_.setUniform("trailHead", static_cast<unsigned int>(trailHead_));
+    shader_.setUniform("writeTrailSample", writeTrailSample_);
+
     utilgl::bindAndSetUniforms(shader_, cont, *volume, "velocityField");
 
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, bufPosGL->getId());
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, bufLifeGL->getId());
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, bufRadGL->getId());
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, bufColGL->getId());
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, bufTrailPosGL->getId());
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 5, bufTrailCountGL->getId());
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 6, bufTrailColGL->getId());
 
     glDispatchCompute(static_cast<GLuint>(seeds_.getData()->size()), 1, 1);
     glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
     glMemoryBarrier(GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT);
 
+    if (writeTrailSample_) {
+        trailHead_ = (trailHead_ + 1) % static_cast<size_t>(trailLength_.get());
+    }
     shader_.deactivate();
 
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, 0);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, 0);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, 0);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, 0);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, 0);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 5, 0);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 6, 0);
+}
+
+void StreamParticles::resetSimulation() {
+    simulationTime_ = 0.0;
+    trailSampleAccumulator_ = 0.0;
+    writeTrailSample_ = false;
+    trailHead_ = 0;
+
+    const auto currentTime = clock_.getElapsedSeconds();
+
+    prevT_ = currentTime;
+    reseedtime_ = currentTime;
+
+    buffersDirty_ = true;
+    ready_ = false;
+}
+
+void StreamParticles::updateTrailSampling(float dt) {
+    writeTrailSample_ = false;
+
+    simulationTime_ += static_cast<double>(dt);
+    trailSampleAccumulator_ += static_cast<double>(dt);
+
+    const double sampleInterval = static_cast<double>(trailSampleInterval_.get());
+
+    if (trailSampleAccumulator_ >= sampleInterval) {
+        writeTrailSample_ = true;
+
+        trailSampleAccumulator_ = std::fmod(trailSampleAccumulator_, sampleInterval);
+    }
 }
 
 }  // namespace inviwo

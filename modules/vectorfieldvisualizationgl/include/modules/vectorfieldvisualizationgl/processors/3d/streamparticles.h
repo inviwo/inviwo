@@ -44,14 +44,18 @@
 #include <inviwo/core/util/glmvec.h>
 #include <inviwo/core/util/staticstring.h>
 #include <inviwo/core/util/timer.h>
+#include <inviwo/core/properties/boolproperty.h>
+#include <inviwo/core/properties/buttonproperty.h>
 #include <modules/opengl/shader/shader.h>
 #include <modules/vectorfieldvisualization/ports/seedpointsport.h>
+#include <modules/vectorfieldvisualizationgl/datastructures/particlepathlines.h>
 
 #include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
+#include <cstdint>
 
 namespace inviwo {
 class InviwoApplication;
@@ -73,11 +77,14 @@ private:
     void initBuffers();
     void reseed();
     void advect();
+    void resetSimulation();
+    void updateTrailSampling(float dt);
 
     enum class SeedingSpace { Data, World };
     VolumeInport volume_;
     SeedPoints3DInport seeds_;
     MeshOutport meshPort_;
+    ParticlePathlinesOutport pathlinesPort_;
     OptionProperty<SeedingSpace> seedingSpace_;
 
     FloatProperty advectionSpeed_;
@@ -90,12 +97,20 @@ private:
     TransferFunctionProperty tf_;
 
     FloatProperty reseedInterval_;
+    BoolProperty running_;
+    ButtonProperty resetSimulation_;
+    FloatProperty trailSampleInterval_;
+    IntProperty trailLength_;
 
     Shader shader_;
     Timer timer_;
     double reseedtime_;
     double prevT_;
     Clock clock_;
+    double simulationTime_;
+    double trailSampleAccumulator_;
+    bool writeTrailSample_;
+    size_t trailHead_;
     bool ready_;
     bool buffersDirty_;
 
@@ -104,6 +119,9 @@ private:
     std::shared_ptr<Buffer<float>> bufLife_;
     std::shared_ptr<Buffer<float>> bufRad_;
     std::shared_ptr<Buffer<vec4>> bufCol_;
+    std::shared_ptr<Buffer<vec4>> bufTrailPos_;
+    std::shared_ptr<Buffer<uint32_t>> bufTrailCount_;
+    std::shared_ptr<Buffer<vec4>> bufTrailCol_;
 };
 
 }  // namespace inviwo
