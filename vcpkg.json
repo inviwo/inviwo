@@ -6,7 +6,7 @@
   "vcpkg-configuration": {
     "default-registry": {
       "kind": "builtin",
-      "baseline": "ec48c11eae9448c8c6e7739d93e06fa2433aa95f"
+      "baseline": "486a3d0c50d99d9a58d1bbe479a846f62d831c6f"
     },
     "overlay-ports": [
       "./tools/vcpkg"
