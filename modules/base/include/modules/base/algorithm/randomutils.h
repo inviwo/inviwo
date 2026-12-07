@@ -43,6 +43,8 @@
 #include <inviwo/core/util/zip.h>
 #include <inviwo/core/util/imagesampler.h>
 
+#include <glm/gtx/norm.hpp>
+
 #include <random>
 #include <numbers>
 #include <bit>

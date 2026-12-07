@@ -67,6 +67,7 @@
 #include <fmt/base.h>
 #include <glm/gtx/transform.hpp>
 #include <glm/ext/scalar_constants.hpp>
+#include <glm/gtx/quaternion.hpp>
 
 namespace inviwo {
 

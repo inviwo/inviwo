@@ -41,6 +41,8 @@
 #include <inviwo/core/util/stdextensions.h>
 #include <inviwo/core/util/assertion.h>
 #include <inviwo/core/util/transformiterator.h>
+#include <inviwo/core/util/stringconversion.h>
+
 #include <modules/qtwidgets/inviwoqtutils.h>
 
 #include <algorithm>

@@ -31,6 +31,7 @@
 
 #include <inviwo/core/datastructures/tfprimitiveset.h>
 #include <inviwo/core/datastructures/volume/volume.h>
+#include <inviwo/core/util/stringconversion.h>
 
 #include <algorithm>
 

@@ -35,6 +35,7 @@
 #include <inviwo/core/datastructures/spatialdata.h>
 #include <inviwo/core/properties/raycastingproperty.h>
 #include <inviwo/core/util/detected.h>
+#include <inviwo/core/util/strbuffer.h>
 #include <modules/opengl/inviwoopengl.h>
 #include <modules/opengl/shader/shader.h>         // IWYU pragma: keep
 #include <modules/opengl/texture/textureutils.h>  // IWYU pragma: keep

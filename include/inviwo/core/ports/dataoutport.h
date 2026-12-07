@@ -34,7 +34,6 @@
 #include <inviwo/core/ports/outport.h>
 #include <inviwo/core/ports/outportiterable.h>
 #include <inviwo/core/ports/porttraits.h>
-#include <inviwo/core/util/stringconversion.h>
 #include <inviwo/core/util/document.h>
 #include <inviwo/core/util/detected.h>
 #include <inviwo/core/resourcemanager/resource.h>
@@ -191,10 +190,7 @@ void DataOutport<T>::clear() {
 
 template <typename T>
 Document DataOutport<T>::getInfo() const {
-    StrBuffer name;
-    name.append("{} Outport", util::htmlEncode(DataTraits<T>::dataName()));
-
-    Document doc = getDefaultPortInfo(this, name.view());
+    Document doc = getDefaultPortInfo(*this, DataTraits<T>::dataName(), "Outport");
 
     if (hasData()) {
         doc.append("p").append(DataTraits<T>::info(*getData()));

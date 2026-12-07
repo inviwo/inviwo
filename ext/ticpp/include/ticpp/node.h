@@ -8,7 +8,7 @@
 
 #include <memory>
 #include <string>
-#include <iostream>
+#include <iosfwd>
 
 /** The parent class for everything in the Document Object Model.
  * (Except for attributes).
@@ -34,14 +34,7 @@ public:
      * A TiXmlDocument will read nodes until it reads a root element, and
      * all the children of that root element.
      */
-    friend std::ostream& operator<<(std::ostream& out, const TiXmlNode& base) {
-        std::pmr::string xml;
-        xml.reserve(4096);
-        TiXmlPrinter printer{xml, TiXmlStreamPrint::Yes};
-        base.Accept(&printer);
-        out << xml;
-        return out;
-    }
+    friend TICPP_API std::ostream& operator<<(std::ostream& out, const TiXmlNode& base);
 
     /// Appends the XML node or attribute to a std::string.
     friend std::pmr::string& operator<<(std::pmr::string& out, const TiXmlNode& base) {

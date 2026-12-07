@@ -40,7 +40,6 @@
 #include <inviwo/core/util/exception.h>
 #include <inviwo/core/util/formats.h>
 #include <inviwo/core/util/glmvec.h>
-#include <inviwo/core/util/stringconversion.h>
 #include <inviwo/dataframe/datastructures/column.h>
 
 #include <cstddef>

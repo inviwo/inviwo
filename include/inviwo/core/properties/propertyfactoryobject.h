@@ -31,7 +31,7 @@
 
 #include <inviwo/core/common/inviwocoredefine.h>
 #include <inviwo/core/properties/property.h>
-#include <inviwo/core/util/stringconversion.h>
+#include <inviwo/core/util/demangle.h>
 #include <string_view>
 
 namespace inviwo {

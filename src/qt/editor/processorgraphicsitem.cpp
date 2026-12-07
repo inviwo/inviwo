@@ -656,7 +656,7 @@ void ProcessorGraphicsItem::showToolTip(QGraphicsSceneHelpEvent* e) {
 
             if (!best.empty()) {
                 tb(H("Module"), bestModule);
-                tb(H("File"), best);
+                tb(H("File"), best.generic_string());
             }
         }
     }

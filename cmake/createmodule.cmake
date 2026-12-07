@@ -126,13 +126,16 @@ function(ivw_create_module)
 
     # Optimize compilation with pre-compiled headers
     if(NOT ARG_NO_PCH)
+        set(PCH_OPTION "")
         ivw_compile_optimize_on_target(${${mod}_target})
+    else()
+         set(PCH_OPTION NO_PCH)
     endif()
 
     # Add stuff to the installer
     ivw_install_module(MOD ${mod} PACKAGES ${ARG_PACKAGES})
 
-    ivw_make_unittest_target("${${mod}_dir}" "${${mod}_target}")
+    ivw_make_unittest_target("${${mod}_dir}" "${${mod}_target}" ${PCH_OPTION})
 
     if(ARG_GROUP)
         ivw_folder(${${mod}_target} "${ARG_GROUP}")

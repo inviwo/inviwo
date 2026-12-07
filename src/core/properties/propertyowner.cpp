@@ -36,6 +36,7 @@
 #include <inviwo/core/io/serialization/versionconverter.h>
 #include <inviwo/core/common/inviwoapplication.h>
 #include <inviwo/core/util/exception.h>
+#include <inviwo/core/util/stringconversion.h>
 #include <inviwo/core/network/networkvisitor.h>
 #include <inviwo/core/network/lambdanetworkvisitor.h>
 

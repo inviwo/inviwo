@@ -32,7 +32,7 @@
 
 namespace inviwo {
 
-std::string_view enumToStr(DrawType dt) {
+std::string_view format_as(DrawType dt) {
     switch (dt) {
         case DrawType::Points:       return "Points";
         case DrawType::Lines:        return "Lines";
@@ -42,7 +42,7 @@ std::string_view enumToStr(DrawType dt) {
     throw Exception(SourceContext{}, "Found invalid DrawType enum value '{}'",
                     static_cast<int>(dt));
 }
-std::string_view enumToStr(ConnectivityType ct) {
+std::string_view format_as(ConnectivityType ct) {
     switch (ct) {
         case ConnectivityType::None:           return "None";
         case ConnectivityType::Strip:          return "Strip";
@@ -54,7 +54,7 @@ std::string_view enumToStr(ConnectivityType ct) {
     throw Exception(SourceContext{}, "Found invalid ConnectivityType enum value '{}'",
                     static_cast<int>(ct));
 }
-std::string_view enumToStr(BufferType bt) {
+std::string_view format_as(BufferType bt) {
     switch (bt) {
         case BufferType::PositionAttrib:   return "Position";
         case BufferType::NormalAttrib:     return "Normal";
@@ -71,7 +71,7 @@ std::string_view enumToStr(BufferType bt) {
     throw Exception(SourceContext{}, "Found invalid BufferType enum value '{}'",
                     static_cast<int>(bt));
 }
-std::string_view enumToStr(BufferUsage bu) {
+std::string_view format_as(BufferUsage bu) {
     switch (bu) {
         case BufferUsage::Static:  return "Static";
         case BufferUsage::Dynamic: return "Dynamic";
@@ -79,7 +79,7 @@ std::string_view enumToStr(BufferUsage bu) {
     throw Exception(SourceContext{}, "Found invalid BufferUsage enum value '{}'",
                     static_cast<int>(bu));
 }
-std::string_view enumToStr(BufferTarget bt) {
+std::string_view format_as(BufferTarget bt) {
     switch (bt) {
         case BufferTarget::Data:  return "Data";
         case BufferTarget::Index: return "Index";
@@ -87,12 +87,6 @@ std::string_view enumToStr(BufferTarget bt) {
     throw Exception(SourceContext{}, "Found invalid BufferTarget enum value '{}'",
                     static_cast<int>(bt));
 }
-
-std::ostream& operator<<(std::ostream& ss, DrawType dt) { return ss << enumToStr(dt); }
-std::ostream& operator<<(std::ostream& ss, ConnectivityType ct) { return ss << enumToStr(ct); }
-std::ostream& operator<<(std::ostream& ss, BufferType bt) { return ss << enumToStr(bt); }
-std::ostream& operator<<(std::ostream& ss, BufferUsage bu) { return ss << enumToStr(bu); }
-std::ostream& operator<<(std::ostream& ss, BufferTarget bt) { return ss << enumToStr(bt); }
 
 size_t util::numberOfVerticesForPrimitive(DrawType dt) {
     switch (dt) {

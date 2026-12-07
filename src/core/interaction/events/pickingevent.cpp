@@ -37,6 +37,8 @@
 #include <inviwo/core/interaction/events/eventutil.h>
 #include <inviwo/core/util/glm.h>
 
+#include <glm/gtx/norm.hpp>
+
 namespace inviwo {
 
 PickingEvent::PickingEvent(const PickingAction* pickingAction, InteractionEvent* event,

@@ -152,7 +152,7 @@ TEST(convexHull, ivec2) {
 
     EXPECT_TRUE(util::isConvex(hull)) << "computed hull is _not_ convex (monotone chain)";
     for (const auto& p : points) {
-        EXPECT_TRUE(util::isInside(hull, p)) << "point p=" << p << " outside of convex hull ";
+        EXPECT_TRUE(util::isInside(hull, p)) << "point p=" << p.x << ", " << p.y << " outside of convex hull ";
     }
 }
 
@@ -171,7 +171,7 @@ TEST(convexHull, dvec2span) {
 
     EXPECT_TRUE(util::isConvex(result));
     for (const auto& p : points) {
-        EXPECT_TRUE(util::isInside(result, p)) << "point p=" << p << " outside of convex hull";
+        EXPECT_TRUE(util::isInside(result, p)) << "point p=" << p.x << ", " << p.y << " outside of convex hull";
     }
 }
 
@@ -183,7 +183,7 @@ TEST(convexHull, ivec2span) {
 
     EXPECT_TRUE(util::isConvex(result));
     for (const auto& p : points) {
-        EXPECT_TRUE(util::isInside(result, p)) << "point p=" << p << " outside of convex hull";
+        EXPECT_TRUE(util::isInside(result, p)) << "point p=" << p.x << ", " << p.y << " outside of convex hull";
     }
 }
 
