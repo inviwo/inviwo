@@ -34,7 +34,7 @@
 #include <inviwo/core/util/detected.h>
 #include <inviwo/core/util/glm.h>
 #include <inviwo/core/properties/property.h>
-#include <inviwo/core/util/stringconversion.h>
+#include <inviwo/core/util/strbuffer.h>
 
 #include <span>
 #include <optional>

@@ -34,6 +34,8 @@
 #include <inviwo/core/util/unindent.h>
 #include <inviwo/core/util/transparentmaps.h>
 #include <inviwo/core/util/utfutils.h>
+#include <inviwo/core/util/strbuffer.h>
+#include <inviwo/core/util/caseconvertion.h>
 
 #include <algorithm>
 #include <string>
@@ -66,75 +68,7 @@ T stringTo(std::string_view str) {
     return result;
 }
 
-/**
- * @brief A string formating buffer
- * A utility for formatting strings. Uses a stack buffer of 500 chars that will grow on the heap if
- * needed. The StrBuffer is implicitly convertible to a string_view.
- */
-struct IVW_CORE_API StrBuffer {
-    /**
-     * @brief Create an empty StrBuffer
-     */
-    StrBuffer() = default;
 
-    /**
-     * @brief Format args using format into a new StrBuffer
-     */
-    template <typename... Args>
-    explicit StrBuffer(fmt::format_string<Args...> format, Args&&... args) {
-        fmt::format_to(std::back_inserter(buff), format, std::forward<Args>(args)...);
-    }
-
-    /**
-     * @brief Append new content into buffer using format and args
-     */
-    template <typename... Args>
-    StrBuffer& append(fmt::format_string<Args...> format, Args&&... args) {
-        fmt::format_to(std::back_inserter(buff), format, std::forward<Args>(args)...);
-        return *this;
-    }
-
-    /**
-     * @brief Clear buffer content and format args using format into buffer.
-     */
-    template <typename... Args>
-    StrBuffer& replace(fmt::format_string<Args...> format, Args&&... args) {
-        buff.clear();
-        fmt::format_to(std::back_inserter(buff), format, std::forward<Args>(args)...);
-        return *this;
-    }
-
-    /**
-     * @brief Clear the buffer
-     */
-    void clear() { buff.clear(); }
-
-    /**
-     * @brief Check if buffer is empty
-     */
-    bool empty() const { return buff.size() == 0; }
-
-    /**
-     * @brief Get a string_view into the buffer
-     */
-    std::string_view view() const { return {buff.data(), buff.size()}; }
-
-    /**
-     * @brief Implicitly conversion to string_view
-     */
-    operator std::string_view() const { return {buff.data(), buff.size()}; }
-
-    /**
-     * @brief return a null-terminated c-style string. Will always append a '0' at the end of the
-     * buffer
-     */
-    const char* c_str() {
-        buff.push_back(0);
-        return buff.data();
-    }
-
-    fmt::memory_buffer buff;
-};
 
 namespace util {
 
@@ -445,10 +379,6 @@ IVW_CORE_API std::string ltrim(std::string s);
 IVW_CORE_API std::string rtrim(std::string s);
 // trim from both ends
 IVW_CORE_API std::string trim(std::string s);
-
-IVW_CORE_API std::string dotSeperatedToPascalCase(std::string_view s);
-IVW_CORE_API std::string camelCaseToHeader(std::string_view s);
-IVW_CORE_API void camelCaseToHeader(std::string_view s, std::string& dest);
 
 /**
  * @brief Case insensitive equal comparison of two strings.

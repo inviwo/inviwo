@@ -118,7 +118,10 @@ protected:
     virtual void connectTo(Inport* port);
     virtual void disconnectFrom(Inport* port);
 
-    static Document getDefaultPortInfo(const Outport* port, std::string_view portname);
+    static Document getDefaultPortInfo(const Outport& port, std::string_view portName);
+
+    static Document getDefaultPortInfo(const Outport& port,
+                                       std::string_view dataName, std::string_view portName);
 
     StateCoordinator<bool> isReady_;
     InvalidationLevel invalidationLevel_;

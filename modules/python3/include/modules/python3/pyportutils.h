@@ -38,7 +38,7 @@
 #include <inviwo/core/util/exception.h>
 #include <inviwo/core/util/iterrange.h>
 #include <inviwo/core/util/sourcecontext.h>
-#include <inviwo/core/util/stringconversion.h>
+#include <inviwo/core/util/strbuffer.h>
 
 #include <modules/python3/polymorphictypehooks.h>
 #include <modules/python3/opaquetypes.h>

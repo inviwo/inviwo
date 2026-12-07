@@ -45,7 +45,6 @@
 
 #include <chrono>
 #include <cstddef>
-#include <ostream>
 
 #include <glm/common.hpp>
 #include <glm/vec2.hpp>
@@ -130,16 +129,6 @@ void OrdinalPropertyAnimator::deserialize(Deserializer& d) {
             props_.push_back(p);
         }
     }
-}
-
-std::ostream& operator<<(std::ostream& ss, BoundaryType bt) {
-    switch (bt) {
-        case BoundaryType::Stop: ss << "Stop"; break;
-        case BoundaryType::Periodic: ss << "Periodic"; break;
-        case BoundaryType::Mirror: ss << "Mirror"; break;
-        default: break;
-    }
-    return ss;
 }
 
 }  // namespace inviwo

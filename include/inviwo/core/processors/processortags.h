@@ -38,6 +38,9 @@
 #include <vector>
 #include <algorithm>
 
+#include <fmt/format.h>
+#include <fmt/ranges.h>
+
 namespace inviwo {
 
 class Tags;
@@ -57,8 +60,6 @@ public:
     constexpr std::string_view getString() const {
         return {tag_.data(), static_cast<size_t>(tag_.back())};
     }
-
-    IVW_CORE_API friend std::ostream& operator<<(std::ostream& os, const inviwo::Tag& obj);
 
     Tags operator|(const Tag& rhs) const;
 
@@ -117,8 +118,6 @@ public:
 
     int getMatches(const Tags&) const;
 
-    IVW_CORE_API friend std::ostream& operator<<(std::ostream& os, const Tags& obj);
-
     std::vector<Tag> tags_;
 
     // pre-defined platform tags
@@ -160,3 +159,24 @@ IVW_CORE_API Tag getPlatformTag(const Tags& t);
 }  // namespace util
 
 }  // namespace inviwo
+
+#ifndef DOXYGEN_SHOULD_SKIP_THIS
+template <>
+struct fmt::formatter<inviwo::Tag> : fmt::formatter<fmt::string_view> {
+    template <typename FormatContext>
+    auto format(const inviwo::Tag& tag, FormatContext& ctx) const {
+        return fmt::formatter<fmt::string_view>::format(tag.getString(), ctx);
+    }
+};
+
+template <>
+struct fmt::formatter<inviwo::Tags> : fmt::formatter<fmt::string_view> {
+    template <typename FormatContext>
+    auto format(const inviwo::Tags& tags, FormatContext& ctx) const {
+        fmt::memory_buffer buff;
+        fmt::format_to(std::back_inserter(buff), "{}", fmt::join(tags.tags_, ", "));
+        return fmt::formatter<fmt::string_view>::format(fmt::string_view(buff.data(), buff.size()),
+                                                        ctx);
+    }
+};
+#endif

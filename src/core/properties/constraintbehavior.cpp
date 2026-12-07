@@ -29,11 +29,10 @@
 
 #include <inviwo/core/properties/constraintbehavior.h>
 #include <inviwo/core/util/exception.h>
-#include <ostream>
 
 namespace inviwo {
 
-std::string_view enumToStr(ConstraintBehavior cb) {
+std::string_view format_as(ConstraintBehavior cb) {
     switch (cb) {
         case ConstraintBehavior::Editable:  return "Editable";
         case ConstraintBehavior::Mutable:   return "Mutable";
@@ -43,7 +42,5 @@ std::string_view enumToStr(ConstraintBehavior cb) {
     throw Exception(SourceContext{}, "Found invalid ConstraintBehavior enum value '{}'",
                     static_cast<int>(cb));
 }
-
-std::ostream& operator<<(std::ostream& ss, ConstraintBehavior cb) { return ss << enumToStr(cb); }
 
 }  // namespace inviwo

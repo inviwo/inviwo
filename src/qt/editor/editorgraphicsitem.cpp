@@ -35,6 +35,7 @@
 #include <inviwo/core/ports/imageport.h>
 #include <inviwo/core/ports/port.h>
 #include <inviwo/core/util/document.h>
+#include <inviwo/core/util/stringconversion.h>
 #include <inviwo/core/util/settings/systemsettings.h>
 #include <inviwo/qt/editor/networkeditor.h>
 #include <modules/qtwidgets/inviwoqtutils.h>

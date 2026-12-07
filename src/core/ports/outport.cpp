@@ -32,6 +32,7 @@
 #include <inviwo/core/util/assertion.h>
 #include <inviwo/core/util/document.h>
 #include <inviwo/core/util/docutils.h>
+#include <inviwo/core/util/stringconversion.h>
 
 #include <utility>
 
@@ -101,24 +102,32 @@ void Outport::disconnectFrom(Inport* inport) {
     onDisconnectCallback_.invokeAll();
 }
 
-Document Outport::getDefaultPortInfo(const Outport* port, std::string_view portname) {
+Document Outport::getDefaultPortInfo(const Outport& port, std::string_view portName) {
     using P = Document::PathComponent;
     using H = utildoc::TableBuilder::Header;
 
     Document doc;
-    doc.append("b", portname, {{"class", "name"}});
+    doc.append("b", portName, {{"class", "name"}});
 
-    if (!port->help_.empty()) {
-        doc.append("div", "", {{"class", "help"}}).append(port->help_);
+    if (!port.help_.empty()) {
+        doc.append("div", "", {{"class", "help"}}).append(port.help_);
     }
 
     utildoc::TableBuilder tb(doc.handle(), P::end());
-    tb(H("Identifier"), port->getIdentifier());
-    tb(H("Class"), port->getClassIdentifier());
-    tb(H("Ready"), port->isReady());
-    tb(H("Connected"), port->isConnected());
-    tb(H("Connections"), port->connectedInports_.size());
+    tb(H("Identifier"), port.getIdentifier());
+    tb(H("Class"), port.getClassIdentifier());
+    tb(H("Ready"), port.isReady());
+    tb(H("Connected"), port.isConnected());
+    tb(H("Connections"), port.connectedInports_.size());
     return doc;
+}
+
+Document Outport::getDefaultPortInfo(const Outport& port, std::string_view dataName,
+                                     std::string_view portName) {
+
+    StrBuffer name;
+    name.append("{} {}", util::htmlEncode(dataName), portName);
+    return getDefaultPortInfo(port, name.view());
 }
 
 }  // namespace inviwo

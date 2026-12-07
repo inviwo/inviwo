@@ -28,6 +28,7 @@
  *********************************************************************************/
 
 #include <inviwo/core/properties/optionproperty.h>
+#include <inviwo/core/util/stringconversion.h>
 
 #include <fmt/base.h>
 

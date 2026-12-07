@@ -47,6 +47,7 @@
 #include <inviwo/core/util/settings/systemsettings.h>
 #include <inviwo/core/util/logcentral.h>
 #include <inviwo/core/util/stdextensions.h>
+#include <inviwo/core/util/stringconversion.h>
 #include <modules/opengl/canvasgl.h>
 #include <modules/opengl/openglcapabilities.h>
 #include <modules/openglqt/hiddencanvasqt.h>

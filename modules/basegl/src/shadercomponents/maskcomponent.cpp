@@ -29,6 +29,7 @@
 
 #include <modules/basegl/shadercomponents/maskcomponent.h>
 
+#include <inviwo/core/util/stringconversion.h>
 #include <modules/opengl/texture/textureutils.h>
 #include <modules/opengl/shader/shaderutils.h>
 #include <modules/opengl/texture/textureunit.h>

@@ -33,7 +33,7 @@
 #include <inviwo/core/util/settings/systemsettings.h>
 #include <inviwo/core/util/stdextensions.h>
 #include <inviwo/core/util/utilities.h>
-#include <inviwo/core/util/stringconversion.h>
+#include <inviwo/core/util/caseconvertion.h>
 #include <inviwo/core/network/networklock.h>
 #include <inviwo/core/network/networkvisitor.h>
 #include <inviwo/core/io/serialization/serialization.h>

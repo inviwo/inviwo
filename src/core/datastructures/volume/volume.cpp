@@ -33,6 +33,7 @@
 #include <inviwo/core/datastructures/volume/volumeram.h>
 #include <inviwo/core/algorithm/histogram1d.h>
 #include <inviwo/core/util/document.h>
+#include <inviwo/core/util/caseconvertion.h>
 
 #include <fmt/format.h>
 

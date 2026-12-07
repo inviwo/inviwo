@@ -175,7 +175,7 @@ void IndexBufferInformationProperty::updateFromBuffer(Mesh::MeshInfo info,
                                                       const BufferBase& buffer) {
     BufferInformationProperty::updateFromBuffer(buffer);
     drawType_.set(fmt::to_string(info.dt));
-    connectivity_.set(toString(info.ct));
+    connectivity_.set(fmt::to_string(info.ct));
 }
 
 }  // namespace inviwo

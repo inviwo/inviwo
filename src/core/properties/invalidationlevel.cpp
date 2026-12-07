@@ -29,11 +29,10 @@
 
 #include <inviwo/core/properties/invalidationlevel.h>
 #include <inviwo/core/util/exception.h>
-#include <ostream>
 
 namespace inviwo {
 
-std::string_view enumToStr(InvalidationLevel level) {
+std::string_view format_as(InvalidationLevel level) {
     switch (level) {
         case InvalidationLevel::Valid:            return "Valid";
         case InvalidationLevel::InvalidOutput:    return "Invalid output";
@@ -41,10 +40,6 @@ std::string_view enumToStr(InvalidationLevel level) {
     }
     throw Exception(SourceContext{}, "Found invalid InvalidationLevel enum value '{}'",
                     static_cast<int>(level));
-}
-
-std::ostream& operator<<(std::ostream& ss, InvalidationLevel level) {
-    return ss << enumToStr(level);
 }
 
 }  // namespace inviwo

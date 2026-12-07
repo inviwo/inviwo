@@ -30,6 +30,7 @@
 #include <modules/basegl/processors/imageprocessing/imagelayout3d.h>
 #include <inviwo/core/util/assertion.h>
 #include <inviwo/core/util/rendercontext.h>
+#include <inviwo/core/util/stringconversion.h>
 #include <inviwo/core/datastructures/geometry/mesh.h>
 #include <inviwo/core/datastructures/spatialdata.h>
 #include <inviwo/core/datastructures/camera/perspectivecamera.h>

@@ -30,9 +30,7 @@
 #pragma once
 
 #include <inviwo/core/common/inviwocoredefine.h>
-#include <inviwo/core/util/fmtutils.h>
 #include <cstdint>
-#include <iosfwd>
 #include <string_view>
 
 namespace inviwo {
@@ -74,13 +72,6 @@ enum class ConstraintBehavior : std::uint8_t {
 
 };
 
-IVW_CORE_API std::string_view enumToStr(ConstraintBehavior cb);
-IVW_CORE_API std::ostream& operator<<(std::ostream& ss, ConstraintBehavior cb);
+IVW_CORE_API std::string_view format_as(ConstraintBehavior cb);
 
 }  // namespace inviwo
-
-#ifndef DOXYGEN_SHOULD_SKIP_THIS
-template <>
-struct fmt::formatter<inviwo::ConstraintBehavior>
-    : inviwo::FlagFormatter<inviwo::ConstraintBehavior> {};
-#endif

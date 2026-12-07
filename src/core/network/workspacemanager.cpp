@@ -46,6 +46,7 @@
 #include <algorithm>
 #include <memory_resource>
 #include <tuple>
+#include <iostream>
 
 namespace inviwo {
 

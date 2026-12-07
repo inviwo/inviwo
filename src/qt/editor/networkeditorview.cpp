@@ -33,12 +33,15 @@
 #include <inviwo/core/util/settings/linksettings.h>
 #include <inviwo/core/util/settings/systemsettings.h>
 #include <inviwo/core/network/processornetwork.h>
-#include <inviwo/qt/editor/inviwomainwindow.h>
-#include <modules/qtwidgets/inviwoeditmenu.h>
 #include <inviwo/core/util/filesystem.h>
+#include <inviwo/core/util/stringconversion.h>
+
+#include <modules/qtwidgets/inviwoeditmenu.h>
 #include <modules/qtwidgets/inviwoqtutils.h>
 #include <modules/qtwidgets/textlabeloverlay.h>
+
 #include <inviwo/qt/editor/networksearch.h>
+#include <inviwo/qt/editor/inviwomainwindow.h>
 
 #include <warn/push>
 #include <warn/ignore/all>

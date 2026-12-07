@@ -36,7 +36,7 @@
 #include <inviwo/core/io/serialization/serializable.h>
 #include <inviwo/core/util/inviwosetupinfo.h>
 
-#include <iostream>
+#include <iosfwd>
 #include <string_view>
 #include <vector>
 #include <functional>

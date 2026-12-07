@@ -313,40 +313,6 @@ std::string randomString(size_t length) {
     return s;
 }
 
-std::string dotSeperatedToPascalCase(std::string_view s) {
-    std::stringstream ss;
-    util::forEachStringPart(s, ".", [&](std::string_view elem) {
-        if (!elem.empty()) ss << static_cast<char>(std::toupper(elem[0]));
-        if (elem.size() > 1) ss << elem.substr(1);
-    });
-    return ss.str();
-}
-
-void camelCaseToHeader(std::string_view s, std::string& dest) {
-    if (s.empty()) return;
-
-    const auto first = dest.size();
-    char previous = ' ';
-    for (const auto c : s) {
-        if (previous != ' ' && std::isalpha(c) && std::tolower(previous) == previous &&
-            std::toupper(c) == c) {
-            dest.push_back(' ');
-        }
-        dest.push_back(c);
-        previous = c;
-    }
-    dest[first] = static_cast<char>(std::toupper(dest[first]));
-}
-
-std::string camelCaseToHeader(std::string_view s) {
-    if (s.empty()) return {};
-
-    std::string res;
-    res.reserve(s.size() + 3);
-    camelCaseToHeader(s, res);
-    return res;
-}
-
 bool iCaseCmp(std::string_view l, std::string_view r) {
     return std::ranges::equal(l, r,
                               [](std::string_view::value_type l1, std::string_view::value_type r1) {

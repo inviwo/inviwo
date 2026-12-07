@@ -42,7 +42,7 @@
 #include <string>
 #include <type_traits>
 
-#include <fmt/base.h>
+#include <fmt/format.h>
 #include <utility>
 
 namespace inviwo {
@@ -837,8 +837,8 @@ Document OrdinalProperty<T>::getDescription() const {
     Document doc = Property::getDescription();
 
     utildoc::TableBuilder tb(doc.handle(), P::end());
-    tb(H("#"), H("Value"), H(fmt::format("Min ({})", minConstraint_)),
-       H(fmt::format("Max ({})", maxConstraint_)), H("Inc"));
+    tb(H("#"), H("Value"), H(fmt::format("Min ({})", minConstraint_.value)),
+       H(fmt::format("Max ({})", maxConstraint_.value)), H("Inc"));
     for (size_t i = 0; i < util::flat_extent<T>::value; i++) {
         tb(H(i), util::glmcomp(value_.value, i), util::glmcomp(minValue_.value, i),
            util::glmcomp(maxValue_.value, i), util::glmcomp(increment_.value, i));

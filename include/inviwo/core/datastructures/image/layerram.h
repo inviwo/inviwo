@@ -35,6 +35,7 @@
 #include <inviwo/core/util/assertion.h>
 #include <inviwo/core/util/formatdispatching.h>
 #include <inviwo/core/util/glmvec.h>
+#include <inviwo/core/util/glmconvert.h>
 #include <inviwo/core/resourcemanager/resource.h>
 
 #include <algorithm>

@@ -33,6 +33,8 @@
 
 #include <inviwo/core/algorithm/rangeutils.h>
 
+#include <glm/gtx/norm.hpp>
+
 #include <numeric>
 #include <utility>
 #include <ranges>

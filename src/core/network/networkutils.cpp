@@ -36,6 +36,7 @@
 #include <inviwo/core/util/zip.h>
 #include <inviwo/core/util/rendercontext.h>
 #include <inviwo/core/util/filesystem.h>
+#include <inviwo/core/util/stringconversion.h>
 #include <inviwo/core/network/networklock.h>
 #include <inviwo/core/network/workspacemanager.h>
 #include <inviwo/core/network/autolinker.h>

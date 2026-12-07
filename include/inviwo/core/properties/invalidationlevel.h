@@ -30,9 +30,7 @@
 #pragma once
 
 #include <inviwo/core/common/inviwocoredefine.h>
-#include <inviwo/core/util/fmtutils.h>
 #include <cstdint>
-#include <iosfwd>
 
 namespace inviwo {
 
@@ -46,13 +44,6 @@ enum class InvalidationLevel : std::uint8_t {
     InvalidResources  // Trigger a call to initializeResources and then process.
 };
 
-IVW_CORE_API std::string_view enumToStr(InvalidationLevel level);
-IVW_CORE_API std::ostream& operator<<(std::ostream& ss, InvalidationLevel level);
+IVW_CORE_API std::string_view format_as(InvalidationLevel level);
 
 }  // namespace inviwo
-
-#ifndef DOXYGEN_SHOULD_SKIP_THIS
-template <>
-struct fmt::formatter<inviwo::InvalidationLevel>
-    : inviwo::FlagFormatter<inviwo::InvalidationLevel> {};
-#endif

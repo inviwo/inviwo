@@ -35,10 +35,9 @@
 #include <inviwo/core/util/introspection.h>
 #include <inviwo/core/util/assertion.h>
 #include <inviwo/core/util/enumtraits.h>
-#include <inviwo/core/util/stringconversion.h>
 #include <inviwo/core/util/exception.h>
-#include <inviwo/core/util/isstreaminsertable.h>
 #include <inviwo/core/util/docutils.h>
+#include <inviwo/core/util/caseconvertion.h>
 
 #include <type_traits>
 #include <iterator>
@@ -108,14 +107,8 @@ public:
     OptionPropertyOption& operator=(const T& that)
         requires(fmt::is_formattable<T>::value);
 
-    OptionPropertyOption& operator=(const T& that)
-        requires(!fmt::is_formattable<T>::value && util::is_stream_insertable<T>::value);
-
     explicit OptionPropertyOption(const T& val)
         requires(fmt::is_formattable<T>::value);
-
-    explicit OptionPropertyOption(const T& val)
-        requires(!fmt::is_formattable<T>::value && util::is_stream_insertable<T>::value);
 
     std::string id_;
     std::string name_;
@@ -236,14 +229,14 @@ public:
                    const std::vector<U>& options, size_t selectedIndex = 0,
                    InvalidationLevel invalidationLevel = InvalidationLevel::InvalidOutput,
                    PropertySemantics semantics = PropertySemantics::Default)
-        requires(fmt::is_formattable<U>::value || util::is_stream_insertable<U>::value);
+        requires(fmt::is_formattable<U>::value);
 
     template <typename U = T>
     OptionProperty(std::string_view identifier, std::string_view displayName, Document help,
                    const std::vector<T>& options, size_t selectedIndex = 0,
                    InvalidationLevel invalidationLevel = InvalidationLevel::InvalidOutput,
                    PropertySemantics semantics = PropertySemantics::Default)
-        requires(fmt::is_formattable<U>::value || util::is_stream_insertable<U>::value);
+        requires(fmt::is_formattable<U>::value);
 
     OptionProperty(const OptionProperty<T>& rhs);
     OptionProperty(OptionProperty&& rhs) = delete;
@@ -281,7 +274,7 @@ public:
         requires std::is_same_v<T, std::string>;
 
     OptionProperty& addOption(T value)
-        requires(fmt::is_formattable<T>::value || util::is_stream_insertable<T>::value);
+        requires(fmt::is_formattable<T>::value);
 
     virtual OptionProperty& removeOption(std::string_view identifier);
     virtual OptionProperty& removeOption(size_t index);
@@ -327,7 +320,7 @@ public:
     virtual OptionProperty& replaceOptions(std::vector<OptionPropertyOption<T>> options);
 
     OptionProperty& replaceOptions(const std::vector<T>& values)
-        requires(fmt::is_formattable<T>::value || util::is_stream_insertable<T>::value);
+        requires(fmt::is_formattable<T>::value);
 
     template <std::ranges::range R>
         requires std::convertible_to<std::ranges::range_value_t<R>, OptionPropertyOption<T>>
@@ -515,30 +508,12 @@ OptionPropertyOption<T>::OptionPropertyOption(const T& val)
     : id_(fmt::to_string(val)), name_(camelCaseToHeader(id_)), value_(val) {}
 
 template <typename T>
-OptionPropertyOption<T>::OptionPropertyOption(const T& val)
-    requires(!fmt::is_formattable<T>::value && util::is_stream_insertable<T>::value)
-    : id_(toString(val)), name_(camelCaseToHeader(id_)), value_(val) {}
-
-template <typename T>
 OptionPropertyOption<T>& OptionPropertyOption<T>::operator=(const T& that)
     requires(fmt::is_formattable<T>::value)
 {
     if (value_ != that) {
         id_.clear();
         fmt::format_to(std::back_inserter(id_), "{}", that);
-        name_.clear();
-        camelCaseToHeader(id_, name_);
-        value_ = that;
-    }
-    return *this;
-}
-
-template <typename T>
-OptionPropertyOption<T>& OptionPropertyOption<T>::operator=(const T& that)
-    requires(!fmt::is_formattable<T>::value && util::is_stream_insertable<T>::value)
-{
-    if (value_ != that) {
-        id_ = toString(that);
         name_.clear();
         camelCaseToHeader(id_, name_);
         value_ = that;
@@ -624,7 +599,7 @@ template <typename U>
 OptionProperty<T>::OptionProperty(std::string_view identifier, std::string_view displayName,
                                   const std::vector<U>& options, size_t selectedIndex,
                                   InvalidationLevel invalidationLevel, PropertySemantics semantics)
-    requires(fmt::is_formattable<U>::value || util::is_stream_insertable<U>::value)
+    requires(fmt::is_formattable<U>::value)
     : OptionProperty{identifier,    displayName,       {},       options,
                      selectedIndex, invalidationLevel, semantics} {}
 
@@ -634,7 +609,7 @@ OptionProperty<T>::OptionProperty(std::string_view identifier, std::string_view 
                                   Document help, const std::vector<T>& options,
                                   size_t selectedIndex, InvalidationLevel invalidationLevel,
                                   PropertySemantics semantics)
-    requires(fmt::is_formattable<U>::value || util::is_stream_insertable<U>::value)
+    requires(fmt::is_formattable<U>::value)
     : BaseOptionProperty{identifier, displayName, std::move(help), invalidationLevel, semantics}
     , selectedIndex_{std::min(selectedIndex, options.size() - 1)}
     , options_{std::nullopt}
@@ -696,7 +671,7 @@ OptionProperty<T>& OptionProperty<T>::addOption(std::string_view identifier,
 
 template <typename T>
 OptionProperty<T>& OptionProperty<T>::addOption(T value)
-    requires(fmt::is_formattable<T>::value || util::is_stream_insertable<T>::value)
+    requires(fmt::is_formattable<T>::value)
 {
     auto& options = optsMut();
     options.emplace_back(value);
@@ -999,7 +974,7 @@ OptionProperty<T>& OptionProperty<T>::replaceOptions(const std::vector<std::stri
 
 template <typename T>
 OptionProperty<T>& OptionProperty<T>::replaceOptions(const std::vector<T>& values)
-    requires(fmt::is_formattable<T>::value || util::is_stream_insertable<T>::value)
+    requires(fmt::is_formattable<T>::value)
 {
     std::vector<OptionPropertyOption<T>> options;
     options.reserve(values.size());
@@ -1201,7 +1176,11 @@ Document OptionProperty<T>::getDescription() const {
         tb(H("Number of Options"), opts().size());
         tb(H("Selected Index"), selectedIndex_);
         tb(H("Selected Name"), opt(selectedIndex_).name_);
-        tb(H("Selected Value"), opt(selectedIndex_).value_);
+        if constexpr (fmt::is_formattable<T>::value) {
+            tb(H("Selected Value"), opt(selectedIndex_).value_);
+        } else {
+            tb(H("Selected Value"), "Not formattable");
+        }
     }
     return doc;
 }

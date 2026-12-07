@@ -32,12 +32,11 @@
 #include <inviwo/core/common/inviwocoredefine.h>
 #include <inviwo/core/util/document.h>
 #include <inviwo/core/util/typetraits.h>
-#include <inviwo/core/util/isstreaminsertable.h>
+#include <inviwo/core/util/detected.h>
 #include <inviwo/core/util/transparentmaps.h>
 #include <inviwo/core/util/glmfmt.h>
 
 #include <functional>
-#include <sstream>
 #include <type_traits>
 #include <string>
 
@@ -47,16 +46,12 @@ namespace detail {
 
 template <typename T>
 std::string convert(T&& val) {
-    if constexpr (fmt::formattable<T>) {
-        return fmt::to_string(val);
-    } else if constexpr (std::is_base_of_v<Document, T>) {
+    if constexpr (std::is_base_of_v<Document, T>) {
         return val;
-    } else if constexpr (util::is_stream_insertable<T>::value) {
-        std::stringstream value;
-        value << std::boolalpha << std::forward<T>(val);
-        return std::move(value).str();
+    } else if constexpr (fmt::formattable<T>) {
+        return fmt::to_string(val);
     } else {
-        return "???";
+        static_assert(util::alwaysFalse<T>(), "Type is not convertible to string");
     }
 }
 

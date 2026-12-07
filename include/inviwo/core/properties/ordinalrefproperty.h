@@ -774,8 +774,8 @@ Document OrdinalRefProperty<T>::getDescription() const {
     Document doc = Property::getDescription();
 
     utildoc::TableBuilder tb(doc.handle(), P::end());
-    tb(H("#"), H("Value"), H(fmt::format("Min ({})", minConstraint_)),
-       H(fmt::format("Max ({})", maxConstraint_)), H("Inc"));
+    tb(H("#"), H("Value"), H(fmt::format("Min ({})", minConstraint_.value)),
+       H(fmt::format("Max ({})", maxConstraint_.value)), H("Inc"));
     const auto val = get_();
     for (size_t i = 0; i < util::flat_extent<T>::value; i++) {
         tb(H(i), util::glmcomp(val, i), util::glmcomp(minValue_.value, i),

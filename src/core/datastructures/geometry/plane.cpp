@@ -34,6 +34,8 @@
 #include <algorithm>
 #include <glm/gtx/perpendicular.hpp>
 #include <array>
+#include <glm/gtx/perpendicular.hpp>
+#include <glm/gtx/norm.hpp>
 
 namespace inviwo {
 

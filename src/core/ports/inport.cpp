@@ -36,6 +36,7 @@
 #include <inviwo/core/util/document.h>
 #include <inviwo/core/util/docutils.h>
 #include <inviwo/core/network/networkutils.h>
+#include <inviwo/core/util/stringconversion.h>
 
 #include <utility>
 
@@ -166,26 +167,33 @@ bool Inport::circularConnection(const Port* port) const {
     return pd.contains(getProcessor());
 }
 
-Document Inport::getDefaultPortInfo(const Inport* port, std::string_view portname) {
+Document Inport::getDefaultPortInfo(const Inport& port, std::string_view portName) {
     Document doc;
     using P = Document::PathComponent;
     using H = utildoc::TableBuilder::Header;
-    doc.append("b", portname, {{"class", "name"}});
+    doc.append("b", portName, {{"class", "name"}});
 
-    if (!port->help_.empty()) {
-        doc.append("div", "", {{"class", "help"}}).append(port->help_);
+    if (!port.help_.empty()) {
+        doc.append("div", "", {{"class", "help"}}).append(port.help_);
     }
 
     utildoc::TableBuilder tb(doc.handle(), P::end());
-    tb(H("Identifier"), port->getIdentifier());
-    tb(H("Class"), port->getClassIdentifier());
-    tb(H("Ready"), port->isReady());
-    tb(H("Connected"), port->isConnected());
+    tb(H("Identifier"), port.getIdentifier());
+    tb(H("Class"), port.getClassIdentifier());
+    tb(H("Ready"), port.isReady());
+    tb(H("Connected"), port.isConnected());
 
     tb(H("Connections"),
-       fmt::format("{} ({})", port->getNumberOfConnections(), port->getMaxNumberOfConnections()));
-    tb(H("Optional"), port->isOptional());
+       fmt::format("{} ({})", port.getNumberOfConnections(), port.getMaxNumberOfConnections()));
+    tb(H("Optional"), port.isOptional());
     return doc;
+}
+
+Document Inport::getDefaultPortInfo(const Inport& port, std::string_view dataName,
+                            std::string_view portName) {
+    StrBuffer name;
+    name.append("{} {}", util::htmlEncode(dataName), portName);
+    return getDefaultPortInfo(port, name.view());
 }
 
 }  // namespace inviwo

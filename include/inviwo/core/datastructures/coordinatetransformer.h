@@ -32,12 +32,10 @@
 #include <inviwo/core/common/inviwocoredefine.h>
 #include <inviwo/core/datastructures/camera.h>
 #include <inviwo/core/util/exception.h>
-#include <inviwo/core/util/fmtutils.h>
 
 #include <glm/matrix.hpp>
 
 #include <cstdint>
-#include <iosfwd>
 
 namespace inviwo {
 // clang-format off
@@ -118,10 +116,7 @@ constexpr auto generateTransforms(std::array<CoordinateSpace, N> spaces) {
 
 } //  namespace util
 
-IVW_CORE_API std::string_view enumToStr(CoordinateSpace s);
-
-IVW_CORE_API std::ostream& operator<<(std::ostream& ss, CoordinateSpace s);
-
+IVW_CORE_API std::string_view format_as(CoordinateSpace s);
 
 class IVW_CORE_API SpatialCoordinateTransformer {
 public:
@@ -1081,8 +1076,3 @@ glm::dmat4 StructuredCameraCoordinateTransformerImpl<N>::getWorldToViewMatrix() 
 
 // clang-format on
 }  // namespace inviwo
-
-#ifndef DOXYGEN_SHOULD_SKIP_THIS
-template <>
-struct fmt::formatter<inviwo::CoordinateSpace> : inviwo::FlagFormatter<inviwo::CoordinateSpace> {};
-#endif

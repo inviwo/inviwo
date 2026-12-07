@@ -30,8 +30,6 @@
 #include <inviwo/core/datastructures/coordinatetransformer.h>
 #include <inviwo/core/datastructures/spatialdata.h>
 
-#include <ostream>
-
 namespace inviwo {
 
 template class IVW_CORE_TMPL_INST StructuredCoordinateTransformerImpl<2>;
@@ -39,7 +37,7 @@ template class IVW_CORE_TMPL_INST StructuredCoordinateTransformerImpl<3>;
 template class IVW_CORE_TMPL_INST StructuredCameraCoordinateTransformerImpl<2>;
 template class IVW_CORE_TMPL_INST StructuredCameraCoordinateTransformerImpl<3>;
 
-std::string_view enumToStr(CoordinateSpace s) {
+std::string_view format_as(CoordinateSpace s) {
     switch (s) {
         case CoordinateSpace::Data:  return "Data";
         case CoordinateSpace::Model: return "Model";
@@ -51,8 +49,6 @@ std::string_view enumToStr(CoordinateSpace s) {
     throw Exception(SourceContext{}, "Found invalid CoordinateSpace enum value '{}'",
                     static_cast<int>(s));
 }
-
-std::ostream& operator<<(std::ostream& ss, CoordinateSpace s) { return ss << enumToStr(s); }
 
 glm::dvec3 SpatialCoordinateTransformer::transformPosition(const dvec3& pos, CoordinateSpace from,
                                                            CoordinateSpace to) const {

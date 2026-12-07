@@ -40,6 +40,7 @@
 #include <inviwo/core/util/filesystem.h>
 #include <inviwo/core/util/raiiutils.h>
 #include <inviwo/core/util/inviwosetupinfo.h>
+#include <inviwo/core/util/stringconversion.h>
 #include <inviwo/core/util/zip.h>
 
 #include <inviwo/core/network/lambdanetworkvisitor.h>

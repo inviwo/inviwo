@@ -193,7 +193,7 @@ Mesh::BufferVector ColumnMapper::getBuffers(const DataFrame& df) {
 ColumnMapper::Info::Info(BufferType bt, std::function<Types()> makeType, bool doTransformInit)
     : type{makeType()}
     , bufferType{bt}
-    , comp{toLower(enumToStr(bt)), enumToStr(bt)}
+    , comp{toLower(format_as(bt)), format_as(bt)}
     , range("range", "Range", "Range of input data, before any transforms"_help, 0.0, 0.0,
             std::numeric_limits<double>::lowest(), std::numeric_limits<double>::max(), 0.001, 0.0,
             InvalidationLevel::Valid, PropertySemantics::Text)

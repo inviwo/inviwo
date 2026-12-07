@@ -39,6 +39,7 @@
 #include <inviwo/core/util/buildinfo.h>
 #include <inviwo/core/util/zip.h>
 #include <inviwo/core/util/utfutils.h>
+#include <inviwo/core/util/stringconversion.h>
 
 #include <fmt/format.h>
 

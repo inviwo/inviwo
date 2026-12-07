@@ -164,7 +164,10 @@ protected:
     // Called by the processor network.
     void callOnChangeIfChanged() const;
 
-    static Document getDefaultPortInfo(const Inport* port, std::string_view portname);
+    static Document getDefaultPortInfo(const Inport& port, std::string_view portName);
+
+    static Document getDefaultPortInfo(const Inport& port, std::string_view dataName,
+                                       std::string_view portName);
 
     StateCoordinator<bool> isReady_;
     StateCoordinator<bool> isOptional_;

@@ -41,7 +41,6 @@
 #include <inviwo/core/util/staticstring.h>
 
 #include <functional>
-#include <iosfwd>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -59,9 +58,6 @@ public:
     static const ProcessorInfo processorInfo_;
 
     virtual void process() override;
-
-    friend IVW_MODULE_BASE_API std::ostream& operator<<(std::ostream& ss,
-                                                        DistanceTransformRAM::DataRangeMode m);
 
 private:
     VolumeInport volumePort_;

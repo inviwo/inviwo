@@ -50,14 +50,12 @@
 #include <inviwo/core/properties/valuewrapper.h>
 #include <inviwo/core/util/glmvec.h>
 #include <inviwo/core/util/staticstring.h>
-#include <inviwo/core/util/isstreaminsertable.h>
 #include <modules/base/algorithm/dataminmax.h>
 #include <modules/base/algorithm/volume/volumeramdistancetransform.h>
 
 #include <array>
 #include <limits>
 #include <memory>
-#include <ostream>
 #include <type_traits>
 #include <utility>
 
@@ -70,9 +68,6 @@
 #include <glm/vec4.hpp>
 
 namespace inviwo {
-
-static_assert(util::is_stream_insertable<DistanceTransformRAM::DataRangeMode>::value,
-              "DataRangeMode must be stream insertable");
 
 const ProcessorInfo DistanceTransformRAM::processorInfo_{
     "org.inviwo.DistanceTransformRAM",  // Class identifier
@@ -122,7 +117,10 @@ DistanceTransformRAM::DistanceTransformRAM()
         * __Diagonal__ use [0, volume diagonal].
         * __MinMax__ use the minimal and maximal distance from the result
         * __Custom__ specify a custom range.)"_unindentHelp,
-                     {DataRangeMode::Diagonal, DataRangeMode::MinMax, DataRangeMode::Custom}, 0)
+                     {{"Diagonal", "Diagonal", DataRangeMode::Diagonal},
+                      {"MinMax", "Min Max", DataRangeMode::MinMax},
+                      {"Custom", "Custom", DataRangeMode::Custom}},
+                     0)
     , customDataRange_("customDataRange", "Custom Data Range", "Specify a custom output range"_help,
                        0.0, 1.0, 0.0, std::numeric_limits<double>::max(), 0.01, 0.0,
                        InvalidationLevel::InvalidOutput, PropertySemantics::Text) {
@@ -200,16 +198,6 @@ void DistanceTransformRAM::process() {
         outport_.setData(result);
         newResults();
     });
-}
-
-std::ostream& operator<<(std::ostream& ss, DistanceTransformRAM::DataRangeMode m) {
-    switch (m) {
-        case DistanceTransformRAM::DataRangeMode::Diagonal: ss << "Diagonal"; break;
-        case DistanceTransformRAM::DataRangeMode::MinMax:   ss << "MinMax"; break;
-        case DistanceTransformRAM::DataRangeMode::Custom:   ss << "Custom"; break;
-        default:                                            break;
-    }
-    return ss;
 }
 
 }  // namespace inviwo

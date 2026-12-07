@@ -34,6 +34,8 @@
 #include <inviwo/core/common/inviwoapplication.h>
 #include <inviwo/core/properties/propertyfactory.h>
 #include <inviwo/core/metadata/metadatafactory.h>
+#include <inviwo/core/util/stringconversion.h>
+
 
 #include <utility>
 

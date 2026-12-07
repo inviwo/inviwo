@@ -29,6 +29,8 @@
 
 #include <modules/basegl/shadercomponents/sphericalentryexitpoints.h>
 
+#include <inviwo/core/util/stringconversion.h>
+
 #include <modules/opengl/shader/shaderutils.h>
 #include <modules/basegl/shadercomponents/shadercomponentutil.h>
 #include <modules/opengl/texture/textureutils.h>

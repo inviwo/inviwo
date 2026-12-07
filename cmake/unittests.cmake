@@ -41,6 +41,11 @@ endfunction()
 
 # Inviwo Unittest Application
 function(ivw_make_unittest_target name target)
+    set(options "NO_PCH")
+    set(oneValueArgs )
+    set(multiValueArgs )
+    cmake_parse_arguments(ARG "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})s
+
     # Check if there are any tests
     if(NOT IVW_TEST_UNIT_TESTS OR NOT ${CMAKE_PROJECT_NAME}_UNITTEST_FILES)
         return()
@@ -77,6 +82,9 @@ function(ivw_make_unittest_target name target)
     ivw_define_standard_definitions(${test_name} ${test_name})
     ivw_define_standard_properties(${test_name})
 
+    if(NOT ARG_NO_PCH)
+        ivw_compile_optimize_on_target(${test_name})
+    endif()
     add_test(NAME ${test_name} COMMAND $<TARGET_FILE:${test_name}>)
 
 endfunction()

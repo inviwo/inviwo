@@ -29,6 +29,7 @@
 
 #include <inviwo/core/util/colorconversion.h>
 #include <inviwo/core/util/exception.h>
+#include <inviwo/core/util/strbuffer.h>
 #include <inviwo/core/util/stringconversion.h>
 #include <inviwo/core/util/glm.h>
 

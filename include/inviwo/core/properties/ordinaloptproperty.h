@@ -891,8 +891,8 @@ Document OrdinalOptProperty<T>::getDescription() const {
 
     const T val = value();
     utildoc::TableBuilder tbv(doc.handle(), P::end());
-    tbv(H("#"), H("Value"), H(fmt::format("Min ({})", minConstraint_)),
-        H(fmt::format("Max ({})", maxConstraint_)), H("Inc"));
+    tbv(H("#"), H("Value"), H(fmt::format("Min ({})", minConstraint_.value)),
+        H(fmt::format("Max ({})", maxConstraint_.value)), H("Inc"));
     for (size_t i = 0; i < util::flat_extent<T>::value; i++) {
         tbv(H(i), util::glmcomp(val, i), util::glmcomp(minValue_.value, i),
             util::glmcomp(maxValue_.value, i), util::glmcomp(increment_.value, i));

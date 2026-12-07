@@ -328,6 +328,7 @@ set(HEADER_FILES
     ${IVW_INCLUDE_DIR}/inviwo/core/util/callback.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/canvas.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/capabilities.h
+    ${IVW_INCLUDE_DIR}/inviwo/core/util/caseconvertion.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/charconv.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/chronoutils.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/clock.h
@@ -427,6 +428,7 @@ set(HEADER_FILES
     ${IVW_INCLUDE_DIR}/inviwo/core/util/staticstring.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/stdextensions.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/stdfuture.h
+    ${IVW_INCLUDE_DIR}/inviwo/core/util/strbuffer.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/stringconversion.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/stringlogger.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/templatesampler.h
@@ -740,6 +742,7 @@ set(SOURCE_FILES
     util/bufferutils.cpp
     util/canvas.cpp
     util/capabilities.cpp
+    util/caseconvertion.cpp
     util/charconv.cpp
     util/chronoutils.cpp
     util/clock.cpp
@@ -823,6 +826,7 @@ set(SOURCE_FILES
     util/staticstring.cpp
     util/stdextensions.cpp
     util/stdfuture.cpp
+    util/strbuffer.cpp
     util/stringconversion.cpp
     util/stringlogger.cpp
     util/threadpool.cpp
@@ -903,6 +907,7 @@ set(TEST_FILES
     tests/unittests/picking-test.cpp
     tests/unittests/pickingcontroller-test.cpp
     tests/unittests/port-tests.cpp
+    tests/unittests/processortags-test.cpp
     tests/unittests/resize-test.cpp
     tests/unittests/serialize-container-test.cpp
     tests/unittests/serializer-polymorphic-test.cpp
