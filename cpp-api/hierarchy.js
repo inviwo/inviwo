@@ -213,6 +213,7 @@ var hierarchy =
     [ "CefResourceRequestHandler", null, [
       [ "inviwo::WebBrowserClient", "classinviwo_1_1WebBrowserClient.html", null ]
     ] ],
+    [ "inviwo::hdf5::ChunkedRead", "classinviwo_1_1hdf5_1_1ChunkedRead.html", null ],
     [ "inviwo::utilgl::ClearColor", "structinviwo_1_1utilgl_1_1ClearColor.html", null ],
     [ "inviwo::utilgl::ClearDepth", "structinviwo_1_1utilgl_1_1ClearDepth.html", null ],
     [ "inviwo::Clock", "classinviwo_1_1Clock.html", [
@@ -2145,7 +2146,8 @@ var hierarchy =
               [ "inviwo::SGCTSettings", "classinviwo_1_1SGCTSettings.html", null ],
               [ "inviwo::SystemSettings", "classinviwo_1_1SystemSettings.html", null ],
               [ "inviwo::UnitSettings", "classinviwo_1_1UnitSettings.html", null ],
-              [ "inviwo::WebBrowserSettings", "classinviwo_1_1WebBrowserSettings.html", null ]
+              [ "inviwo::WebBrowserSettings", "classinviwo_1_1WebBrowserSettings.html", null ],
+              [ "inviwo::hdf5::HDF5Settings", "classinviwo_1_1hdf5_1_1HDF5Settings.html", null ]
             ] ],
             [ "inviwo::WorkspaceAnnotations", "classinviwo_1_1WorkspaceAnnotations.html", [
               [ "inviwo::WorkspaceAnnotationsQt", "classinviwo_1_1WorkspaceAnnotationsQt.html", null ]

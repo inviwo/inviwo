@@ -68,6 +68,7 @@ var searchData=
   ['numberwidget_3c_20int_20_3e_65',['NumberWidget&lt; int &gt;',['../classinviwo_1_1NumberWidget.html',1,'inviwo']]],
   ['numberwidgetconfig_66',['NumberWidgetConfig',['../structinviwo_1_1NumberWidgetConfig.html',1,'inviwo']]],
   ['numcached_67',['numCached',['../classinviwo_1_1TemporalVolume.html#adf1ea48bb100aca5799dc557e05f7148',1,'inviwo::TemporalVolume']]],
-  ['numerictype_68',['numericType',['../classinviwo_1_1DataFormat.html#a55ba223de5afd6e44eb26dfb70923c78',1,'inviwo::DataFormat']]],
-  ['numericvaluefromstring_69',['numericValueFromString',['../namespaceinviwo_1_1utilqt.html#a4e4f204db5ef145c73f1b6ca2a404e96',1,'inviwo::utilqt']]]
+  ['numchunks_68',['numChunks',['../classinviwo_1_1hdf5_1_1ChunkedRead.html#a14cb7dee83376df7a37e0b8c41cd47c2',1,'inviwo::hdf5::ChunkedRead']]],
+  ['numerictype_69',['numericType',['../classinviwo_1_1DataFormat.html#a55ba223de5afd6e44eb26dfb70923c78',1,'inviwo::DataFormat']]],
+  ['numericvaluefromstring_70',['numericValueFromString',['../namespaceinviwo_1_1utilqt.html#a4e4f204db5ef145c73f1b6ca2a404e96',1,'inviwo::utilqt']]]
 ];

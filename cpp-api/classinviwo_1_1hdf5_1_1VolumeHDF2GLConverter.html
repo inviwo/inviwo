@@ -95,6 +95,7 @@ $(function(){initNavTree('classinviwo_1_1hdf5_1_1VolumeHDF2GLConverter.html','')
 <div class="header">
   <div class="summary">
 <a href="#pub-methods">Public Member Functions</a> &#124;
+<a href="#pub-static-attribs">Static Public Attributes</a> &#124;
 <a href="classinviwo_1_1hdf5_1_1VolumeHDF2GLConverter-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">inviwo::hdf5::VolumeHDF2GLConverter Class Reference</div></div>
 </div><!--header-->
@@ -171,6 +172,13 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>update</b> (s
 <a class="el" href="classinviwo_1_1BaseRepresentationConverter.html">BaseRepresentationConverter</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="classinviwo_1_1BaseRepresentationConverter.html">BaseRepresentationConverter</a> &amp;)=delete</td></tr>
 <tr class="separator:aaafc769955bb18b21c92bc8cbbd6a4cc inherit pub_methods_classinviwo_1_1BaseRepresentationConverter"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
+Static Public Attributes</h2></td></tr>
+<tr class="memitem:a69311d245e362d8399d3b8dc866dbdc9" id="r_a69311d245e362d8399d3b8dc866dbdc9"><td class="memItemLeft" align="right" valign="top"><a id="a69311d245e362d8399d3b8dc866dbdc9" name="a69311d245e362d8399d3b8dc866dbdc9"></a>
+static constexpr size_t&#160;</td><td class="memItemRight" valign="bottom"><b>slabBytes</b> = 128u &lt;&lt; 20</td></tr>
+<tr class="memdesc:a69311d245e362d8399d3b8dc866dbdc9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Target size of one slab in bytes. <br /></td></tr>
+<tr class="separator:a69311d245e362d8399d3b8dc866dbdc9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pub_types_classinviwo_1_1RepresentationConverterType"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_types_classinviwo_1_1RepresentationConverterType')"><img src="closed.png" alt="-"/>&#160;Public Types inherited from <a class="el" href="classinviwo_1_1RepresentationConverterType.html">inviwo::RepresentationConverterType&lt; VolumeRepresentation, VolumeHDF, VolumeGL &gt;</a></td></tr>
@@ -183,7 +191,7 @@ using&#160;</td><td class="memItemRight" valign="bottom"><b>ConverterID</b> = st
 <tr class="separator:aea41bd5bcff32f3b552dad0fcd6cfdf0 inherit pub_types_classinviwo_1_1RepresentationConverter"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Uploads the data of a <a class="el" href="classinviwo_1_1hdf5_1_1VolumeHDF.html" title="A VolumeRepresentation backed by a hyperslab of an HDF5 dataset.">VolumeHDF</a> directly into the texture of a <a class="el" href="classinviwo_1_1VolumeGL.html">VolumeGL</a>. The data is read from the HDF5 file into a mapped pixel buffer, in the client format of the texture, without creating an intermediate <a class="el" href="classinviwo_1_1VolumeRAM.html">VolumeRAM</a>. The requested <a class="el" href="namespaceinviwo_1_1utilgl.html#a43bb6c7f9844cc242c455e6d96e44edf">utilgl::StorageFormat</a> of the owning <a class="el" href="classinviwo_1_1Volume.html">Volume</a> is honored. </p>
+<div class="textblock"><p>Uploads the data of a <a class="el" href="classinviwo_1_1hdf5_1_1VolumeHDF.html" title="A VolumeRepresentation backed by a hyperslab of an HDF5 dataset.">VolumeHDF</a> directly into the texture of a <a class="el" href="classinviwo_1_1VolumeGL.html">VolumeGL</a> without creating an intermediate <a class="el" href="classinviwo_1_1VolumeRAM.html">VolumeRAM</a>. The volume is streamed in z-slabs of about slabBytes: while the GL driver copies one slab out of a staging buffer with glTexSubImage3D, the next slab is already being read from the HDF5 file (concurrently, see <a class="el" href="classinviwo_1_1hdf5_1_1ChunkedRead.html" title="Reads a hyperslab of a chunked, optionally shuffle + deflate compressed, dataset without going throug...">ChunkedRead</a>) into a second staging buffer on a background thread. Hence the memory overhead stays at two slabs regardless of the volume size, and the upload overlaps with the decoding. The requested <a class="el" href="namespaceinviwo_1_1utilgl.html#a43bb6c7f9844cc242c455e6d96e44edf">utilgl::StorageFormat</a> of the owning <a class="el" href="classinviwo_1_1Volume.html">Volume</a> is honored. </p>
 </div><hr/>The documentation for this class was generated from the following file:<ul>
 <li>modules/hdf5gl/include/inviwo/hdf5gl/<b>volumehdftoglconverter.h</b></li>
 </ul>

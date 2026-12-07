@@ -15,6 +15,7 @@ var searchData=
   ['defaultunitinheaders_12',['defaultUnitInHeaders',['../classinviwo_1_1CSVReader.html#aa2e932d23bee25cdf409e3d69e553d48',1,'inviwo::CSVReader']]],
   ['defaultunitregexp_13',['defaultUnitRegexp',['../classinviwo_1_1CSVReader.html#acc49dbb5884503614430830dd5fab7e3',1,'inviwo::CSVReader']]],
   ['dimensions_14',['dimensions',['../structinviwo_1_1util_1_1SplatSettings.html#a595e2d22a9911e4669718f719694bff9',1,'inviwo::util::SplatSettings']]],
-  ['displayname_15',['displayName',['../structinviwo_1_1ProcessorInfo.html#aa3c739ee0ed28ed7c3660b733b05c055',1,'inviwo::ProcessorInfo']]],
-  ['dropindicatorline_16',['dropIndicatorLine',['../classinviwo_1_1animation_1_1AnimationEditorQt.html#aa819cfd5d0602043cdb933a34450ef07',1,'inviwo::animation::AnimationEditorQt']]]
+  ['directchunkread_5f_15',['directChunkRead_',['../classinviwo_1_1hdf5_1_1HDF5Settings.html#aca42e6434eff160bb5b0428f071afe92',1,'inviwo::hdf5::HDF5Settings']]],
+  ['displayname_16',['displayName',['../structinviwo_1_1ProcessorInfo.html#aa3c739ee0ed28ed7c3660b733b05c055',1,'inviwo::ProcessorInfo']]],
+  ['dropindicatorline_17',['dropIndicatorLine',['../classinviwo_1_1animation_1_1AnimationEditorQt.html#aa819cfd5d0602043cdb933a34450ef07',1,'inviwo::animation::AnimationEditorQt']]]
 ];

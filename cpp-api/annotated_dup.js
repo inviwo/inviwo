@@ -286,6 +286,7 @@ var annotated_dup =
         [ "WidgetSupplier", "classinviwo_1_1glui_1_1WidgetSupplier.html", null ]
       ] ],
       [ "hdf5", null, [
+        [ "ChunkedRead", "classinviwo_1_1hdf5_1_1ChunkedRead.html", "classinviwo_1_1hdf5_1_1ChunkedRead" ],
         [ "DataSet", "classinviwo_1_1hdf5_1_1DataSet.html", null ],
         [ "DataSetInfo", "structinviwo_1_1hdf5_1_1DataSetInfo.html", "structinviwo_1_1hdf5_1_1DataSetInfo" ],
         [ "DimSelectionProperty", "classinviwo_1_1hdf5_1_1DimSelectionProperty.html", "classinviwo_1_1hdf5_1_1DimSelectionProperty" ],
@@ -294,6 +295,7 @@ var annotated_dup =
         [ "Handle", "classinviwo_1_1hdf5_1_1Handle.html", "classinviwo_1_1hdf5_1_1Handle" ],
         [ "HDF5DirectoryToTemporalVolume", "classinviwo_1_1hdf5_1_1HDF5DirectoryToTemporalVolume.html", "classinviwo_1_1hdf5_1_1HDF5DirectoryToTemporalVolume" ],
         [ "HDF5MultiFileTemporalVolumeLoader", "classinviwo_1_1hdf5_1_1HDF5MultiFileTemporalVolumeLoader.html", "classinviwo_1_1hdf5_1_1HDF5MultiFileTemporalVolumeLoader" ],
+        [ "HDF5Settings", "classinviwo_1_1hdf5_1_1HDF5Settings.html", "classinviwo_1_1hdf5_1_1HDF5Settings" ],
         [ "HDF5TemporalVolumeLoader", "classinviwo_1_1hdf5_1_1HDF5TemporalVolumeLoader.html", "classinviwo_1_1hdf5_1_1HDF5TemporalVolumeLoader" ],
         [ "HDF5ToBuffer", "classinviwo_1_1hdf5_1_1HDF5ToBuffer.html", "classinviwo_1_1hdf5_1_1HDF5ToBuffer" ],
         [ "HDF5ToDataFrame", "classinviwo_1_1hdf5_1_1HDF5ToDataFrame.html", "classinviwo_1_1hdf5_1_1HDF5ToDataFrame" ],

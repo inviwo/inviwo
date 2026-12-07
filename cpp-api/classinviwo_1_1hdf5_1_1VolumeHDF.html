@@ -121,6 +121,8 @@ $(function(){initNavTree('classinviwo_1_1hdf5_1_1VolumeHDF.html',''); initResiza
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a157890d85df6bc6bb704a60d8cecb595" id="r_a157890d85df6bc6bb704a60d8cecb595"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classinviwo_1_1hdf5_1_1VolumeHDF.html">VolumeHDF</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a157890d85df6bc6bb704a60d8cecb595">clone</a> () const override</td></tr>
 <tr class="separator:a157890d85df6bc6bb704a60d8cecb595"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a72e1e1a091d78ce220aab914df650039" id="r_a72e1e1a091d78ce220aab914df650039"><td class="memItemLeft" align="right" valign="top">std::optional&lt; size3_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a72e1e1a091d78ce220aab914df650039">getChunkDimensions</a> () const</td></tr>
+<tr class="separator:a72e1e1a091d78ce220aab914df650039"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a11766afd890bf7c51151d7ee9347cf01" id="r_a11766afd890bf7c51151d7ee9347cf01"><td class="memItemLeft" align="right" valign="top">virtual const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a11766afd890bf7c51151d7ee9347cf01">getDataFormat</a> () const override</td></tr>
 <tr class="separator:a11766afd890bf7c51151d7ee9347cf01"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2a6a9df106dbe03e4c1a1954d0f4386b" id="r_a2a6a9df106dbe03e4c1a1954d0f4386b"><td class="memItemLeft" align="right" valign="top">virtual const size3_t &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2a6a9df106dbe03e4c1a1954d0f4386b">getDimensions</a> () const override</td></tr>
@@ -153,6 +155,8 @@ size_t&#160;</td><td class="memItemRight" valign="bottom"><b>getSizeInBytes</b> 
 <tr class="separator:a691749986f1d944992ebd2bbedc012d5"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4ff4e6028ef31d16f14e1d49b43ba25e" id="r_a4ff4e6028ef31d16f14e1d49b43ba25e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4ff4e6028ef31d16f14e1d49b43ba25e">readInto</a> (std::span&lt; std::byte &gt; dst, const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *format) const</td></tr>
 <tr class="separator:a4ff4e6028ef31d16f14e1d49b43ba25e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a618d11bbd0dc11785d49f4a37744fc0a" id="r_a618d11bbd0dc11785d49f4a37744fc0a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a618d11bbd0dc11785d49f4a37744fc0a">readInto</a> (std::span&lt; std::byte &gt; dst, const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *format, size_t zStart, size_t zCount) const</td></tr>
+<tr class="separator:a618d11bbd0dc11785d49f4a37744fc0a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a38d5e69789645723747f53ea360e4ab2" id="r_a38d5e69789645723747f53ea360e4ab2"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a38d5e69789645723747f53ea360e4ab2">setDimensions</a> (size3_t dimensions) override</td></tr>
 <tr class="separator:a38d5e69789645723747f53ea360e4ab2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae519f759c9c128bc99874042aae93cc9" id="r_ae519f759c9c128bc99874042aae93cc9"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae519f759c9c128bc99874042aae93cc9">setInterpolation</a> (InterpolationType interpolation) override</td></tr>
@@ -319,6 +323,24 @@ const <a class="el" href="classinviwo_1_1Volume.html">Volume</a> *&#160;</td><td
 
 </div>
 </div>
+<a id="a72e1e1a091d78ce220aab914df650039" name="a72e1e1a091d78ce220aab914df650039"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a72e1e1a091d78ce220aab914df650039">&#9670;&#160;</a></span>getChunkDimensions()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt; size3_t &gt; inviwo::hdf5::VolumeHDF::getChunkDimensions </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>The chunk extents of the dataset along the x, y, and z axis of the volume, or std::nullopt if the dataset is not chunked. Reading slabs that are aligned to the chunks along z avoids decoding chunks more than once. </p>
+
+</div>
+</div>
 <a id="a11766afd890bf7c51151d7ee9347cf01" name="a11766afd890bf7c51151d7ee9347cf01"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a11766afd890bf7c51151d7ee9347cf01">&#9670;&#160;</a></span>getDataFormat()</h2>
 
@@ -482,7 +504,7 @@ const <a class="el" href="classinviwo_1_1Volume.html">Volume</a> *&#160;</td><td
 </div>
 </div>
 <a id="a691749986f1d944992ebd2bbedc012d5" name="a691749986f1d944992ebd2bbedc012d5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a691749986f1d944992ebd2bbedc012d5">&#9670;&#160;</a></span>readInto() <span class="overload">[1/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a691749986f1d944992ebd2bbedc012d5">&#9670;&#160;</a></span>readInto() <span class="overload">[1/3]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -500,7 +522,7 @@ const <a class="el" href="classinviwo_1_1Volume.html">Volume</a> *&#160;</td><td
 </div>
 </div>
 <a id="a4ff4e6028ef31d16f14e1d49b43ba25e" name="a4ff4e6028ef31d16f14e1d49b43ba25e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4ff4e6028ef31d16f14e1d49b43ba25e">&#9670;&#160;</a></span>readInto() <span class="overload">[2/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a4ff4e6028ef31d16f14e1d49b43ba25e">&#9670;&#160;</a></span>readInto() <span class="overload">[2/3]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -520,6 +542,43 @@ const <a class="el" href="classinviwo_1_1Volume.html">Volume</a> *&#160;</td><td
 <p>Read the selected data into <code>dst</code>, converting it to <code>format</code>. <code>dst</code> must hold exactly <code>glm::compMul(getDimensions())</code> elements of <code>format</code>, in column major order. </p><dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname"><a class="el" href="classinviwo_1_1hdf5_1_1Exception.html">Exception</a></td><td>if the sizes do not match or if the data could not be read. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a618d11bbd0dc11785d49f4a37744fc0a" name="a618d11bbd0dc11785d49f4a37744fc0a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a618d11bbd0dc11785d49f4a37744fc0a">&#9670;&#160;</a></span>readInto() <span class="overload">[3/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void inviwo::hdf5::VolumeHDF::readInto </td>
+          <td>(</td>
+          <td class="paramtype">std::span&lt; std::byte &gt;</td>          <td class="paramname"><span class="paramname"><em>dst</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1DataFormatBase.html">DataFormatBase</a> *</td>          <td class="paramname"><span class="paramname"><em>format</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>zStart</em>, </span></td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>zCount</em></span>&#160;) const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Read the z-slices <code>[zStart, zStart + zCount)</code> of the selected volume into <code>dst</code>, converting it to <code>format</code>. <code>dst</code> must hold exactly <code>dims.x * dims.y * zCount</code> elements of <code>format</code>. Reading a volume in slabs bounds the memory needed for staging buffers, e.g. when streaming the data into a texture. </p><dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname"><a class="el" href="classinviwo_1_1hdf5_1_1Exception.html">Exception</a></td><td>if the range is out of bounds or the data could not be read. </td></tr>
   </table>
   </dd>
 </dl>

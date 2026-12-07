@@ -84,15 +84,15 @@ var NAVTREEINDEX =
 "classinviwo_1_1VolumeSliceVisualizer.html#ad57be72d9d9991315629902e42f881dd",
 "classinviwo_1_1animation_1_1BaseKeyframeSequence.html#a17af4ee10522c3a12c72765191dc0a67",
 "classinviwo_1_1animation_1_1ValueKeyframeSequenceObserverble.html",
-"classinviwo_1_1plot_1_1BoxSelection.html#a57a50de1a7a19beab939e8f2d8e2f424",
-"functions_e.html",
-"namespaceinviwo_1_1filesystem.html#ab9f6a24d34556172da645232e3920f4c",
-"namespaceinviwo_1_1util.html#aa7f5168a7f6cd2b565423e2c2303fb41",
-"structinviwo_1_1ContextMenuAction.html",
-"structinviwo_1_1NetworkEdge.html#a835f2acd733a6711ea04f8fd87ad5d94",
-"structinviwo_1_1StrBuffer.html#a599e74ee3c46ff688c9b7854d33b731a",
-"structinviwo_1_1help_1_1HelpProperty.html",
-"structinviwo_1_1util_1_1overloaded.html"
+"classinviwo_1_1plot_1_1AxisRendererBase.html",
+"conceptinviwo_1_1util_1_1Vec2D.html",
+"namespaceinviwo_1_1filesystem.html#a3ec091a51c52b045292ce3eb18a2eb54",
+"namespaceinviwo_1_1util.html#a985c8457f309f6939b350d0877a688ea",
+"structinviwo_1_1CaseSensitiveLess.html",
+"structinviwo_1_1NetworkDebugObserver.html#ab411d8d502f4547ab86c2100130af31e",
+"structinviwo_1_1StipplingData.html#abe979b8259c1d326a29474962f6f5d00",
+"structinviwo_1_1hdf5_1_1TypeMap_3_01float_01_4.html",
+"structinviwo_1_1util_1_1is__dereferenceable.html"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';
