@@ -62,13 +62,20 @@ GizmoRenderer::GizmoRenderer()
     , camera_{"camera", "Camera"}
     , trackball_{&camera_} {
 
+    inport_.setOptional(true);
     imageInport_.setOptional(true);
+    isReady_.setUpdate([this]() { return inport_.isReady() || imageInport_.isReady(); });
+
     addPorts(inport_, imageInport_, outport_);
     addProperties(gizmoProperties_, camera_, trackball_);
 }
 
 void GizmoRenderer::process() {
     utilgl::activateTargetAndClearOrCopySource(outport_, imageInport_);
+    if (!inport_.hasData()) {
+        utilgl::deactivateCurrentTarget();
+        return;
+    }
 
     glClear(gl::ClearBufferMask::GL_DEPTH_BUFFER_BIT);
     const utilgl::BlendModeState blend{gl::GLenum::GL_SRC_ALPHA,
