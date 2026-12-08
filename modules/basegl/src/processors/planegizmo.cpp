@@ -31,6 +31,7 @@
 
 #include <inviwo/core/interaction/events/event.h>
 #include <inviwo/core/interaction/events/keyboardkeys.h>
+#include <inviwo/core/properties/buttonproperty.h>
 #include <inviwo/core/util/exception.h>
 #include <inviwo/core/util/glmvec.h>
 
@@ -72,6 +73,8 @@ std::unique_ptr<Property> planePrefab() {
         "normal", "Normal", "Normal of the plane in world space"_help, dvec3{0.0, 0.0, 1.0},
         std::pair{dvec3{-1.0}, ConstraintBehavior::Ignore},
         std::pair{dvec3{1.0}, ConstraintBehavior::Ignore}, dvec3{0.001}));
+    plane->addProperty(std::make_unique<ButtonProperty>("flipNormal", "Flip Normal",
+                                                        "Flips the normal directions"_help));
     return plane;
 }
 
@@ -241,7 +244,10 @@ auto PlaneGizmo::addItem(Property* property) -> PlaneItem& {
                             .showGizmo = getChild<BoolProperty>(composite, "showGizmo"),
                             .point = getChild<DoubleVec3Property>(composite, "point"),
                             .normal = getChild<DoubleVec3Property>(composite, "normal"),
+                            .flipNormal = getChild<ButtonProperty>(composite, "flipNormal"),
                             .gizmo = std::move(gizmo)});
+    it->second.flipNormal->onChange(
+        [normal = it->second.normal]() { normal->set(normal->get() * -1.0); });
     return it->second;
 }
 

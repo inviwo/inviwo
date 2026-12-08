@@ -51,6 +51,7 @@
 namespace inviwo {
 
 class Event;
+class ButtonProperty;
 
 /**
  * Creates a list of planes in world space that can be adjusted with interactive gizmos. The planes
@@ -84,6 +85,7 @@ private:
         BoolProperty* showGizmo;
         DoubleVec3Property* point;
         DoubleVec3Property* normal;
+        ButtonProperty* flipNormal;
         std::unique_ptr<Gizmo> gizmo;
     };
 
