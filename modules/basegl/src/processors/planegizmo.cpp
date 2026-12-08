@@ -195,12 +195,23 @@ PlaneGizmo::~PlaneGizmo() { planes_.PropertyOwnerObservable::removeObserver(this
 void PlaneGizmo::onDidAddProperty(Property* property, size_t) {
     if (property->getOwner() == &planes_ && !items_.contains(property)) {
         addItem(property);
+        // ListProperty::insertProperty() does not correctly invalidate the composite property,
+        // see issue #2166
+        invalidate(InvalidationLevel::InvalidOutput);
     }
 }
 
 void PlaneGizmo::onWillRemoveProperty(Property* property, size_t) {
     if (property->getOwner() == &planes_) {
         items_.erase(property);
+    }
+}
+
+void PlaneGizmo::onDidRemoveProperty(PropertyOwner* owner, Property*, size_t) {
+    if (owner == &planes_) {
+        // ListProperty::removeProperty() does not correctly invalidate the composite property,
+        // see issue #2166
+        invalidate(InvalidationLevel::InvalidOutput);
     }
 }
 
