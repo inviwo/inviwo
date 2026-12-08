@@ -310,6 +310,7 @@ set(SHADER_FILES
     glsl/cubeglyph.frag
     glsl/cubeglyph.geom
     glsl/cubeglyph.vert
+    glsl/gizmoarrow.vert
     glsl/gizmohandle.frag
     glsl/gizmohandle.vert
     glsl/heightfield.frag

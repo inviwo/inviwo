@@ -139,6 +139,7 @@ public:
     Shader& flatShader() const;
     Shader& pointShader() const;
     Shader& lineShader() const;
+    Shader& arrowShader() const;
 
     const MeshGL* arrowMeshGL() const;
     const MeshGL* pointMeshGL() const;
@@ -150,6 +151,7 @@ private:
     mutable std::shared_ptr<Shader> flatShader_{};
     mutable std::shared_ptr<Shader> pointShader_{};
     mutable std::shared_ptr<Shader> lineShader_{};
+    mutable std::shared_ptr<Shader> arrowShader_{};
     mutable std::shared_ptr<Mesh> arrowMesh_{};
     mutable std::shared_ptr<Mesh> pointMesh_{};
     mutable std::shared_ptr<Mesh> sphereMesh_{};

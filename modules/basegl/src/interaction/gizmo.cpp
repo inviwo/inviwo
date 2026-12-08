@@ -93,41 +93,41 @@ Line getLineFromViewDirection(const Camera& camera, dvec3 ndc) {
 constexpr GizmoComponent pickingIdToComponent(size_t id) {
     switch (id) {
         using enum GizmoComponent;
-        case static_cast<size_t>(MoveX): return MoveX;
-        case static_cast<size_t>(MoveY): return MoveY;
-        case static_cast<size_t>(MoveZ): return MoveZ;
-        case static_cast<size_t>(RotateX): return RotateX;
-        case static_cast<size_t>(RotateY): return RotateY;
-        case static_cast<size_t>(RotateZ): return RotateZ;
+        case static_cast<size_t>(MoveX):           return MoveX;
+        case static_cast<size_t>(MoveY):           return MoveY;
+        case static_cast<size_t>(MoveZ):           return MoveZ;
+        case static_cast<size_t>(RotateX):         return RotateX;
+        case static_cast<size_t>(RotateY):         return RotateY;
+        case static_cast<size_t>(RotateZ):         return RotateZ;
         case static_cast<size_t>(RotateTrackball): return RotateTrackball;
-        default: return None;
+        default:                                   return None;
     }
 }
 
 GizmoAxis gizmoComponentToAxis(GizmoComponent comp) {
     switch (comp) {
         using enum GizmoComponent;
-        case MoveX: return GizmoAxis::X;
-        case MoveY: return GizmoAxis::Y;
-        case MoveZ: return GizmoAxis::Z;
+        case MoveX:   return GizmoAxis::X;
+        case MoveY:   return GizmoAxis::Y;
+        case MoveZ:   return GizmoAxis::Z;
         case RotateX: return GizmoAxis::X;
         case RotateY: return GizmoAxis::Y;
         case RotateZ: return GizmoAxis::Z;
-        default: return GizmoAxis::Invalid;
+        default:      return GizmoAxis::Invalid;
     }
 }
 
 GizmoType getGizmoInteractionType(GizmoComponent comp) {
     switch (comp) {
         using enum GizmoComponent;
-        case MoveX: [[fallthrough]];
-        case MoveY: [[fallthrough]];
-        case MoveZ: return GizmoType::Move;
-        case RotateX: [[fallthrough]];
-        case RotateY: [[fallthrough]];
-        case RotateZ: [[fallthrough]];
+        case MoveX:           [[fallthrough]];
+        case MoveY:           [[fallthrough]];
+        case MoveZ:           return GizmoType::Move;
+        case RotateX:         [[fallthrough]];
+        case RotateY:         [[fallthrough]];
+        case RotateZ:         [[fallthrough]];
         case RotateTrackball: return GizmoType::Rotate;
-        default: return GizmoType::None;
+        default:              return GizmoType::None;
     }
 }
 
@@ -433,6 +433,14 @@ std::shared_ptr<Mesh> semicircle(vec3 center, vec3 normal, size_t segments) {
     return mesh;
 }
 
+std::shared_ptr<Mesh> lineArrow() {
+    auto mesh = std::make_shared<Mesh>(DrawType::Lines, ConnectivityType::Adjacency);
+    mesh->addBuffer(BufferType::PositionAttrib, util::makeBuffer(std::vector{vec3{0}, vec3{0}}));
+    mesh->addIndices(Mesh::MeshInfo{.dt = DrawType::Lines, .ct = ConnectivityType::Adjacency},
+                     util::makeIndexBuffer(std::vector<std::uint32_t>{0, 0, 1, 2, 1, 2, 3, 3}));
+    return mesh;
+}
+
 namespace gizmoresource {
 
 std::shared_ptr<Shader> flatShader() {
@@ -495,14 +503,35 @@ std::shared_ptr<Shader> lineShader() {
     }
 }
 
+std::shared_ptr<Shader> arrowShader() {
+    static std::weak_ptr<Shader> weakShader;
+
+    if (auto shader = weakShader.lock()) {
+        return shader;
+    } else {
+        shader = std::make_shared<Shader>("gizmoarrow.vert", "linerenderer.geom",
+                                          "linerenderer.frag", Shader::Build::No);
+
+        shader->getGeometryShaderObject()->addShaderDefine("ENABLE_ADJACENCY", "1");
+        shader->getVertexShaderObject()->clearInDeclarations();
+        shader->getVertexShaderObject()->addInDeclaration(
+            "in_Position", static_cast<int>(BufferType::PositionAttrib), "vec3");
+        shader->getVertexShaderObject()->addInDeclaration(
+            "in_Radii", static_cast<int>(BufferType::RadiiAttrib), "float");
+        shader->build();
+        shader->setLabel("GizmoShader (arrow)");
+        weakShader = shader;
+        return shader;
+    }
+}
+
 std::shared_ptr<Mesh> arrowMesh() {
     static std::weak_ptr<Mesh> weakMesh;
 
     if (auto mesh = weakMesh.lock()) {
         return mesh;
     } else {
-        mesh = meshutil::arrow(vec3{0.05f, 0.0f, 0.0f}, vec3{1.0f, 0.0f, 0.0f}, vec4{0.0f}, 0.03f,
-                               0.35f, 0.09f, 64);
+        mesh = lineArrow();
         weakMesh = mesh;
         return mesh;
     }
@@ -581,9 +610,19 @@ dmat4 orientationTransform(dvec3 axisDir, dvec3 axisNormal, dvec3 position, dvec
     return dmat4{1.0f};
 }
 
-void renderMoveGizmo(Shader& flatShader, const dmat4& widgetTransform, const Camera& camera,
-                     const GizmoData& gizmo, const GizmoConfig& config, GLenum pickingAttachmentId,
+void renderMoveGizmo(const dmat4& widgetTransform, const Camera& camera, const GizmoData& gizmo,
+                     const GizmoConfig& config, vec2 dims, GLenum pickingAttachmentId,
                      const GizmoResources& resources) {
+    auto& shader = resources.arrowShader();
+    const utilgl::Activate activeShader{&shader};
+
+    utilgl::setShaderUniforms(shader, camera, "camera");
+    shader.setUniform("screenDim", dims);
+    shader.setUniform("roundCaps", true);
+    shader.setUniform("defaultPickId", std::uint32_t{0});
+    shader.setUniform("widgetScaling", static_cast<float>(config.widgetSize) /
+                                           static_cast<float>(config.defaultWidgetSize));
+
     const auto viewDir{glm::normalize(dvec3{gizmo.basis[3]} - camera.getLookFrom())};
     constexpr dvec3 arrowDir{1.0, 0.0, 0.0};
     const auto* meshGL = resources.arrowMeshGL();
@@ -607,27 +646,31 @@ void renderMoveGizmo(Shader& flatShader, const dmat4& widgetTransform, const Cam
     // render move gizmo into picking buffer with correct depth ordering
     glEnable(GL_DEPTH_TEST);
     glDrawBuffer(pickingAttachmentId);
+    shader.setUniform("antialiasing", 0.0f);
+    shader.setUniform("lineWidth", config.pickingLineWidth);
     for (auto comp : activeComponents) {
         const auto axisId = std::to_underlying(gizmoComponentToAxis(comp));
         const auto axisDir{normalize(dvec3{gizmo.basis[axisId]})};
 
         trafo.setModelMatrix(util::rotation(arrowDir, axisDir));
-        utilgl::setShaderUniforms(flatShader, trafo, "geometry");
-        flatShader.setUniform("defaultColor", gizmoPickingColor(gizmo.globalPickingId, comp));
+        utilgl::setShaderUniforms(shader, trafo, "geometry");
+        shader.setUniform("defaultColor", gizmoPickingColor(gizmo.globalPickingId, comp));
         drawer.draw();
     }
 
     // render color parts of move gizmo without depth test to maintain blending
     glDisable(GL_DEPTH_TEST);
     glDrawBuffer(gl::GLenum::GL_COLOR_ATTACHMENT0);
+    shader.setUniform("antialiasing", 0.5f);
+    shader.setUniform("lineWidth", config.lineWidth);
     for (auto comp : activeComponents) {
         const auto axisId = std::to_underlying(gizmoComponentToAxis(comp));
         const auto axisDir{normalize(dvec3{gizmo.basis[axisId]})};
 
         trafo.setModelMatrix(util::rotation(arrowDir, axisDir));
-        utilgl::setShaderUniforms(flatShader, trafo, "geometry");
-        flatShader.setUniform("defaultColor",
-                              vec4{config.getAxisColor(axisId), getAlpha(comp, gizmo, config)});
+        utilgl::setShaderUniforms(shader, trafo, "geometry");
+        shader.setUniform("defaultColor",
+                          vec4{config.getAxisColor(axisId), getAlpha(comp, gizmo, config)});
         drawer.draw();
     }
 }
@@ -663,10 +706,7 @@ void renderRotateGizmo(const dmat4& widgetTransform, const Camera& camera, const
         utilgl::setShaderUniforms(lineShader, SpatialIdentity{o * trafo, widgetTransform},
                                   "geometry");
 
-        const auto pickId = gizmo.globalPickingId + std::to_underlying(comp);
-        const vec4 pickingColor{vec3{PickingManager::indexToColor(pickId)} / 255.0f, 1.0f};
-
-        lineShader.setUniform("defaultColor", pickingColor);
+        lineShader.setUniform("defaultColor", gizmoPickingColor(gizmo.globalPickingId, comp));
         lineShader.setUniform("antialiasing", 0.0f);
         lineShader.setUniform("lineWidth", config.pickingLineWidth);
         glDrawBuffer(pickingAttachmentId);
@@ -778,6 +818,12 @@ Shader& GizmoResources::lineShader() const {
     }
     return *lineShader_;
 }
+Shader& GizmoResources::arrowShader() const {
+    if (!arrowShader_) {
+        arrowShader_ = gizmoresource::arrowShader();
+    }
+    return *arrowShader_;
+}
 
 const MeshGL* GizmoResources::arrowMeshGL() const {
     if (!arrowMesh_) {
@@ -848,15 +894,21 @@ void renderGizmo(const ImageOutport& outport, const Camera& camera, const GizmoD
     const vec2 dims{outport.getDimensions()};
     auto& destImage = *outport.getEditableData()->getEditableRepresentation<ImageGL>();
 
-    const utilgl::CullFaceState cull{gl::GLenum::GL_BACK};
-    const utilgl::GlBoolState depthTest{GL_DEPTH_TEST, false};
-
-    auto& shader = resources.flatShader();
-    const utilgl::Activate activeFlatShader{&shader};
-    utilgl::setShaderUniforms(shader, camera, "camera");
-
     // trackball for picking in the background
     if (showRotate && config.trackballVisible) {
+        glEnable(gl::GLenum::GL_DEPTH_TEST);
+        const utilgl::CullFaceState cull{gl::GLenum::GL_FRONT};
+        // We don't want to override the existing contents in the picking buffer, e.g. other move
+        // and rotation indicators.
+        // Adjust the blending function so that the background alpha (DST_ALPHA) is used instead of
+        // the newly rendered fragments (SRC_ALPHA). Thus, only transparent pixels can be replaced.
+        const utilgl::BlendModeState blend{gl::GLenum::GL_ONE_MINUS_DST_ALPHA,
+                                           gl::GLenum::GL_DST_ALPHA};
+
+        auto& shader = resources.flatShader();
+        const utilgl::Activate activeFlatShader{&shader};
+        utilgl::setShaderUniforms(shader, camera, "camera");
+
         shader.setUniform("defaultColor", gizmoPickingColor(gizmo.globalPickingId,
                                                             GizmoComponent::RotateTrackball));
         utilgl::setShaderUniforms(shader, SpatialIdentity{dmat4{1.0}, widgetTransform}, "geometry");
@@ -866,16 +918,21 @@ void renderGizmo(const ImageOutport& outport, const Camera& camera, const GizmoD
         glDrawBuffer(destImage.getPickingAttachmentID());
         drawer.draw();
     }
+    const utilgl::GlBoolState depthTest{GL_DEPTH_TEST, false};
 
     // render move gizmo
     if (showMove) {
-        renderMoveGizmo(shader, widgetTransform, camera, gizmo, config,
+        renderMoveGizmo(widgetTransform, camera, gizmo, config, dims,
                         destImage.getPickingAttachmentID(), resources);
     }
 
     // render visible part of trackball only when hovered
     if (!interacting && showRotate && config.trackballVisible &&
         gizmo.hovered == GizmoComponent::RotateTrackball) {
+        const utilgl::CullFaceState cull{gl::GLenum::GL_BACK};
+        auto& shader = resources.flatShader();
+        const utilgl::Activate activeFlatShader{&shader};
+
         shader.setUniform("defaultColor", gizmo.hovered == GizmoComponent::RotateTrackball
                                               ? config.neutralColor
                                               : vec4{0.0f});
