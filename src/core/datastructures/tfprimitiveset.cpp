@@ -115,22 +115,12 @@ void TFPrimitiveSet::setMode(PrimitiveSetMode mode) {
     if (mode_ != mode) {
         // We have to ensure that all points are in 0-1 range before changing mode
         if (mode == PrimitiveSetMode::Relative) {
-            DataMapper dm{getRange()};
-            if (dm.mapFromValueToNormalized(0.5) < 0.5) {
-                std::ranges::for_each(*this, [&](auto& prim) {
-                    prim.setPosition(
-                        std::clamp(dm.mapFromValueToNormalized(prim.getPosition()), 0.0, 1.0));
-                });
-            } else {
-                std::ranges::for_each(*this | std::views::reverse, [&](auto& prim) {
-                    prim.setPosition(
-                        std::clamp(dm.mapFromValueToNormalized(prim.getPosition()), 0.0, 1.0));
-                });
-            }
+            const DataMapper dm{getRange()};
+            setMode(mode, dm);
+        } else {
+            mode_ = mode;
+            notifyTFModeChanged(*this, mode_);
         }
-
-        mode_ = mode;
-        notifyTFModeChanged(*this, mode_);
     }
 }
 
@@ -138,33 +128,81 @@ void TFPrimitiveSet::setMode(PrimitiveSetMode mode, const DataMapper& dm) {
     if (mode_ != mode) {
 
         beginBulkUpdate();
+
         if (mode == PrimitiveSetMode::Absolute) {
             // Change the mode before updating values.
             mode_ = mode;
             notifyTFModeChanged(*this, mode_);
 
-            if (dm.mapFromNormalizedToValue(0.5) < 0.5) {
-                std::ranges::for_each(*this, [&](auto& prim) {
-                    prim.setPosition(dm.mapFromNormalizedToValue(prim.getPosition()));
-                });
+            // The displacement of a point, newPos - oldPos, is affine in its position and
+            // increasing iff the width of the value range is >= 1.0. The pivot separates the
+            // points moving left from the points moving right.
+            const bool increasing = dm.valueRange.y - dm.valueRange.x >= 1.0;
+            const auto displacement = [&](const auto& prim) {
+                return dm.mapFromNormalizedToValue(prim.getPosition()) - prim.getPosition();
+            };
+            const auto pivot =
+                increasing
+                    ? std::ranges::lower_bound(*this, 0.0, std::ranges::less{}, displacement)
+                    : std::ranges::lower_bound(*this, 0.0, std::ranges::greater{}, displacement);
+            const auto left = std::ranges::subrange(begin(), pivot);
+            const auto right = std::ranges::subrange(pivot, end());
+
+            const auto toValue = [&dm](TFPrimitive& prim) {
+                prim.setPosition(dm.mapFromNormalizedToValue(prim.getPosition()));
+            };
+
+            if (increasing) {
+                // Points left of the pivot move left and are updated in ascending order, points
+                // right of the pivot move right and are updated in descending order, so that the
+                // relative order of the points is preserved at every step.
+                std::ranges::for_each(left, toValue);
+                std::ranges::for_each(right | std::views::reverse, toValue);
             } else {
-                std::ranges::for_each(*this | std::views::reverse, [&](auto& prim) {
-                    prim.setPosition(dm.mapFromNormalizedToValue(prim.getPosition()));
-                });
+                // Points left of the pivot move right, points right of the pivot move left.
+                std::ranges::for_each(left | std::views::reverse, toValue);
+                std::ranges::for_each(right, toValue);
             }
         } else {
+
+            // The displacement of a point, newPos - oldPos, is affine in its position and
+            // increasing iff the width of the value range is < 1.0. The pivot separates the
+            // points moving left from the points moving right.
+            const bool increasing = dm.valueRange.y - dm.valueRange.x < 1.0;
+            const auto displacement = [&](const auto& prim) {
+                return dm.mapFromValueToNormalized(prim.getPosition()) - prim.getPosition();
+            };
+            const auto pivot =
+                increasing
+                    ? std::ranges::lower_bound(*this, 0.0, std::ranges::less{}, displacement)
+                    : std::ranges::lower_bound(*this, 0.0, std::ranges::greater{}, displacement);
+            const auto left = std::ranges::subrange(begin(), pivot);
+            const auto right = std::ranges::subrange(pivot, end());
+
+            auto toNormalized = [&dm](TFPrimitive& prim) {
+                prim.setPosition(dm.mapFromValueToNormalized(prim.getPosition()));
+            };
             // Change Values before updating the mode
-            if (dm.mapFromValueToNormalized(0.5) < 0.5) {
-                std::ranges::for_each(*this, [&](auto& prim) {
-                    prim.setPosition(
-                        std::clamp(dm.mapFromValueToNormalized(prim.getPosition()), 0.0, 1.0));
-                });
+            if (increasing) {
+                // Points left of the pivot move left and are updated in ascending order, points
+                // right of the pivot move right and are updated in descending order, so that the
+                // relative order of the points is preserved at every step.
+                std::ranges::for_each(left, toNormalized);
+                std::ranges::for_each(right | std::views::reverse, toNormalized);
             } else {
-                std::ranges::for_each(*this | std::views::reverse, [&](auto& prim) {
-                    prim.setPosition(
-                        std::clamp(dm.mapFromValueToNormalized(prim.getPosition()), 0.0, 1.0));
-                });
+                // Points left of the pivot move right, points right of the pivot move left.
+                std::ranges::for_each(left | std::views::reverse, toNormalized);
+                std::ranges::for_each(right, toNormalized);
             }
+
+            // Clamp range to 0,1 before changing mode, and without changing the order of points.
+            std::ranges::for_each(*this, [](TFPrimitive& prim) {
+                prim.setPosition(glm::min(prim.getPosition(), 1.0));
+            });
+            std::ranges::for_each(*this | std::views::reverse, [](TFPrimitive& prim) {
+                prim.setPosition(glm::max(prim.getPosition(), 0.0));
+            });
+
             mode_ = mode;
             notifyTFModeChanged(*this, mode_);
         }
