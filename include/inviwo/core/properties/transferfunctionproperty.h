@@ -257,6 +257,9 @@ public:
     virtual void onTFPrimitiveChanged(const TFPrimitiveSet& set, const TFPrimitive& p) override;
     virtual void onTFModeChanged(const TFPrimitiveSet& set, PrimitiveSetMode type) override;
 
+    virtual void onTFBeginBulkUpdate(const TFPrimitiveSet& set) override;
+    virtual void onTFEndBulkUpdate(const TFPrimitiveSet& set) override;
+
 private:
     ValueWrapper<TransferFunction> tf_;
 
@@ -268,6 +271,7 @@ private:
     TFLookupTable lookup_;
     TFData data_;
     bool invalidLookup_;
+    bool bulkUpdate_;
 };
 
 }  // namespace inviwo

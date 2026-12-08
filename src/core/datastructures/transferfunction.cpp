@@ -89,7 +89,7 @@ std::vector<TFPrimitiveData> TransferFunction::simplify(const std::vector<TFPrim
     // Iteratively remove the point with the smallest error until the error gets larger then delta
     // or only 2 points are left
     auto toRemove = nextToRemove();
-    while (error(toRemove) < delta && simple.size() > 2) {
+    while (simple.size() > 2 && error(toRemove) < delta) {
         simple.erase(simple.begin() + toRemove);
         toRemove = nextToRemove();
     }

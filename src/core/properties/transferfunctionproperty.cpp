@@ -75,7 +75,8 @@ TransferFunctionProperty::TransferFunctionProperty(std::string_view identifier,
     , histogramSelection_("histogramSelection", histogramSelectionAll)
     , lookup_{}
     , data_{std::move(port)}
-    , invalidLookup_{true} {
+    , invalidLookup_{true}
+    , bulkUpdate_{false} {
 
     tf_.value.addObserver(this);
 }
@@ -108,7 +109,8 @@ TransferFunctionProperty::TransferFunctionProperty(const TransferFunctionPropert
     , histogramSelection_(rhs.histogramSelection_)
     , lookup_{}
     , data_{rhs.data_}
-    , invalidLookup_{true} {
+    , invalidLookup_{true}
+    , bulkUpdate_{false} {
 
     tf_.value.addObserver(this);
 }
@@ -251,15 +253,15 @@ void TransferFunctionProperty::set(const IsoTFProperty* p) { set(p->tf_.get()); 
 
 void TransferFunctionProperty::onTFPrimitiveAdded(const TFPrimitiveSet&, TFPrimitive&) {
     invalidLookup_ = true;
-    propertyModified();
+    if (!bulkUpdate_) propertyModified();
 }
 void TransferFunctionProperty::onTFPrimitiveRemoved(const TFPrimitiveSet&, TFPrimitive&) {
     invalidLookup_ = true;
-    propertyModified();
+    if (!bulkUpdate_) propertyModified();
 }
 void TransferFunctionProperty::onTFPrimitiveChanged(const TFPrimitiveSet&, const TFPrimitive&) {
     invalidLookup_ = true;
-    propertyModified();
+    if (!bulkUpdate_) propertyModified();
 }
 void TransferFunctionProperty::onTFModeChanged(const TFPrimitiveSet&, PrimitiveSetMode) {
     invalidLookup_ = true;
@@ -267,6 +269,14 @@ void TransferFunctionProperty::onTFModeChanged(const TFPrimitiveSet&, PrimitiveS
     setInvalidationLevel(InvalidationLevel::InvalidResources);
     propertyModified();
     setInvalidationLevel(level);
+}
+
+void TransferFunctionProperty::onTFBeginBulkUpdate(const TFPrimitiveSet&) {
+    bulkUpdate_ = true;
+}
+void TransferFunctionProperty::onTFEndBulkUpdate(const TFPrimitiveSet&) {
+    bulkUpdate_ = false;
+    propertyModified();
 }
 
 }  // namespace inviwo

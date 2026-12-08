@@ -34,7 +34,9 @@
 
 #include <inviwo/core/datastructures/tfprimitiveset.h>
 #include <inviwo/core/datastructures/transferfunction.h>
+#include <inviwo/core/datastructures/datamapper.h>
 
+#include <algorithm>
 #include <iostream>
 
 namespace inviwo {
@@ -68,6 +70,46 @@ TEST(TFSampling, step) {
 
     EXPECT_EQ(color1, tf.sample(0.4));
     EXPECT_EQ(color2, tf.sample(0.6));
+}
+
+namespace {
+
+// Verifies that the primitives stay sorted during every intermediate update
+struct OrderCheckingObserver : TFPrimitiveSetObserver {
+    virtual void onTFPrimitiveChanged(const TFPrimitiveSet& set, const TFPrimitive&) override {
+        EXPECT_TRUE(std::ranges::is_sorted(set, std::ranges::less{}, &TFPrimitive::getPosition));
+    }
+};
+
+}  // namespace
+
+TEST(TFSetMode, toAbsoluteNarrowRange) {
+    // value range width < 1: both points move right, the right one with the smaller displacement,
+    // so they have to be updated in descending order to stay sorted at all times
+    TransferFunction tf{{{.pos = 0.0, .color = vec4{1.0f}}, {.pos = 0.01, .color = vec4{1.0f}}}};
+    OrderCheckingObserver observer;
+    tf.addObserver(&observer);
+
+    tf.setMode(PrimitiveSetMode::Absolute, DataMapper{dvec2{0.5, 0.6}});
+
+    ASSERT_EQ(size_t{2}, tf.size());
+    EXPECT_DOUBLE_EQ(0.5, tf[0].getPosition());
+    EXPECT_DOUBLE_EQ(0.501, tf[1].getPosition());
+}
+
+TEST(TFSetMode, toRelativeWideRange) {
+    // value range width >= 1: both points move left, the left one with the larger displacement,
+    // so they have to be updated in ascending order to stay sorted at all times
+    TransferFunction tf{{{.pos = 90.0, .color = vec4{1.0f}}, {.pos = 99.0, .color = vec4{1.0f}}},
+                        PrimitiveSetMode::Absolute};
+    OrderCheckingObserver observer;
+    tf.addObserver(&observer);
+
+    tf.setMode(PrimitiveSetMode::Relative, DataMapper{dvec2{-100.0, 100.0}});
+
+    ASSERT_EQ(size_t{2}, tf.size());
+    EXPECT_DOUBLE_EQ(0.95, tf[0].getPosition());
+    EXPECT_DOUBLE_EQ(0.995, tf[1].getPosition());
 }
 
 TEST(TFSampling, linear) {
