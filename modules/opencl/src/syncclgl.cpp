@@ -73,7 +73,7 @@ SyncCLGL::SyncCLGL(const cl::Context& context, const cl::CommandQueue& queue)
 
         // Get sync point from OpenGL to be used when acquiring objects
         // Note that glFenceSync is supported since it exit in OpenGl 3.2 and higher
-        glFenceSync_ = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, GL_UNUSED_BIT);
+        glFenceSync_ = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, GLbitfield{0});
     } else {
         // clCreateEventFromGLsync not supported.
         // We need to use a slower synchronization
@@ -146,9 +146,9 @@ void SyncCLGL::releaseAllGLObjects(const std::vector<cl::Event>* waitForEvents, 
             queue_.enqueueReleaseGLObjects(&syncedObjects_, waitForEvents, releaseEventPtr);
             // Synchronize OpenCL and OpenGL
             GLsync clSync =
-                glCreateSyncFromCLeventARB(context_(), (*releaseEventPtr)(), gl::UnusedMask{0});
+                glCreateSyncFromCLeventARB(context_(), (*releaseEventPtr)(), GLbitfield{0});
             // without stalling CPU-thread:
-            glWaitSync(clSync, GL_UNUSED_BIT, GL_TIMEOUT_IGNORED);
+            glWaitSync(clSync, GLbitfield{0}, GL_TIMEOUT_IGNORED);
         } else {
             queue_.enqueueReleaseGLObjects(&syncedObjects_, waitForEvents, event);
             queue_.finish();
