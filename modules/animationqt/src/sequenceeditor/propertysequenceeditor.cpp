@@ -53,7 +53,7 @@
 #include <modules/qtwidgets/inviwoqtutils.h>
 #include <modules/qtwidgets/properties/collapsiblegroupboxwidgetqt.h>
 #include <modules/qtwidgets/properties/propertywidgetqt.h>
-#include <modules/qtwidgets/properties/doublevaluedragspinbox.h>
+#include <modules/qtwidgets/numberwidget.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -83,7 +83,8 @@ public:
         : QWidget(parent)
         , keyframe_(keyframe)
         , sequenceEditorWidget_(parent)
-        , timeSpinner_(new DoubleValueDragSpinBox()) {
+        , time_(new NumberWidget<double>{NumberWidgetConfig{
+              .interaction = NumberWidgetConfig::Interaction::Dragging, .barVisible = false}}) {
 
         auto& propTrack = dynamic_cast<BasePropertyTrack&>(parent->getTrack());
 
@@ -99,20 +100,18 @@ public:
         layout->setContentsMargins(0, 0, 0, 0);
         layout->setSpacing(utilqt::refSpacePx(this));
 
-        timeSpinner_->setValue(keyframe.getTime().count());
-        timeSpinner_->setSingleStep(0.1);
-        timeSpinner_->setDecimals(3);
-        timeSpinner_->setMaximum(10000.0);
-        timeSpinner_->setToolTip("Time [s]");
+        time_->setValue(keyframe.getTime().count());
+        time_->setIncrement(0.01);
+        time_->setMinValue(0.0, ConstraintBehavior::Immutable);
+        time_->setMaxValue(1000.0, ConstraintBehavior::Ignore);
+        time_->setToolTip("Time [s]");
 
-        connect(timeSpinner_,
-                static_cast<void (DoubleValueDragSpinBox::*)(double)>(
-                    &DoubleValueDragSpinBox::valueChanged),
-                this, [this](double t) { keyframe_.setTime(Seconds(t)); });
-        connect(timeSpinner_, &DoubleValueDragSpinBox::editingFinished, this,
-                [this]() { keyframe_.setTime(Seconds(timeSpinner_->value())); });
+        connect(time_, &NumberWidget<double>::valueChanged, this,
+                [this]() { keyframe_.setTime(Seconds{time_->getValue()}); });
+        connect(time_, &NumberWidget<double>::editingFinished, this,
+                [this]() { keyframe_.setTime(Seconds{time_->getValue()}); });
 
-        layout->addWidget(timeSpinner_);
+        layout->addWidget(time_);
 
         property_.reset(propTrack.getProperty()->clone());
         propTrack.setPropertyFromKeyframe(property_.get(), &keyframe);
@@ -122,29 +121,33 @@ public:
         property_->setOwner(nullptr);
 
         auto propWidget = util::getPropertyWidgetFactory()->create(property_.get());
-        propertyWidget_ = static_cast<PropertyWidgetQt*>(propWidget.release());
+        propertyWidget_ = util::dynamic_unique_ptr_cast<PropertyWidgetQt>(std::move(propWidget));
+        if (!propertyWidget_) {
+            throw Exception{SourceContext{}, "Failed to create property widget for '{}'",
+                            property_->getClassIdentifier()};
+        }
+
+        layout->addWidget(propertyWidget_.get());
+        propertyWidget_->initState();
 
         if (auto* label = propertyWidget_->findChild<EditableLabelQt*>()) {
             // Do not repeat information (Track name in PropertySequenceEditor) for each property
             label->setVisible(false);
         }
-        if (auto* collapsibleWidget = dynamic_cast<CollapsibleGroupBoxWidgetQt*>(propertyWidget_)) {
-            collapsibleWidget->initState();
-            if (auto* cameraProperty = dynamic_cast<CameraProperty*>(property_.get())) {
-                // HACK: Only show relevant properties for the CameraTrack
-                // We should delegate this in case more properties need this
-                const std::vector<Property*> properties = cameraProperty->getPropertiesRecursive();
-                for (auto* prop : properties) {
-                    const auto keepProperties = {"lookFrom", "lookTo", "lookUp"};
-                    if (std::ranges::none_of(keepProperties, [prop](const auto& v) {
-                            return v == prop->getIdentifier();
-                        })) {
-                        prop->setVisible(false);
-                    }
+        if (auto* cameraProperty = dynamic_cast<CameraProperty*>(property_.get())) {
+            // HACK: Only show relevant properties for the CameraTrack
+            // We should delegate this in case more properties need this
+            const std::vector<Property*> properties = cameraProperty->getPropertiesRecursive();
+            for (auto* prop : properties) {
+                const auto keepProperties = {"lookFrom", "lookTo", "lookUp"};
+                if (std::ranges::none_of(keepProperties, [prop](const auto& v) {
+                        return v == prop->getIdentifier();
+                    })) {
+                    prop->setVisible(false);
                 }
             }
         }
-        layout->addWidget(propertyWidget_);
+
         outerLayout->addLayout(layout);
 
         // Per-keyframe easing controls
@@ -168,19 +171,14 @@ public:
             setEasingComboBox(easingOut_, baseKeyframe_->getEaseOut());
             setEasingComboBox(easingIn_, baseKeyframe_->getEaseIn());
 
-            connect(easingOut_,
-                    static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this,
-                    [this](int) {
-                        const auto easeOut =
-                            easingOut_->currentData().value<std::optional<EasingType>>();
-                        baseKeyframe_->setEaseOut(easeOut);
-                    });
-            connect(
-                easingIn_, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
-                this, [this](int) {
-                    const auto easeIn = easingIn_->currentData().value<std::optional<EasingType>>();
-                    baseKeyframe_->setEaseIn(easeIn);
-                });
+            connect(easingOut_, &QComboBox::currentIndexChanged, this, [this](int) {
+                const auto easeOut = easingOut_->currentData().value<std::optional<EasingType>>();
+                baseKeyframe_->setEaseOut(easeOut);
+            });
+            connect(easingIn_, &QComboBox::currentIndexChanged, this, [this](int) {
+                const auto easeIn = easingIn_->currentData().value<std::optional<EasingType>>();
+                baseKeyframe_->setEaseIn(easeIn);
+            });
 
             auto* easingLayout = new QHBoxLayout();
             easingLayout->setContentsMargins(0, 0, 0, 0);
@@ -196,15 +194,7 @@ public:
         setLayout(outerLayout);
     }
 
-    virtual ~PropertyEditorWidget() {
-        if (propertyWidget_) {
-            // We need to manually remove and delete the propertyWidget_ since the destructor of
-            // propertyWidget_ tries to use the property. If we do not remove it, it will be
-            // destroyed in QWidgets destructor which is called after this destructor, hence, the
-            // property has been destroyed.
-            delete propertyWidget_;
-        }
-    }
+    virtual ~PropertyEditorWidget() = default;
 
     static void setEasingComboBox(QComboBox* comboBox, std::optional<EasingType> easing) {
         if (easing) {
@@ -215,7 +205,7 @@ public:
     }
 
     virtual void onKeyframeTimeChanged(Keyframe* key, Seconds) override {
-        timeSpinner_->setValue(key->getTime().count());
+        time_->setValue(key->getTime().count());
         sequenceEditorWidget_->setReorderNeeded();
     }
 
@@ -245,8 +235,14 @@ private:
     SequenceEditorWidget* sequenceEditorWidget_{nullptr};
 
     std::unique_ptr<Property> property_{nullptr};
-    PropertyWidgetQt* propertyWidget_{nullptr};
-    DoubleValueDragSpinBox* timeSpinner_{nullptr};
+
+    // We need to remove and delete the propertyWidget_ since the destructor of
+    // propertyWidget_ tries to use the property. If we do not remove it, it will be
+    // destroyed in QWidgets destructor which is called after this destructor, hence, the
+    // property has been destroyed.
+    std::unique_ptr<PropertyWidgetQt> propertyWidget_{nullptr};
+
+    NumberWidget<double>* time_{nullptr};
     QComboBox* easingOut_{nullptr};
     QComboBox* easingIn_{nullptr};
 };

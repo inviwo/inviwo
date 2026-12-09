@@ -86,7 +86,7 @@ WorkspaceAnimations::WorkspaceAnimations(InviwoApplication* app, AnimationManage
                           .onRemove =
                               [&](std::unique_ptr<Animation>& anim, size_t) {
                                   // Previously last element was removed
-                                  onChanged_.invoke(size(), *anim);
+                                  onChanged.invoke(size(), *anim);
                               }});
 
         // Failsafe in case no animation was found
@@ -96,7 +96,7 @@ WorkspaceAnimations::WorkspaceAnimations(InviwoApplication* app, AnimationManage
         setMainAnimation(*animations_[std::min(mainAnimation, size() - 1)]);
     });
 
-    onChanged_.add([app = app_](size_t, Animation&) { app->getWorkspaceManager()->setModified(); });
+    onChanged.add([app = app_](size_t, Animation&) { app->getWorkspaceManager()->setModified(); });
 }
 
 WorkspaceAnimations::~WorkspaceAnimations() = default;
@@ -155,7 +155,7 @@ void WorkspaceAnimations::addInternal(std::vector<std::unique_ptr<Animation>>::i
         track.addObserver(this);
     }
 
-    onChanged_.invoke(std::distance(animations_.begin(), aniIt), **aniIt);
+    onChanged.invoke(std::distance(animations_.begin(), aniIt), **aniIt);
 }
 
 Animation& WorkspaceAnimations::insert(size_t index, std::string_view name) {
@@ -176,7 +176,7 @@ void WorkspaceAnimations::erase(const_iterator position) {
     if (size() == 1) {
         animations_[0]->clear();
         animations_[0]->setName("Animation 1");
-        onChanged_.invoke(0, *animations_[0]);
+        onChanged.invoke(0, *animations_[0]);
         return;
     }
     // Upgrade iter
@@ -187,10 +187,11 @@ void WorkspaceAnimations::erase(const_iterator position) {
         const auto newMain = pos == animations_.begin() ? pos + 1 : pos - 1;
         mainAnimation_.set(**newMain);
     }
-    auto anim = std::move(*pos);
+    auto anim = std::move(*pos); // Keep the animation alive until after the onChange call. 
+    const auto oldIndex = std::distance(animations_.begin(), pos);
     animations_.erase(pos);
 
-    onChanged_.invoke(std::distance(animations_.begin(), pos), *anim);
+    onChanged.invoke(oldIndex, *anim);
 }
 
 void WorkspaceAnimations::clear() {

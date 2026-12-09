@@ -77,14 +77,6 @@ class IVW_MODULE_ANIMATION_API WorkspaceAnimations : public AnimationControllerO
                                                      public KeyframeSequenceObserver,
                                                      public KeyframeObserver {
 public:
-    /**
-     * Called when an Animation is added or removed.
-     * In case of removal: The supplied Animation will be removed from WorkspaceAnimation before
-     * this function is called, but it will not be deleted until after this call.
-     * @param Index of changed Animation (as it was before removal)
-     * @param Reference to the added/removed Animation.
-     */
-    using OnChangedDispatcher = Dispatcher<void(size_t, Animation&)>;
     WorkspaceAnimations(InviwoApplication* app, AnimationManager& manager, AnimationModule& module);
     WorkspaceAnimations(const WorkspaceAnimations&) = delete;
     WorkspaceAnimations(WorkspaceAnimations&&) = delete;
@@ -145,7 +137,15 @@ public:
     const_iterator find(const Animation* anim) const;
     iterator find(const Animation* anim);
 
-    OnChangedDispatcher onChanged_;  // Fired when animations are added/removed
+    /**
+     * Called when an Animation is added or removed.
+     * In case of removal: The supplied Animation will be removed from WorkspaceAnimation before
+     * this function is called, but it will not be deleted until after this call.
+     * @param Index of changed Animation (as it was before removal)
+     * @param Reference to the added/removed Animation.
+     */
+    using OnChangedDispatcher = Dispatcher<void(size_t, Animation&)>;
+    OnChangedDispatcher onChanged;  // Fired when animations are added/removed
 
 private:
     void onAnyChange();

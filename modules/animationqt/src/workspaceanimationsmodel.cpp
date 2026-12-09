@@ -50,7 +50,7 @@ namespace inviwo::animation {
 AnimationsModel::AnimationsModel(WorkspaceAnimations& animations, QObject* parent)
     : QAbstractListModel(parent), animations_{animations} {
 
-    onChangedHandle_ = animations_.onChanged_.add([this](size_t index, Animation& anim) {
+    onChangedHandle_ = animations_.onChanged.add([this](size_t index, Animation& anim) {
         const auto it = animations_.find(&anim);
         if (it != animations_.end()) {
             anim.addObserver(this);
@@ -58,7 +58,8 @@ AnimationsModel::AnimationsModel(WorkspaceAnimations& animations, QObject* paren
             anim.removeObserver(this);
         }
         const auto idx = createIndex(static_cast<int>(index), 0);
-        emit dataChanged(idx, idx);
+        const auto end = createIndex(static_cast<int>(animations_.size()), 0);
+        emit dataChanged(idx, end);
     });
 }
 
@@ -135,9 +136,8 @@ void AnimationsModel::onNameChanged(Animation* anim) {
 
     if (const auto it = animations_.find(anim); it != animations_.end()) {
         const auto index = static_cast<int>(std::distance(animations_.begin(), it));
-        const auto fromI = createIndex(static_cast<int>(index), 0);
-        const auto toI = createIndex(static_cast<int>(index), 0);
-        emit dataChanged(fromI, toI);
+        const auto idx = createIndex(static_cast<int>(index), 0);
+        emit dataChanged(idx, idx);
     }
 }
 
