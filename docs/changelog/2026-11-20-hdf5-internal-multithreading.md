@@ -1,0 +1,4 @@
+# HDF5 internal multithreading
+
+The hdf5 module now enables the HDF5 library's internal thread pool (`H5TSset_internal_threads`, HDF5 >= 2.3.0) at module initialization. With it, a single `H5Dread` of a chunked, filtered dataset decompresses its chunks concurrently (disk reads and the memory scatter are still serialized by the library), giving roughly 3x faster reads of shuffle+deflate volumes. The thread count is exposed as the `HDF5Settings::internalThreads_` module setting (default: hardware concurrency, 0 or 1 disables the pool). Note that this does not make the HDF5 API thread-safe; all HDF5 calls must still be serialized through `hdf5::Handle::globalMutex()`.
+Since vcpkg does not yet ship HDF5 2.3.0, `tools/vcpkg/hdf5` is an overlay port pinned to the `hdf5_2_3_0` release branch. Remove it once vcpkg provides hdf5 >= 2.3.0. Older HDF5 versions still build; the setting is then read-only and has no effect.
