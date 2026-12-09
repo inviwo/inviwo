@@ -44,7 +44,7 @@ function(ivw_make_unittest_target name target)
     set(options "NO_PCH")
     set(oneValueArgs )
     set(multiValueArgs )
-    cmake_parse_arguments(ARG "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})s
+    cmake_parse_arguments(ARG "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
     # Check if there are any tests
     if(NOT IVW_TEST_UNIT_TESTS OR NOT ${CMAKE_PROJECT_NAME}_UNITTEST_FILES)

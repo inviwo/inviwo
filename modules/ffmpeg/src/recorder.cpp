@@ -33,6 +33,8 @@
 #include <inviwo/core/util/logcentral.h>
 #include <inviwo/core/util/indexmapper.h>
 
+#include <glm/gtc/type_ptr.hpp>
+
 extern "C" {
 
 #include <libavformat/avformat.h>
