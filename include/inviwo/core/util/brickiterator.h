@@ -33,6 +33,8 @@
 #include <inviwo/core/util/assertion.h>
 #include <inviwo/core/util/glmvec.h>
 
+#include <glm/vector_relational.hpp>
+
 #include <iterator>
 #include <algorithm>
 

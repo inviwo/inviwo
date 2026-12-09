@@ -34,6 +34,8 @@
 #include <inviwo/core/io/serialization/serializationexception.h>
 #include <inviwo/core/util/safecstr.h>
 
+#include <ostream>
+
 #include <filesystem>
 
 namespace inviwo {

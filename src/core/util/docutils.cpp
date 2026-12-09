@@ -29,6 +29,8 @@
 
 #include <inviwo/core/util/docutils.h>
 
+#include <sstream>
+
 namespace inviwo::utildoc {
 
 TableBuilder::TableBuilder(Document::DocumentHandle handle, const Document::PathComponent& pos,

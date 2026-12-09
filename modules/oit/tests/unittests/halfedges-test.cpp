@@ -38,6 +38,7 @@
 #include <inviwo/core/datastructures/buffer/bufferramprecision.h>
 
 #include <inviwo/core/util/indexmapper.h>
+#include <inviwo/core/util/glm.h>
 
 #include <modules/base/algorithm/meshutils.h>
 

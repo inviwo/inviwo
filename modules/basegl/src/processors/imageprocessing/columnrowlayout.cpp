@@ -77,6 +77,7 @@
 #include <glm/vec2.hpp>
 #include <glm/gtx/vec_swizzle.hpp>
 #include <glm/vector_relational.hpp>
+#include <glm/gtx/transform.hpp>
 
 namespace inviwo {
 class Deserializer;
