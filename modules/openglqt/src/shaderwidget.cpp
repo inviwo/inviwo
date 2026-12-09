@@ -83,12 +83,14 @@ class QCloseEvent;
 
 namespace inviwo {
 
-ShaderWidget::ShaderWidget(ShaderObject* obj, QWidget* parent)
-    : InviwoDockWidget(utilqt::toQString(obj->getFileName()) + "[*]", parent, "ShaderEditorWidget")
+ShaderWidget::ShaderWidget(ShaderObject* obj, std::string_view label, QWidget* parent)
+    : InviwoDockWidget(
+          utilqt::toQString(fmt::format("{}{}[*]", obj->getFileName(),
+                                        (label.empty() ? "" : fmt::format(" ({})", label)))),
+          parent, "ShaderEditorWidget")
     , obj_{obj}
     , shaderObjOnChange_{obj->onChange([this](ShaderObject*) { shaderObjectChanged(); })}
     , shaderCode_(new CodeEdit{this}) {
-
     setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     resize(utilqt::emToPx(this, QSizeF(50, 70)));  // default size
     setFloating(true);
