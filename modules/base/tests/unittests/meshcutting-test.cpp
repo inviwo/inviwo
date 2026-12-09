@@ -81,7 +81,7 @@ TEST(MeshCutting, BarycentricInsidePolygon) {
 TEST(MeshCutting, SutherlandHodgman) {
 
     const glm::u32vec3 triangle{0, 1, 2};
-    const Plane plane{dvec3{0, 0, 0}, dvec3{0, 1, 0}};
+    const Plane plane{dvec3{0, 0, 0}, dvec3{0, -1, 0}};
     std::vector<vec3> positions{vec3{-1, -1, 0}, vec3{1, -1, 0}, vec3{0, 1, 0}};
     std::vector<std::uint32_t> indicesVec{};
     const meshutil::detail::InterpolateFunctor addInterpolatedVertex =

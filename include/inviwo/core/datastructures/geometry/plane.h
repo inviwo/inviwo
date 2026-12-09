@@ -105,17 +105,17 @@ public:
     dvec3 projectPoint(const dvec3& p) const;
 
     /**
-     * Check if point is on positive side of plane.
+     * Check if @p point lies in the negative halfspace of the plane.
      * @verbatim
               Plane
                 |
                 |-> normal
-      (outside) |  (inside)
+      (inside)  |  (outside)
      @endverbatim
      *
      * @see Plane::distance
      * @param point to check
-     * @return true if on positive side of normal or on the plane, otherwise false
+     * @return true if @p point lies in the negative halfspace
      */
     bool isInside(const dvec3& point) const;
 

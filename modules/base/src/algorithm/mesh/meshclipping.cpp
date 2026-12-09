@@ -319,14 +319,14 @@ static void capHoles(std::vector<glm::u32vec2>& edges, const Plane& plane,
             glm::cross(dvec3{positions[loop[0]]} - center, dvec3{positions[loop[1]]} - center);
         const auto dir = glm::dot(plane.getNormal(), orientation);
 
-        const auto centerIndex = addInterpolatedVertex(loop, weights, vec3{-plane.getNormal()});
+        const auto centerIndex = addInterpolatedVertex(loop, weights, vec3{plane.getNormal()});
         for (size_t i = 0; i < loop.size(); ++i) {
             const auto j = (i + 1) % loop.size();
             indices.push_back(centerIndex);
             indices.push_back(
-                addInterpolatedVertex({loop[dir < 0 ? i : j]}, {1.0f}, vec3{-plane.getNormal()}));
+                addInterpolatedVertex({loop[dir < 0 ? j : i]}, {1.0f}, vec3{plane.getNormal()}));
             indices.push_back(
-                addInterpolatedVertex({loop[dir < 0 ? j : i]}, {1.0f}, vec3{-plane.getNormal()}));
+                addInterpolatedVertex({loop[dir < 0 ? i : j]}, {1.0f}, vec3{plane.getNormal()}));
         }
     }
 }

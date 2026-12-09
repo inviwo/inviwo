@@ -47,7 +47,7 @@ double Plane::distance(const dvec3& p) const { return glm::dot(p - point_, norma
 
 dvec3 Plane::projectPoint(const dvec3& p) const { return p - distance(p) * normal_; }
 
-bool Plane::isInside(const dvec3& p) const { return distance(p) >= 0.f; }
+bool Plane::isInside(const dvec3& p) const { return distance(p) <= 0.f; }
 
 bool Plane::perpendicularToPlane(const dvec3& p) const {
     return (glm::abs(glm::dot(normal_, p)) < glm::epsilon<double>());

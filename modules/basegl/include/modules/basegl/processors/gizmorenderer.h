@@ -53,7 +53,7 @@ public:
     static const ProcessorInfo processorInfo_;
 
 private:
-    DataInport<GizmoData> inport_;
+    FlatMultiDataInport<GizmoData> inport_;
     ImageInport imageInport_;
     ImageOutport outport_;
 
