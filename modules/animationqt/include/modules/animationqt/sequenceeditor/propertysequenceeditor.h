@@ -57,11 +57,11 @@ public:
 
     static std::string classIdentifier();
 
-protected:
-    virtual QWidget* create(Keyframe* key) override;
-
     // ValueKeyframeSequenceObserver overloads
     virtual void onValueKeyframeSequenceInterpolationDidChange(ValueKeyframeSequence* seq) override;
+
+protected:
+    virtual QWidget* create(Keyframe* key) override;
 
 private:
     QComboBox* interpolation_{nullptr};
