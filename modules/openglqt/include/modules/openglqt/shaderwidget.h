@@ -51,13 +51,14 @@ class CodeEdit;
 
 class IVW_MODULE_OPENGLQT_API ShaderWidget : public InviwoDockWidget {
 public:
-    explicit ShaderWidget(ShaderObject* obj, QWidget* parent = nullptr);
+    explicit ShaderWidget(ShaderObject* obj, std::string_view label = {},
+                          QWidget* parent = nullptr);
     virtual ~ShaderWidget();
+
+    virtual bool eventFilter(QObject* obj, QEvent* event) override;
 
 protected:
     virtual void closeEvent(QCloseEvent* event) override;
-
-    virtual bool eventFilter(QObject* obj, QEvent* event) override;
 
 private:
     void save();

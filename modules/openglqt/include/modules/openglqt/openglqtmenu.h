@@ -58,7 +58,7 @@ public:
     virtual ~OpenGLQtMenu();
 
 private:
-    void showShader(GLuint shaderID, GLuint objectID);
+    void showShader(GLuint shaderID, GLuint objectID, std::string_view label);
 
     void addShaderObjects(Shader* shader);
 

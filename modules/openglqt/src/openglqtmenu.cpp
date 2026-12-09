@@ -102,13 +102,12 @@ void OpenGLQtMenu::addShaderObjects(Shader* shader) {
     for (const auto& obj : shader->getShaderObjects()) {
         const auto* action = item->addAction(utilqt::toQString(obj.getFileName()));
         connect(action, &QAction::triggered,
-                [this, shaderID = shader->getID(), objID = obj.getID()]() {
-                    showShader(shaderID, objID);
-                });
+                [this, shaderID = shader->getID(), objID = obj.getID(),
+                 label = shader->getLabel()]() { showShader(shaderID, objID, label); });
     }
 }
 
-void OpenGLQtMenu::showShader(GLuint shaderID, GLuint objectID) {
+void OpenGLQtMenu::showShader(GLuint shaderID, GLuint objectID, std::string_view label) {
     auto* mainWindow = utilqt::getApplicationMainWindow();
 
     const auto it = editors_.find(objectID);
@@ -129,7 +128,7 @@ void OpenGLQtMenu::showShader(GLuint shaderID, GLuint objectID) {
 
         ShaderObject& obj = *oit;
 
-        auto editor = std::make_unique<ShaderWidget>(&obj, mainWindow);
+        auto editor = std::make_unique<ShaderWidget>(&obj, label, mainWindow);
         editor->setAttribute(Qt::WA_DeleteOnClose);
         connect(editor.get(), &ShaderWidget::destroyed, this, [this, objectID]() {
             const auto i = editors_.find(objectID);
