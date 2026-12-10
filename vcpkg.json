@@ -90,10 +90,6 @@
               "platform": "linux"
             },
             {
-             "name": "xrender",
-             "platform": "linux"
-            },
-            {
              "name": "wayland",
              "platform": "linux"
             },
@@ -103,7 +99,12 @@
             }
           ]
         },
-        "qtsvg"
+        {
+          "name": "qtsvg",
+          "features": [
+            "widgets"
+          ]
+        }
       ]
     },
     "python": {
