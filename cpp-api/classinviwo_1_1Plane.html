@@ -279,10 +279,10 @@ static constexpr std::string_view&#160;</td><td class="memItemRight" valign="bot
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Check if point is on positive side of plane. </p><pre class="fragment">         Plane
+<p>Check if <code>point</code> lies in the negative halfspace of the plane. </p><pre class="fragment">         Plane
            |
            |-&gt; normal
- (outside) |  (inside)
+ (inside)  |  (outside)
 </pre><dl class="section see"><dt>See also</dt><dd><a class="el" href="#a1fa0d7ef7b5ff6787fd2494564d341a2">Plane::distance</a> </dd></dl>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
@@ -290,7 +290,7 @@ static constexpr std::string_view&#160;</td><td class="memItemRight" valign="bot
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>true if on positive side of normal or on the plane, otherwise false </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>true if <code>point</code> lies in the negative halfspace </dd></dl>
 
 </div>
 </div>

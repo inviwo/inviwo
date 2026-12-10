@@ -914,6 +914,7 @@ var namespaceinviwo =
     [ "PixelUnpackBuffer", "classinviwo_1_1PixelUnpackBuffer.html", "classinviwo_1_1PixelUnpackBuffer" ],
     [ "PixelValue", "classinviwo_1_1PixelValue.html", "classinviwo_1_1PixelValue" ],
     [ "Plane", "classinviwo_1_1Plane.html", "classinviwo_1_1Plane" ],
+    [ "PlaneGizmo", "classinviwo_1_1PlaneGizmo.html", "classinviwo_1_1PlaneGizmo" ],
     [ "PlaneProperty", "classinviwo_1_1PlaneProperty.html", "classinviwo_1_1PlaneProperty" ],
     [ "PlotCamera", "classinviwo_1_1PlotCamera.html", "classinviwo_1_1PlotCamera" ],
     [ "PlottingGLModule", "classinviwo_1_1PlottingGLModule.html", "classinviwo_1_1PlottingGLModule" ],
