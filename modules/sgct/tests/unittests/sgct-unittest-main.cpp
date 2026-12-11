@@ -37,11 +37,71 @@
 #include <inviwo/core/util/logcentral.h>
 #include <inviwo/core/util/consolelogger.h>
 #include <inviwo/testutil/configurablegtesteventlistener.h>
+#include <inviwo/sgct/io/communication.h>
+
+#include <sgct/config.h>
 
 #include <warn/push>
 #include <warn/ignore/all>
 #include <gtest/gtest.h>
 #include <warn/pop>
+
+TEST(SGCT, CommandRoundTrip) {
+    const std::vector<inviwo::SgctCommand> commands{
+        inviwo::command::Nop{},
+        inviwo::command::AddProcessor{"processor"},
+        inviwo::command::RemoveProcessor{"remove"},
+        inviwo::command::AddConnection{"connection"},
+        inviwo::command::RemoveConnection{"connection"},
+        inviwo::command::AddLink{"link"},
+        inviwo::command::RemoveLink{"link"},
+        inviwo::command::Update{"property"},
+        inviwo::command::Stats{true},
+    };
+    std::vector<inviwo::SgctCommand> decoded;
+    inviwo::util::decode(inviwo::util::encode(commands), decoded);
+
+    ASSERT_EQ(decoded.size(), commands.size() - 1);
+    EXPECT_EQ(std::get<inviwo::command::AddProcessor>(decoded[0]).data, "processor");
+    EXPECT_EQ(std::get<inviwo::command::RemoveProcessor>(decoded[1]).data, "remove");
+    EXPECT_EQ(std::get<inviwo::command::AddConnection>(decoded[2]).data, "connection");
+    EXPECT_EQ(std::get<inviwo::command::RemoveConnection>(decoded[3]).data, "connection");
+    EXPECT_EQ(std::get<inviwo::command::AddLink>(decoded[4]).data, "link");
+    EXPECT_EQ(std::get<inviwo::command::RemoveLink>(decoded[5]).data, "link");
+    EXPECT_EQ(std::get<inviwo::command::Update>(decoded[6]).data, "property");
+    EXPECT_TRUE(std::get<inviwo::command::Stats>(decoded[7]).show);
+}
+
+TEST(SGCT, LegacyClusterConfiguration) {
+    constexpr auto config = R"({
+        "version": 1,
+        "masteraddress": "localhost",
+        "nodes": [{"address": "localhost", "port": 20401, "windows": [{
+            "size": {"x": 512, "y": 512},
+            "viewports": [{"projection": {
+                "type": "FisheyeProjection", "fov": 180, "tilt": 90
+            }}]
+        }]}]
+    })";
+    constexpr auto updatedConfig = R"({
+        "version": 2,
+        "serveraddress": "localhost",
+        "nodes": [{"address": "localhost", "port": 20401, "windows": [{
+            "size": {"x": 512, "y": 512},
+            "viewports": [{"projection": {
+                "type": "FisheyeProjection", "fov": 180,
+                "orientation": {"pitch": -90, "yaw": 0, "roll": 0}
+            }}]
+        }]}]
+    })";
+    const auto cluster = sgct::readJsonConfig(config);
+    const auto updated = sgct::readJsonConfig(updatedConfig);
+    EXPECT_TRUE(cluster.success);
+    EXPECT_EQ(cluster.serverAddress, "localhost");
+    ASSERT_EQ(cluster.nodes.size(), 1);
+    EXPECT_EQ(cluster.nodes[0].port, 20401);
+    EXPECT_EQ(cluster.nodes, updated.nodes);
+}
 
 // NOLINTNEXTLINE(bugprone-exception-escape)
 int main(int argc, char** argv) {
