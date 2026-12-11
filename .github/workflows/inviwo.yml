@@ -59,7 +59,7 @@ jobs:
             installer: 'inviwo-installer-linux'
             artifact: 'build/inviwo-v*.AppImage'
             run: |
-              QT_QPA_PLATFORM=offscreen
+              export QT_QPA_PLATFORM=offscreen  
               if ! ./inviwo --logconsole --quit; then
                 echo "Run failed, trying with GDB"
                 gdb --batch --quiet --nx  -x "$GITHUB_WORKSPACE/inviwo/.github/scripts/debug.gdb" --args ./inviwo --logconsole --quit
