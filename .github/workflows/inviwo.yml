@@ -58,7 +58,13 @@ jobs:
             targets: 'all'
             installer: 'inviwo-installer-linux'
             artifact: 'build/inviwo-v*.AppImage'
-            run: QT_QPA_PLATFORM=offscreen ./inviwo --logconsole --quit
+            run: |
+              QT_QPA_PLATFORM=offscreen
+              if ! ./inviwo --logconsole --quit; then
+                echo "Run failed, trying with GDB"
+                gdb --batch --quiet --nx  -x "$GITHUB_WORKSPACE/inviwo/.github/scripts/debug.gdb" --args ./inviwo --logconsole --quit
+                exit 1
+              fi
 
           # set triplets
           - system: 'windows'
