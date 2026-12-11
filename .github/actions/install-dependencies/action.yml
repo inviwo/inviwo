@@ -27,6 +27,7 @@ runs:
         Install-ChocoPackage -PackageName doxygen.install
         Install-ChocoPackage -PackageName nsis
         Install-ChocoPackage -PackageName tinytex
+        Install-ChocoPackage -PackageName unzip
 
     - name: "Chocolatey update paths"
       if: runner.os == 'Windows'
