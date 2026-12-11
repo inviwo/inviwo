@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "masteraddress": "10.245.163.85",
+  "version": 2,
+  "serveraddress": "10.245.163.85",
   "nodes": [
     {
       "address": "10.245.163.85",

@@ -123,8 +123,9 @@ void SGCTManager::onProcessorNetworkDidAddProcessor(Processor* processor) {
     }
     for (auto* camera : processor->getPropertiesByType<CameraProperty>(true)) {
         if (cameras.empty()) {
-            sgct::Engine::instance().setNearAndFarClippingPlanes(camera->getNearPlaneDist(),
-                                                                 camera->getFarPlaneDist());
+            sgct::Engine::instance().setNearAndFarClippingPlanes(
+                static_cast<float>(camera->getNearPlaneDist()),
+                static_cast<float>(camera->getFarPlaneDist()));
         }
         cameras.push_back(camera);
     }
@@ -188,7 +189,7 @@ void SGCTManager::evaluate(const ::sgct::RenderData& renderData) {
     CanvasGL::defaultGLState();
     {
         TRACY_ZONE_SCOPED_NC("Update cameras", 0x770000);
-        const auto size = renderData.window.resolution();
+        const auto size = renderData.bufferSize;
         const size2_t newSize{size.x, size.y};
         if (auto* canvas = getCanvas(); canvas != nullptr && canvas->getCanvasSize() != newSize) {
             canvas->setCanvasSize(newSize);

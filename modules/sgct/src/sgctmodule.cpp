@@ -77,25 +77,28 @@ private:
                                       inviwo::LogAudience::Developer, "", "", 0, message);
         });
 
-        const sgct::Configuration config{
-            .configFilename = std::string{configFile},
-            .logLevel = sgct::Log::Level::Debug,
-        };
-        const auto cluster = sgct::loadCluster(config.configFilename);
-
-        const sgct::Engine::Callbacks callbacks{.preSync =
-                                                    [this]() mutable {
-                                                        if (terminate_) {
-                                                            sgct::Engine::instance().terminate();
-                                                        }
-                                                    },
-                                                .encode = [this]() -> std::vector<std::byte> {
-                                                    return syncServer_.getEncodedCommandsAndClear();
-                                                }
-
-        };
-
         try {
+            const sgct::Configuration config{
+                .configFilename = std::string{configFile},
+                .logLevel = sgct::Log::Level::Debug,
+            };
+            const auto cluster = sgct::readConfig(std::filesystem::path{configFile});
+
+            current_ = this;
+            const inviwo::util::OnScopeExit clearCurrent{[]() { current_ = nullptr; }};
+            const sgct::Engine::Callbacks callbacks{.preSync =
+                                                        []() {
+                                                            if (current_->terminate_) {
+                                                                sgct::Engine::instance().terminate();
+                                                            }
+                                                        },
+                                                    .encode = []() -> std::vector<std::byte> {
+                                                        return current_->syncServer_
+                                                            .getEncodedCommandsAndClear();
+                                                    }
+
+            };
+
             log::info("Start Engine");
             const inviwo::util::OnScopeExit closeEngine{[]() { sgct::Engine::destroy(); }};
             sgct::Engine::create(cluster, callbacks, config);
@@ -106,12 +109,14 @@ private:
             }
 
             sgct::Engine::instance().exec();
-        } catch (const std::runtime_error& e) {
-            sgct::Log::Error(e.what());
+        } catch (const std::exception& e) {
+            log::exception(e);
         }
     }
 
     NetworkSyncServer syncServer_;
+    // SGCT invokes these callbacks on its engine thread and provides no user data.
+    inline static thread_local SGCTWrapper* current_ = nullptr;
     std::atomic<bool> terminate_;
     std::thread runner_;
     std::shared_ptr<std::function<void()>> showSGCTStatisticsOverlayCallbackHandle_;
