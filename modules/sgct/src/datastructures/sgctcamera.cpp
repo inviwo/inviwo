@@ -140,9 +140,9 @@ void SGCTCamera::deserialize(Deserializer& d) {
 }
 
 void SGCTCamera::setExternal(const sgct::RenderData& renderData) {
-    const dmat4 proj = glm::make_mat4(renderData.projectionMatrix.values);
-    const dmat4 view = glm::make_mat4(renderData.viewMatrix.values);
-    const dmat4 model = glm::make_mat4(renderData.modelMatrix.values);
+    const dmat4 proj{renderData.projectionMatrix};
+    const dmat4 view{renderData.viewMatrix};
+    const dmat4 model{renderData.modelMatrix};
 
     bool modified = false;
 

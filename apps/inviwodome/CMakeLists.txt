@@ -31,6 +31,11 @@ target_link_libraries(inviwo-dome
         Dbghelp.lib
 )
 
+get_target_property(sgct_type sgct::sgct TYPE)
+if(sgct_type STREQUAL "STATIC_LIBRARY")
+    target_link_libraries(inviwo-dome PRIVATE unofficial::stbimage::stbimage-read-impl)
+endif()
+
 option(IVW_CFG_TRACY_MENORY_PROFILING "Enable tracy memory profiling settings" OFF)
 if(IVW_CFG_TRACY_MENORY_PROFILING)
     target_compile_definitions(inviwo-dome PUBLIC IVW_CFG_TRACY_MENORY_PROFILING)
@@ -61,13 +66,18 @@ if(IVW_PACKAGE_SELECT_APP STREQUAL PROJECT_NAME)
 endif()
 
 # Create a helper script to start inviwo-dome with multiple node instances
+if(TARGET inviwo)
 file(GENERATE 
     OUTPUT ${CMAKE_BINARY_DIR}/run.$<CONFIG>.ps1
     CONTENT [=[
 param ([int]$nodes=2, $config='???.json', [bool]$tracy=0)
+$ErrorActionPreference = 'Stop'
 $scriptdir = '$<TARGET_PROPERTY:inviwo-dome,SGCT_CONFIG_DIR>'
 if ($config -eq '???.json') {
-     $config = "$scriptdir/${nodes}_nodes.json"
+    if ($nodes -ne 2) {
+        throw "Specify a configuration for $nodes nodes"
+    }
+    $config = "$scriptdir/control_and_fisheye.json"
 }
 if (!(Test-Path $config)) {
     if(Test-Path $scriptdir/$config) {
@@ -76,14 +86,8 @@ if (!(Test-Path $config)) {
 }
 
 $domeexe = '$<TARGET_FILE:inviwo-dome>'
-$inviwoexe = '$<TARGET_FILE:inviwo>'
 Write-Host "Nodes: $nodes, Config: $config, Tracy: $tracy"
-Write-Host "Run: $domeexe --config $config"
-Start-Process -FilePath $inviwoexe -ArgumentList "-c --config $config"
-for ( $i = 1; $i -lt $nodes; $i++ ) {
-    Write-Host "Run: $domeexe --config $config --local $i --client"
-    Start-Process -FilePath $domeexe -ArgumentList "--config $config --local $i --client"
-}
+& "$scriptdir/start-dome.ps1" -BinDir (Split-Path $domeexe -Parent) -Config $config -Clients ($nodes - 1)
 if ($tracy) {
     $tracyexe = '$<TARGET_PROPERTY:inviwo-dome,TRACY_EXE>'
     for( $i = 0; $i -lt $nodes; $i++ ) {
@@ -94,4 +98,5 @@ if ($tracy) {
 }
 ]=]
 )
+endif()
 

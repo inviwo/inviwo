@@ -40,7 +40,7 @@
       "cacheVariables": {
         "$comment": "We use a static build to make perf testing in tracy easier",
         "VCPKG_TARGET_TRIPLET":          "x64-windows-static-md",
-        "VCPKG_MANIFEST_FEATURES":       "dome",
+        "VCPKG_MANIFEST_FEATURES":       "sgct-tracy",
         "BUILD_SHARED_LIBS":             { "type": "BOOL", "value": "OFF" },
         "IVW_CFG_MSVC_FORCE_SHARED_CRT": { "type": "BOOL", "value": "ON" },
 
@@ -88,7 +88,7 @@
       "cacheVariables": {
         "IVW_CFG_PROJECT_NAME":       "inviwo-dome-controller",
         "VCPKG_TARGET_TRIPLET":       "x64-windows",
-        "VCPKG_MANIFEST_FEATURES":    "dome",
+        "VCPKG_MANIFEST_FEATURES":    "sgct-tracy",
         "IVW_APP_INVIWO_DOME":        { "type": "BOOL", "value": "OFF" },
 
         "$comment": "Packaging",
@@ -106,7 +106,7 @@
       "cacheVariables": {
         "$comment": "We use a static build to make perf testing in tracy easier",
         "VCPKG_TARGET_TRIPLET":          "x64-windows-static-md",
-        "VCPKG_MANIFEST_FEATURES":       "dome-tracy",
+        "VCPKG_MANIFEST_FEATURES":       "sgct-tracy",
         "BUILD_SHARED_LIBS":             { "type": "BOOL", "value": "OFF" },
         "IVW_CFG_MSVC_FORCE_SHARED_CRT": { "type": "BOOL", "value": "ON" },
 

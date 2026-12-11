@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "masteraddress": "10.245.163.85",
+  "version": 2,
+  "serveraddress": "10.245.163.85",
   "nodes": [
     {
       "address": "10.245.163.85",
@@ -37,14 +37,13 @@
           "size": { "x": 512, "y": 512 },
           "viewports": [
             {
-              "type": "FisheyeProjection",
               "pos": { "x": 0.0, "y": 0.0 },
               "size": { "x": 1.0, "y": 1.0 },
               "projection": {
                 "type": "FisheyeProjection",
                 "fov": 180.0,
                 "quality": "medium",
-                "tilt": 0.0,
+                "orientation": { "pitch": 0.0, "yaw": 0.0, "roll": 0.0 },
                 "background": { "r": 0.1, "g": 0.1, "b": 0.1, "a": 1.0 }
               }
             }

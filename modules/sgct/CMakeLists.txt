@@ -36,4 +36,16 @@ ivw_vcpkg_install(sgct MODULE SGCT)
 
 target_link_libraries(inviwo-module-sgct PRIVATE sgct::sgct)
 
+get_target_property(sgct_type sgct::sgct TYPE)
+if(sgct_type STREQUAL "STATIC_LIBRARY")
+    target_link_libraries(inviwo-module-sgct PRIVATE unofficial::stbimage::stbimage-read-impl)
+endif()
+
+if(TARGET inviwo-unittests-sgct)
+    target_link_libraries(inviwo-unittests-sgct PRIVATE sgct::sgct)
+    if(sgct_type STREQUAL "STATIC_LIBRARY")
+        target_link_libraries(inviwo-unittests-sgct PRIVATE unofficial::stbimage::stbimage-read-impl)
+    endif()
+endif()
+
 # ivw_add_to_module_pack(${CMAKE_CURRENT_SOURCE_DIR}/glsl)
