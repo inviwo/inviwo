@@ -1,0 +1,40 @@
+diff --git a/src/correctionmesh.cpp b/src/correctionmesh.cpp
+--- a/src/correctionmesh.cpp
++++ b/src/correctionmesh.cpp
+@@ -272,21 +272,21 @@ void CorrectionMesh::CorrectionMeshGeometry::render() const {
+ }
+ 
+ void CorrectionMesh::renderQuadMesh() const {
+-    TracyGpuZone("Render Quad mesh")
++    TracyGpuZone("Render Quad mesh");
+     assert(_quadGeometry);
+     _quadGeometry->render();
+ }
+ 
+ void CorrectionMesh::renderWarpMesh() const {
+     if (_warpGeometry) {
+-        TracyGpuZone("Render Warp mesh")
++        TracyGpuZone("Render Warp mesh");
+         _warpGeometry->render();
+     }
+ }
+ 
+ void CorrectionMesh::renderMaskMesh() const {
+     if (_maskGeometry) {
+-        TracyGpuZone("Render Mask mesh")
++        TracyGpuZone("Render Mask mesh");
+         _maskGeometry->render();
+     }
+ }
+diff --git a/src/window.cpp b/src/window.cpp
+--- a/src/window.cpp
++++ b/src/window.cpp
+@@ -1420,7 +1420,7 @@ void Window::updateFrustums(float nearClip, float farClip) {
+ }
+ 
+ void Window::renderScreenQuad() const {
+-    TracyGpuZone("Render Screen Quad")
++    TracyGpuZone("Render Screen Quad");
+ 
+     glBindVertexArray(_vao);
+     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);

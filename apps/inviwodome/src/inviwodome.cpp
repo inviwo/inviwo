@@ -112,7 +112,19 @@ struct SGCTCallbacks {
     SGCTCallbacks& operator=(SGCTCallbacks&&) = delete;
     SGCTCallbacks(const SGCTCallbacks&) = delete;
     SGCTCallbacks& operator=(const SGCTCallbacks&) = delete;
-    ~SGCTCallbacks() = default;
+    ~SGCTCallbacks() {
+        if (current == this) current = nullptr;
+    }
+
+    // SGCT invokes these callbacks on its engine thread and provides no user data.
+    inline static thread_local SGCTCallbacks* current = nullptr;
+
+    static SGCTCallbacks& instance() {
+        if (!current) {
+            throw inviwo::Exception{inviwo::SourceContext{}, "No active SGCT callback context"};
+        }
+        return *current;
+    }
 
     inviwo::InviwoApplication& app;
     inviwo::SGCTManager& manager;
@@ -153,7 +165,7 @@ struct SGCTCallbacks {
 
         manager.createShader();
 
-        if (sgct::Engine::instance().isMaster()) {
+        if (sgct::Engine::instance().isServer()) {
             for (const auto& win : sgct::Engine::instance().windows()) {
                 manager.setupInteraction(win->windowHandle());
             }
@@ -162,7 +174,7 @@ struct SGCTCallbacks {
         glGetIntegerv(GL_MAX_DRAW_BUFFERS, &maxDrawBuffers);
         drawBuffers.resize(static_cast<size_t>(maxDrawBuffers), GL_NONE);
 
-        if (sgct::Engine::instance().isMaster()) {
+        if (sgct::Engine::instance().isServer()) {
             app.getWorkspaceManager()->load(
                 inviwo::filesystem::getPath(inviwo::PathType::Workspaces, "/boron.inv"));
             setCamerasToSGCT(*app.getProcessorNetwork());
@@ -260,7 +272,7 @@ struct SGCTCallbacks {
     }
 
     void drop(const std::vector<std::string_view>& files) {
-        if (sgct::Engine::instance().isMaster() && !files.empty()) {
+        if (sgct::Engine::instance().isServer() && !files.empty()) {
             auto path = std::filesystem::canonical(files[0]);
             app.getWorkspaceManager()->clear();
             app.getWorkspaceManager()->load(path);
@@ -304,16 +316,25 @@ struct SGCTCallbacks {
     // NOLINTEND(cppcoreguidelines-missing-std-forward)
 
     void configureSGCTCallbacks(sgct::Engine::Callbacks& callbacks) {
-        callbacks.initOpenGL = tryWrapper([this](GLFWwindow* shared) { initOpenGL(shared); });
-        callbacks.preSync = tryWrapper([this]() { preSync(); });
-        callbacks.encode = tryWrapperRet([this]() -> std::vector<std::byte> { return encode(); });
-        callbacks.decode = tryWrapper([this](const std::vector<std::byte>& data) { decode(data); });
-        callbacks.postSyncPreDraw = tryWrapper([this]() { postSyncPreDraw(); });
-        callbacks.draw =
-            tryWrapper([this](const sgct::RenderData& renderData) { draw(renderData); });
-        callbacks.postDraw = tryWrapper([this]() { postDraw(); });
-        callbacks.drop =
-            tryWrapper([&](const std::vector<std::string_view>& files) { drop(files); });
+        current = this;
+        callbacks.initOpenGL = [](GLFWwindow* shared) {
+            tryWrapper([](GLFWwindow* window) { instance().initOpenGL(window); })(shared);
+        };
+        callbacks.preSync = []() { tryWrapper([]() { instance().preSync(); })(); };
+        callbacks.encode = []() { return tryWrapperRet([]() { return instance().encode(); })(); };
+        callbacks.decode = [](const std::vector<std::byte>& data) {
+            tryWrapper([](const std::vector<std::byte>& bytes) { instance().decode(bytes); })(data);
+        };
+        callbacks.postSyncPreDraw = []() { tryWrapper([]() { instance().postSyncPreDraw(); })(); };
+        callbacks.draw = [](const sgct::RenderData& data) {
+            tryWrapper([](const sgct::RenderData& renderData) { instance().draw(renderData); })(
+                data);
+        };
+        callbacks.postDraw = []() { tryWrapper([]() { instance().postDraw(); })(); };
+        callbacks.drop = [](const std::vector<std::string_view>& files) {
+            tryWrapper([](const std::vector<std::string_view>& paths) { instance().drop(paths); })(
+                files);
+        };
     }
 };
 
@@ -322,12 +343,11 @@ int main(int argc, char** argv) {
     SetUnhandledExceptionFilter(inviwo::generateMiniDump);
 #endif  // WIN32
 
+    inviwo::LogCentral logger;
+    inviwo::LogCentral::init(&logger);
+    auto consoleLogger = std::make_shared<inviwo::ConsoleLogger>();
+    logger.registerLogger(consoleLogger);
     try {
-        inviwo::LogCentral logger;
-        inviwo::LogCentral::init(&logger);
-        auto consoleLogger = std::make_shared<inviwo::ConsoleLogger>();
-        logger.registerLogger(consoleLogger);
-
         sgct::Log::instance().setLogToConsole(false);
         sgct::Log::instance().setLogCallback(
             [&logger](sgct::Log::Level level, std::string_view message) {
@@ -348,6 +368,10 @@ int main(int argc, char** argv) {
 
         std::vector<std::string> arg(argv + 1, argv + argc);
         const auto config = sgct::parseArguments(arg);
+        if (config.configFilename && !std::filesystem::is_regular_file(*config.configFilename)) {
+            throw inviwo::Exception{inviwo::SourceContext{}, "SGCT configuration is not a file: {}",
+                                    *config.configFilename};
+        }
         const auto cluster = sgct::loadCluster(config.configFilename);
         if (!cluster.success) {
             return -1;

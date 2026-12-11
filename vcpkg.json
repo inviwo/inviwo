@@ -154,7 +154,7 @@
         },
         {
             "name": "sgct",
-            "features" : ["tracy", "freetype"]
+            "features" : ["tracy"]
         }
       ]
     },
@@ -162,8 +162,7 @@
       "description": "Inviwo Dome dependencies",
       "dependencies": [
         {
-            "name": "sgct",
-            "features" : ["freetype"]
+            "name": "sgct"
         }
       ]
     },
