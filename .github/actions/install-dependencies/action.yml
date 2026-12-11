@@ -62,11 +62,12 @@ runs:
       shell: bash
       if: runner.os == 'Linux' && inputs.linux-compiler == 'gcc'
       run: |
-        sudo apt install --fix-missing  gcc-${{ inputs.gcc-version }} g++-${{ inputs.gcc-version }}
+        sudo apt install --fix-missing gcc-${{ inputs.gcc-version }} g++-${{ inputs.gcc-version }}
         sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-${{ inputs.gcc-version }} 130 \
                                  --slave /usr/bin/g++ g++ /usr/bin/g++-${{ inputs.gcc-version }} \
                                  --slave /usr/bin/gcov gcov /usr/bin/gcov-${{ inputs.gcc-version }}
         sudo update-alternatives --set gcc /usr/bin/gcc-${{ inputs.gcc-version }}
+        sudo apt install --fix-missing gdb
 
     - name: "Setup Clang ${{ inputs.clang-version }}"
       shell: bash
