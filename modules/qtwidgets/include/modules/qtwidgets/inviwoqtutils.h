@@ -393,6 +393,8 @@ IVW_MODULE_QTWIDGETS_API std::vector<std::string> getMonoSpaceFonts();
  */
 IVW_MODULE_QTWIDGETS_API size_t getDefaultMonoSpaceFontIndex();
 
+IVW_MODULE_QTWIDGETS_API std::string getDefaultMonoSpaceFont();
+
 template <typename T>
 struct Save {
     explicit Save(T* item) : item_(item) { item->save(); }
