@@ -1,0 +1,805 @@
+# A WebGPU backend for Inviwo
+
+**Design and implementation plan** · Reference snapshot `d5ad180c53` · Companion to
+the [WebGPU overview](webgpu.md).
+
+**Implementation status.** The [WebGPU module](../../modules/webgpu/readme.md)
+implements the [phase 1 native foundation](#phase-1-results). It exposes
+the device through [`webgpu::Runtime`](../../modules/webgpu/include/inviwo/webgpu/webgpuruntime.h)
+and exercises synchronous compute in a headless test. The representation,
+processor, graphics and presentation sections remain proposals.
+
+## Recommendation
+
+Add two opt-in modules. **WebGPU** owns the device, representations, transfers and
+rendering primitives. **BaseWebGPU** implements processors on the existing Inviwo ports.
+Start with native Dawn on macOS and exercise both compute and rendering before scaling
+up the port. Keep OpenGL available in the same process and in existing workspaces.
+
+The first useful network is a vector field rendered without pulling the intermediate
+scalar volume back to the CPU.
+
+```mermaid
+flowchart LR
+    A["Volume source · RAM"] -->|one upload| B["Vector magnitude · compute"]
+    B -->|Float32 volume| C["Analytic raycaster · render"]
+    C -->|Image| D["Background"]
+    D -->|selected layer| E["WebGPU canvas"]
+    D -.->|explicit readback| F["RAM image writer"]
+    D -.->|via RAM| G["Existing GL canvas"]
+```
+
+Use the writer for headless comparison first. The GL canvas is a useful compatibility
+test. A native WebGPU canvas is the way to measure interactive performance without an
+image download every frame. For scalar sources, bypass vector magnitude. The analytic
+raycaster intersects the volume box directly, so this first network needs neither a
+mesh renderer nor entry/exit images.
+
+**Two questions determine whether to expand the effort.**
+
+1. Can a realistic network stay on one device? Measure transfer count, bytes, stalls
+   and peak memory for the network above, then repeat with a GL volume processor
+   inserted. Keep the high-volume part on one backend. Treat native sharing as a
+   separate experiment with a measurable benefit.
+2. Can Inviwo still specialize shaders without losing composability? Implement an
+   analytic raycaster and a proxy-geometry raycaster with the same WGSL sampling,
+   classification and compositing functions. Change the ray setup, transfer function,
+   lighting and optional background independently. Measure rebuilds and verify error
+   locations after a shader edit.
+
+### Reading guide
+
+- For backend authors, start with [module boundaries](#module-boundaries),
+  [device execution](#backend-objects-and-execution) and [data transfers](#data-and-transfers).
+- For renderer authors, see [shader design](#shader-design) and
+  [rendering and presentation](#rendering-and-presentation).
+- The [processor migration](#processor-migration) covers
+  [15 volume operations](#volume-processing), [36 layer, image and layout processors](#layers-images-and-layout),
+  [19 mesh and interaction processors](#meshes-glyphs-and-interaction) and
+  [21 slice and raycasting processors](#slices-entryexit-and-raycasting).
+- For implementation order and acceptance criteria, see
+  [delivery and validation](#delivery-and-validation).
+
+## Module boundaries
+
+The [OpenGL registration code](../../modules/opengl/src/openglmodule.cpp) is the
+starting point for the low-level module. The [BaseGL constructor](../../modules/basegl/src/baseglmodule.cpp)
+registers processor types, properties and visualizers separately. Preserve that division.
+
+| Proposed module | Dependencies beyond core | Responsibilities |
+|---|---|---|
+| `modules/webgpu` | Native Dawn behind a private adapter | `WebGPUModule`, settings and capabilities, device and queue, resource and pipeline caches, WGSL library, data representations, RAM converters, image and mesh commands, `CanvasProcessorWebGPU` and presentation logic independent of a window system. Headless use requires no surface. |
+| `modules/basewebgpu` | `InviwoWebGPUModule`, `InviwoBaseModule`, `InviwoBrushingAndLinkingModule` when needed | Reuse Base sources, geometry and volume caching. Own processor bases, algorithms, raycasting components, WGSL resources, workspace versions and visualizers. |
+| `modules/webgpuqt` | `InviwoWebGPUModule`, `InviwoQtWidgetsModule` | A native Qt surface, event translation and widget registration for the WebGPU canvas. Add a WGSL editor with its own property semantics when shader processors arrive. |
+| Optional later integrations | Each depends on WebGPU and its own host | A GLFW surface for a small native app, a browser host, or a separately enabled GL sharing experiment. Keep platform handles and GL includes here. |
+
+The [OpenGLQt](../../modules/openglqt/src/openglqtmodule.cpp) and
+[GLFW](../../modules/glfw/src/glfwmodule.cpp) modules supply a default GL context.
+[OpenCL](../../modules/opencl/depends.cmake) also requires `OpenGLSupplier`. WebGPU
+should neither satisfy that alias nor install a default `RenderContext`. This permits
+headless compute and avoids competing with the active GL supplier. A WebGPU GLFW host
+would need a window created without a GL client API and coordinated ownership of GLFW.
+
+[BaseGL's dependencies](../../modules/basegl/depends.cmake) include
+[FontRendering](../../modules/fontrendering/depends.cmake), which pulls in OpenGL.
+Keep labels out of the first renderers. For layout text and glyph labels, extract CPU
+font metrics and rasterization into a shared dependency, then upload an atlas per
+backend. Similarly, share line settings, splitter state, gizmo data and interaction
+math only after isolating their GL rendering code. Register each shared property or
+port type exactly once. Preserve its serialized identifier and test old workspaces
+before moving ownership.
+
+### Build and distribution
+
+The local `web` **configure** preset selects native Ninja, `RelWithDebInfo`, shared
+libraries and vcpkg with `python;qt`. It enables existing GL modules and writes to
+`../builds/web`. There is no matching build preset. From the worktree root the
+reference commands are
+
+```sh
+cmake --preset web
+cmake --build ../builds/web --target inviwo-module-opengl inviwo-module-basegl inviwo-unittests-opengl
+ctest --test-dir ../builds/web -R '^inviwo-unittests-opengl$' --output-on-failure
+```
+
+1. The optional `webgpu` feature in [vcpkg.json](../../vcpkg.json) adds `dawn`.
+   The local port exports
+   `find_package(Dawn CONFIG REQUIRED)` and `dawn::webgpu_dawn`. Keep
+   `<webgpu/webgpu_cpp.h>` in the WebGPU implementation. Export small Inviwo-owned
+   handles, pass descriptors and binding helpers to processor modules. If a public
+   header exposes Dawn types, revisit target visibility and the installed SDK together.
+   See the [Dawn port](https://vcpkg.io/en/package/dawn.html) and
+   [Dawn CMake guide](https://dawn.googlesource.com/dawn/+/refs/heads/main/docs/quickstart-cmake.md).
+2. The [WebGPU CMake target](../../modules/webgpu/CMakeLists.txt) follows
+   [OpenGL's module layout](../../modules/opengl/CMakeLists.txt). Dawn discovery
+   happens only when WebGPU is enabled. Keep the future BaseWebGPU switch
+   separate and default-off. Test packaged shaders, licenses and dynamic
+   libraries on a clean machine.
+3. Configure the headless target with the same preset and preserve its manifest
+   features. Apply the overrides on each configure or put them in a local child preset.
+
+```sh
+cmake --preset web -DVCPKG_MANIFEST_FEATURES='python;qt;webgpu' \
+    -DIVW_MODULE_WEBGPU=ON
+cmake --build ../builds/web --target inviwo-unittests-webgpu --parallel 4
+IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web \
+    -R '^inviwo-unittests-webgpu$' --no-tests=error -V
+```
+
+The first target is a native macOS/Metal build. Add Windows/D3D12 and Linux/Vulkan
+checks early. A web deployment requires its own toolchain and host. The
+[top-level CMake configuration](../../CMakeLists.txt) enables desktop apps and pulls
+GLFW into integration tests. A small headless test executable should link only the
+modules it exercises. A future GL-free distribution also needs a manifest and
+application dependency audit, since the current manifest includes GL dependencies.
+
+## Backend objects and execution
+
+### What carries over from OpenGL
+
+| Reference in `modules/opengl` | WebGPU design |
+|---|---|
+| `OpenGLModule`, `OpenGLCapabilities`, `OpenGLSettings` | Register a module-owned runtime, settings, capabilities, factories and converters. Report adapter, backend, enabled features and device limits. Keep the application usable if an adapter cannot be created. |
+| `RenderContext` and a supplier's shared canvas | One runtime per application, initially one adapter, device and ordered queue, independent of the number of canvases. No current-context state. A surface is a presentation endpoint. |
+| `BufferObject`, `BufferObjectArray` and observers | Typed buffer allocation with logical size, usages and generation. Build vertex layouts from mesh descriptors and bind buffers when encoding a draw. Rebuild cached bindings on replacement. |
+| `TextureBase`, `Texture1D/2D/2DArray/3D`, `BufferTexture` | Texture allocation plus dimension-specific views and a separate sampler cache. Use a single-row 2D transfer-function texture and a read-only storage buffer for indexed tables. |
+| `PixelUnpackBuffer` and texture upload/download | A transfer service for queue writes, chunked staging copies, mapped readback and completion tracking. |
+| `GLFormats`, `StorageFormat` and `utilgl` range maps | A capability-aware format table and explicit data-to-shader conversion parameters. Logical data type, physical storage and sampling semantics are separate decisions. |
+| `FrameBufferObject`, `RenderBufferObject` and GL state guards | Build pass attachments with explicit load, store and clear operations. Put blend, cull, topology and depth policy into immutable pipeline descriptors. Viewports and scissors belong to the pass. |
+| `TextureUnitContainer`, `UniformTraits`, `Shader::setUniform` | A typed binding schema generates compatible WGSL declarations, bind group layouts, parameter packing and resource bindings. |
+| `ShaderManager`, `ShaderObject`, `ShaderSegment`, `LineNumberResolver` | Module-scoped WGSL sources, dependencies, composition, source maps, compiler diagnostics and caches for shader modules and render/compute pipelines. |
+| `SharedOpenGLResources`, `TextureQuadRenderer` and `ImageCompositor` | Device-owned copy, composite, clear, fallback and display pipelines. Generate a fullscreen triangle from the vertex index when no mesh is needed. |
+| `MeshGL` and `MeshDrawerGL::DrawObject` | `MeshWebGPU` and a directly used `MeshDrawerWebGPU`, with explicit pass, pipeline and per-draw parameters. |
+| `CanvasGL` and `CanvasProcessorGL` | Retain core canvas processing, resizing and events. Present the selected image layer to a surface in a final render pass. |
+| `debugmessages`, `OpenGLException`, `ClockGL` | Error scopes and device callbacks, exceptions with processor and shader context, command labels, CPU timing and optional timestamp queries. |
+
+### Device ownership and failures
+
+- `WebGPUModule` owns a `webgpu::Runtime`. Inject a shared device state into factories,
+  converters, resource pools and processors. Group representations obtain it from their
+  children. Avoid globals that outlive the application. Scope all handles and caches
+  to a device generation.
+- Register `WebGPUSettings` and `WebGPUCapabilities` through `InviwoModule`.
+  [ModuleManager](../../src/core/common/modulemanager.cpp) invokes
+  `retrieveStaticInfo()` and `printInfo()` after constructing the modules.
+  Keep processor constructors independent of device readiness. Report pending,
+  ready, unavailable or lost status through the capability object. Combine device
+  readiness with the normal inport checks using `ProcessorStatus`. When a request
+  completes, update readiness and invalidate resources on the front thread.
+- Request an adapter and device once. Default to the native backend and record the
+  chosen adapter. Request only supported features and limits the implementation uses.
+  Separate adapter support from what the device actually enabled. Check texture
+  sizes, buffer and binding sizes, workgroup limits, offset alignment, sampled and
+  storage bindings, vertex slots, attachment count and bytes per sample. Expose a
+  mode that disables optional paths for testing.
+- Use one native event pump for device requests, mappings, pipeline compilation and
+  completion. Keep callbacks small. Store results in independent request state and
+  wake waiters. Post network changes to Inviwo's front thread with a lifetime token.
+  A headless host must make progress with no GUI. Use `ProcessEvents` or the
+  appropriate `WaitAny` mode for the pinned API. Timed waits require instance
+  support. See [native asynchronous operations](https://webgpu-native.github.io/webgpu-headers/Asynchronous-Operations.html).
+- Record labels for module, processor, pass, resource and shader variant. Capture
+  validation, allocation and compilation errors and surface a processor-specific
+  diagnostic. On loss, stop submissions, fail outstanding requests, disable affected
+  processors and discard caches. Check generation on every handle access, including
+  converter reads. A core representation can still be marked valid after device loss.
+- For the first release, require reopening the affected network with a fresh runtime
+  after loss. For automatic recovery later, remove stale representations on the
+  owner thread where another valid copy exists, upload again and invalidate dependent
+  resources. Recompute GPU-only outputs from upstream data. Report unrecoverable
+  inputs. Never manufacture an empty replacement as valid data.
+- Tear down widgets and observers, stop accepting work, complete or cancel requests,
+  retire in-flight allocations, then release device state and instance. Test network
+  deletion, module unload and repeated application creation with callbacks pending.
+  Prevent unloading code while its callbacks or representations are live.
+
+### One evaluation step
+
+The [network evaluator](../../src/core/network/processornetworkevaluator.cpp) calls
+`initializeResources()` on `InvalidResources` before changed inport callbacks. It then
+calls `process()` and marks a still-ready processor valid. This order matters for
+pipelines that depend on the input format. See [invalidation and evaluation](InvalidationAndEvaluation.md).
+
+1. In `initializeResources()` prepare WGSL dependencies, fixed layouts and known
+   variants. Mark source edits and structural property changes `InvalidResources`.
+   Use `InvalidOutput` for parameter changes such as camera motion or a threshold.
+2. In `process()` inspect current inputs, derive the output configuration and check
+   the final pipeline key. A change of input format, mesh layout, attachment set
+   or optional port can require a different pipeline even on an ordinary input change.
+   Validate the plan before taking an editable output.
+3. Acquire inputs and an independent output. Pack uniforms, encode all passes of
+   this processor into one command buffer and submit before publishing its output.
+   A subsequent consumer on that queue can use the result immediately in its own
+   commands. This keeps the current evaluation contract without a GPU wait per node.
+4. Serialize queue writes and submissions. Keep uniform slices distinct until their
+   last use, including multiple draws in a single submission. Retain staging buffers,
+   replaced resources and pooled outputs until their submission completes and no
+   external user still owns them. Bound pools and outstanding transfers. Revisit
+   batching across processors only if measured submission overhead justifies it.
+5. For a required CPU result such as a computed data range, finish the relevant
+   readback before publishing the metadata, or explicitly defer publication using
+   `PoolProcessor` and `newResults()`. Discard obsolete completions by request
+   generation. A callback calling `setData()` alone cannot reliably wake consumers.
+
+## Data and transfers
+
+### Two different extension mechanisms
+
+[Core representation registration](../../src/core/datastructures/representationutil.cpp)
+installs factories with RAM defaults and converters from disk. Extend those factories.
+The [Data implementation](../../include/inviwo/core/datastructures/data.h) and
+[DataGroup implementation](../../include/inviwo/core/datastructures/datagroup.h)
+require different registration and ownership strategies.
+
+| Core owner | GL reference | Proposed representation and contract |
+|---|---|---|
+| `BufferBase` | [BufferGL](../../modules/opengl/src/buffer/buffergl.cpp) | `BufferWebGPU : BufferRepresentation`. Preserve format, element count, usage and data/index target. Keep padded allocation size separate from logical size. Implement resizing, deep clone, type index and resource metadata. |
+| `Layer` | [LayerGL](../../modules/opengl/src/image/layergl.cpp) | `LayerWebGPU : LayerRepresentation`. Preserve layer type, dimensions, format, swizzle, interpolation and 2D wrapping. Implement `copyRepresentationsTo` including resizing. |
+| `Volume` | [VolumeGL](../../modules/opengl/include/modules/opengl/volume/volumegl.h) | `VolumeWebGPU : VolumeRepresentation`. Same sampling contract in 3D. Add `kind::WebGPU` and `representation_traits<Volume, kind::WebGPU>` for `Volume::getRep`. Keep axes, basis, offset, world transform and `DataMapper` on the owner. |
+| `Image` | [ImageGL](../../modules/opengl/src/image/imagegl.cpp) | `ImageWebGPU : ImageRepresentation`. Group views of all color layers, depth and picking. Implement validity, dimensions, copy/resize, priority and synchronous `readPixel`. |
+| `Mesh` | [MeshGL](../../modules/opengl/src/geometry/meshgl.cpp) | `MeshWebGPU : MeshRepresentation`. Group vertex buffers by semantic and location, retain each index buffer with its `MeshInfo` and preserve default draw information for unindexed meshes. |
+
+**For the first three**, register three `RepresentationFactoryObjectTemplate`
+specializations and six conversions, one in each direction between RAM and WebGPU
+for each type. Follow the [volume converters](../../modules/opengl/src/volume/volumeglconverter.cpp).
+Factories create empty GPU storage from owner metadata on first request. Implement
+both `createFrom` and `update`. Reuse an allocation only when physical format,
+extent, usages and generation match. Replacing it invalidates cached views and bind
+groups. Clone the actual contents into independent storage. A deep clone must survive
+an edit to its source.
+
+**For Image and Mesh**, provide default constructors, `clone`, `getTypeIndex`,
+`isValid` and `update(bool editable)`. `DataGroup` constructs the requested type,
+sets its owner and calls `update` on every access. Reacquire child representations
+with the matching const or editable accessor. Check index buffers as well as vertex
+buffers. Refresh changed layer counts and dimensions. Clone a group without pointers
+into the old owner, since the owner's children can still be under construction.
+There are no Image or Mesh converter pairs to register.
+
+### Validity and mixed networks
+
+- `getRepresentation<T>()` returns a valid cached representation, creates the
+  requested type directly on an empty owner when supported, or converts from
+  `lastValidRepresentation_`. Even a const lookup can change the last valid
+  lossless source. `hasRepresentation` only checks presence.
+- `getEditableRepresentation<T>()` invalidates the other copies and promotes the
+  selected one to authoritative, clearing its lossy flag. Request it before **every**
+  write to recycled storage. Never write into a const input, or fetch an editable
+  representation merely to bind a texture for reading. If encoding fails, discard
+  the new output and keep incomplete data off the outport.
+- Start with lossless authoritative copies. [GL's storage policy](../../modules/opengl/src/storageformat.cpp)
+  distinguishes requested precision from storage. Keep any future compressed or
+  reduced-precision sampling cache explicitly opt-in and read-only. Mark lossy
+  conversions on creation and update. Prevent accidental promotion through editing
+  or removal of the last exact source. A separate derived sampling cache is safer
+  when this cannot be enforced.
+- The [converter factory](../../include/inviwo/core/datastructures/representationconverterfactory.h)
+  chooses and caches paths by converter steps. The six new edges enable
+  `Disk → RAM → WebGPU` and, alongside OpenGL, `GL → RAM → WebGPU` and the reverse.
+  The conversion loop can update an existing intermediate RAM copy even when it
+  was valid. Trace actual transfers, especially when two consumers request different
+  backends from the same source. Existing GL conversions still require a valid GL
+  context on the calling thread.
+- Native RAM access remains synchronous. Upload with queue writes for small data or
+  staged copies for large data. For readback, submit a copy to a `COPY_DST | MAP_READ`
+  buffer, await that mapping, unpack into the destination, unmap and recycle.
+  Converters run under a data lock. Never wait for a task on the network thread
+  or re-enter Inviwo evaluation to make mapping progress. Use the independent
+  event pump and bounded failure handling. An asynchronous export or prefetch
+  service can use the same primitives outside the converter contract.
+- Keep GL sharing out of the default graph. Dawn's documented
+  [shared texture memory](https://dawn.googlesource.com/dawn/+/refs/heads/main/docs/dawn/features/shared_texture_memory.md)
+  accepts a single-sample 2D texture with one mip and one layer. This rules out
+  direct import of an ordinary 3D GL volume through that API. A future IOSurface
+  experiment should start with **one 2D presentation layer**, prove compatible
+  allocation on both sides, explicit ownership transitions and fence handling,
+  then measure end-to-end benefit. Preserve the RAM route for unsupported devices
+  and resources. A direct converter would otherwise win by step count even for
+  unsupported formats.
+
+**A hidden download to test early.** The histogram helpers in
+[Volume](../../src/core/datastructures/volume/volume.cpp) and
+[Layer](../../src/core/datastructures/image/layer.cpp) acquire a shared RAM
+representation while constructing their calculation callbacks. Requesting a
+histogram for the magnitude output can therefore download the entire field.
+Measure this separately with the transfer-function editor open and closed.
+If it dominates, propose a backend-independent histogram provider in core and
+read back reduced bins and statistics. Keep CPU histogram semantics as the oracle.
+
+### Format and sampling policy
+
+Build one tested lookup keyed by `DataFormatId`, layer role, dimension, intended
+usages and enabled features. Return the physical format, sample type, filtering
+path, sampler kind, packing rules, conversion maps and legal copy, storage, rendering
+and blending operations. Check each independently against the
+[WebGPU format tables](https://www.w3.org/TR/webgpu/#texture-format-caps).
+Use [GLFormats](../../modules/opengl/include/modules/opengl/glformats.h) and
+[range conversion](../../modules/opengl/src/util/glformatutils.cpp) as behavioral references.
+
+| Logical Inviwo data | First implementation | Fallback or constraint |
+|---|---|---|
+| UInt8 colors and scalar intensities | `rgba8unorm` and `r8unorm`, respectively | Preserve raw bytes on transfer. For exact label operations use integer loads and nearest access. Reproduce normalized sampling explicitly if backed by integers. |
+| Int8, UInt16, Int16 | Integer storage with explicit conversion, or normalized formats for compatible sampling | Gate normalized 16-bit formats on `texture-formats-tier1`. Exercise signed minimum and maximum, symmetric normalization and user ranges. Implement manual linear interpolation where required. |
+| Int32, UInt32 | Typed signed or unsigned integer textures, `textureLoad` | Preserve bits for labels and picking operations. An `f32` conversion can lose integer precision. |
+| Float32 | `r32float`, `rg32float`, `rgba32float` | Use unfilterable-float layouts and explicit two-, four- or eight-tap interpolation as appropriate without `float32-filterable`. Test blending separately with `float32-blendable` or composite in a shader. |
+| Three components | Pad texture data to four channels on upload and strip padding on download | Preserve the logical format and swizzle. Ignore padding in reductions and vector lengths. A three-component vertex buffer can still use a supported three-component vertex format. |
+| Float64, Int64, UInt64 | Reject unsupported typed shader use with a useful diagnostic | Keep exact RAM data. Offer an explicit conversion processor if reduced precision is acceptable. Keep large world transforms in CPU double precision until packing. |
+| Depth and picking | `depth32float` attachment and linear `rgba8unorm` picking target | Use the depth-specific transfers and byte-exact ID decoding below. Avoid blending, sRGB conversion and interpolated picking IDs. |
+
+Use `COPY_SRC` and `COPY_DST` where transfers require them. Add `TEXTURE_BINDING`,
+`STORAGE_BINDING` or `RENDER_ATTACHMENT` only for legal combinations. The default
+factory has no per-pass usage parameter. Give common representations a documented
+set of legal usages. A processor needing another usage should allocate a compatible
+output or use temporary storage and convert on the GPU. For example, write a UInt8
+mask by having each invocation pack four consecutive output bytes into one word,
+pad each row and copy the buffer to an `r8unorm` volume. This avoids depending on
+optional storage texture formats and avoids concurrent writes to the same word.
+
+For each texture distinguish raw sampled values, normalized data, signed normalized
+data and physical values. Mirror [sampler3d.glsl](../../modules/opengl/glsl/utils/sampler3d.glsl)
+and [volume uniform traits](../../modules/opengl/include/modules/opengl/uniform/volumeuniforms.h).
+Build the maps from `DataMapper` and the chosen storage. Carry dimensions, reciprocal
+dimensions, transforms, units and gradient spacing. Apply swizzles explicitly and
+deduplicate samplers by interpolation and wrapping. Manual interpolation must handle
+texel centers, wrapping on every axis and boundary values. Reserve sRGB conversion
+for an explicitly selected display transform.
+
+### Memory and transfer budgets
+
+For uncompressed texels an encoder buffer/texture copy uses a row pitch of
+`alignUp(width × physicalBytesPerTexel, 256)` when a pitch is supplied. Set
+`rowsPerImage` for multiple slices and unpack only logical texels. `writeTexture`
+allows tight rows subject to the texel block constraints. Observe buffer copy,
+mapping and dynamic-offset alignments separately. Split large transfers into
+slabs within device limits. Staging a volume in pieces does not make an oversized
+3D texture legal. Reject unsupported extents with the requested size and limit
+until an explicit bricking strategy exists. See [WebGPU texture copies](https://www.w3.org/TR/webgpu/#copies).
+
+A `512³` UInt16 volume is 256 MiB. RAM, GL and WebGPU copies can occupy 768 MiB
+before staging. At that resolution a three-component Float32 field padded to RGBA
+uses 2 GiB on the device, plus 512 MiB for scalar magnitude. A `1920 × 1080` RGBA8
+presentation layer costs about 7.9 MiB per transfer. These estimates count only
+payload bytes. Start interactive tests at `128³` or `256³` and log peak bytes,
+uploads, downloads and waits. Keep only a bounded number of staging slabs and
+scratch textures. Release unused caches before failing a large allocation.
+
+Start with module counters and `updateResource(ResourceMeta)`. The
+[core resource keys](../../include/inviwo/core/resourcemanager/resource.h) cover
+RAM, GL and Python. Add a dedicated WebGPU key, bookkeeping and UI tests in a
+separate core change once the allocation model is stable. Report the physical
+storage cost separately from the logical data size.
+
+## Shader design
+
+### Compose functions and interfaces together
+
+The [shader resource generator](../../cmake/compileresources.cmake) creates headers
+under `glsl/` and its [template](../../cmake/templates/shader_resource_template.h)
+includes the GL `ShaderManager`. Add a WGSL resource helper with the same
+`IVW_CFG_EMBED_SHADERS` behavior. Use `getPath() / "wgsl"` initially, since
+[ModulePath](../../src/core/common/inviwomodule.cpp) has GLSL and CL entries.
+Package external files with `ivw_add_to_module_pack`. Embedded and file-backed
+builds must produce identical source and keys. Move any proven common text-to-header
+logic into a language-independent helper later.
+
+1. Give each source a module-qualified key, content hash and dependency list.
+   Support file, embedded and generated strings. Compose dependencies in stable
+   order, detect cycles and duplicate symbols, and map emitted line spans back to
+   the source file, component or property. Track reverse dependencies for reload.
+2. A component declares its ports, properties, parameters, resources, required
+   functions and contributions to the entry point. Assign deterministic binding
+   numbers once from the complete interface. Generate the WGSL declarations and
+   host layout from that same description. Reject conflicting sample types,
+   access modes, stages and limits before pipeline creation.
+3. Use uniforms for frequently changing values, WGSL `override` for selected
+   pipeline-time constants, and source composition for interface or algorithm
+   changes. For example, a threshold comparison can be a uniform enum and switch.
+   A change from float sampling to integer loads changes both declarations and code.
+   Reserve generated source for cases that benefit from a different program.
+4. Compile ordinary WGSL functions and a small generated entry point. Surface
+   compilation messages with the original location, processor, variant and generated
+   text available for inspection. Replace a working pipeline only on success.
+   A failed edit leaves the processor in a visible error state. Retain the last
+   good preview only if its interface is still compatible.
+5. The [WGSL language and layout rules](https://www.w3.org/TR/WGSL/) govern the
+   interface. Use fixed-width fields, `u32` flags and explicit padding. A
+   `mat3x3f` uses three columns spaced 16 bytes apart. A packed C++ `glm::mat3`
+   can differ. Check offsets, size, array stride and device offset alignment.
+   Test host packing by reading known parameters back through a shader.
+
+Use up to four groups where the device permits, omitting unused entries. Group 0
+holds frame, camera and output parameters. Group 1 holds processor parameters and
+input resources. Group 2 holds optional features such as transfer functions, masks,
+background or lighting. Group 3 holds writable compute outputs or per-draw data.
+Render attachments belong to the pass. Specialize layouts to avoid consuming
+bindings for every possible feature.
+
+| Cached object | Key and invalidation |
+|---|---|
+| Shader module | Device generation and assembled source hash. Invalidate affected dependents on reload. |
+| Layout | Group, binding, visibility, parameter size, resource kind, access, dimension, sample and sampler type. |
+| Render pipeline | Shader modules, entry points, overrides and layout, vertex layout, topology and strip index format, winding/cull, targets, write masks, blend, depth/stencil and multisampling. |
+| Compute pipeline | Shader module, entry point, layout and overrides including specialized workgroup size. |
+| Bind group | Layout, concrete buffer ranges, samplers and view identities with allocation generations. Exclude dynamic offsets and parameter values. |
+
+Bound the caches per device and log hits, misses, compile time and evictions. Moving a
+camera or changing voxel values should not create new pipelines. A size change usually
+replaces views and groups. A target format change selects a different pipeline.
+
+### A raycaster as the design test
+
+[ShaderComponentProcessorBase](../../modules/basegl/src/processors/shadercomponentprocessorbase.cpp)
+collects ports and properties, builds priority-ordered segments and binds each
+component during processing. Preserve that separation. Replace free-form edits to
+the [GLSL raycaster template](../../modules/basegl/glsl/raycasting/raycaster-template.frag)
+with named WGSL functions and generated calls. Define the data passed between
+steps explicitly, for example `Ray`, `Sample` and `Accumulation` structures.
+
+| Existing segment | Proposed work |
+|---|---|
+| Include and uniform | Collect shared math, the binding layout and typed parameter blocks. Initialize optional inputs or omit them from the variant. |
+| Setup | Construct a camera ray and intersect a transformed unit box for the first analytic variant. A second implementation reads entry/exit positions, depths, picking and optional normals. Both return the same ray contract. |
+| First | Compute a dimension-aware step, initialize the first half-step sample, previous scalar for iso crossings and background state. Handle no hit and camera-inside cases. |
+| Loop | Transform sample position, sample, classify, compute gradients, shade, composite and track the first hit. Preserve the reference step correction and early exit. Use `textureSampleLevel` at explicit LOD or manual loads inside divergent loops. |
+| Post | Composite background at the correct depth, reconstruct projected depth, select picking and emit color and `frag_depth`. Keep misses, opacity correction and clipping consistent across variants. |
+
+Order contributions by stage and explicit dependencies with a stable tie breaker.
+Require exactly one producer for each mandatory result. The
+[analytic](../../modules/basegl/src/processors/raycasting/analyticvolumeraycaster.cpp)
+and [standard](../../modules/basegl/src/processors/raycasting/standardvolumeraycaster.cpp)
+constructors already share most components. First implement single-channel direct
+volume rendering with a transfer function, then add lighting, isovalues, masks,
+sample transforms and indicators. Build a test that swaps only the ray setup and
+compares pixels away from the proxy silhouette. This is the point to stabilize
+the component interface.
+
+## Rendering and presentation
+
+### Images, depth and picking
+
+[Image](../../src/core/datastructures/image/image.cpp) normally creates Float32
+depth and Vec4UInt8 picking. Preserve the first color target, optional picking and
+additional color layers in a deterministic output layout. Match shader locations to
+that layout. Check both `maxColorAttachments` and `maxColorAttachmentBytesPerSample`
+using WebGPU's render-target costs. Split a pass or produce an auxiliary result
+separately when several Float32 outputs and picking exceed the budget.
+
+- Replace [target activation helpers](../../modules/opengl/src/texture/textureutils.cpp)
+  with explicit clear, copy, load and store policies per attachment. A color-only
+  image filter needs a defined policy for every other layer. Copy unaffected
+  depth, picking and auxiliary colors for the ImageGLProcessor pattern. Use new
+  resources or ping-pong passes for reads and writes to overlapping subresources.
+- For compatible sizes and formats use a texture copy. For resampling use a
+  fullscreen pass with the reference aspect policy, nearest picking and a defined
+  depth rule. Use a single-sample target first. Match each processor's straight
+  or premultiplied alpha convention and blend only the intended color outputs.
+- Upload depth from RAM through an `r32float` input and a depth-writing pass.
+  A direct buffer upload to `depth32float` is invalid. Use a legal whole-aspect
+  copy for full readback, or load a pixel in a shader into a small buffer for
+  queries. See [depth copy rules](https://www.w3.org/TR/webgpu/#depth-formats).
+- Implement `readPixel` in core data units. [PickingController](../../src/core/interaction/pickingcontroller.cpp)
+  checks alpha and passes byte-valued RGB to `PickingManager::colorToIndex`.
+  Encode the existing color IDs exactly. Start with a synchronous single-pixel
+  path, then cache completed depth and picking queries by frame, coordinate and
+  layer. Never use a stale ID on press. Measure hover cost before considering an
+  asynchronous change to the core event contract.
+- [ImageCache](../../src/core/util/imagecache.cpp) clones, resizes and calls
+  `Image::copyRepresentationsTo` for additional consumer sizes. The copy path
+  considers shared group types in ascending numeric priority. `readPixel` favors
+  valid groups, then smaller priorities. RAM uses 200 and GL 300. Start WebGPU
+  at 350 to preserve existing choices for mixed images. A stale shared group can
+  cause a conversion during generic copy. Use explicit WebGPU copies within
+  processors and test generic resizing separately with mixed representations.
+  Ensure outputs have a group representation before exposing them.
+
+### Coordinates, drawing and the window
+
+Keep Inviwo's data ordering. For offscreen images, row zero corresponds to the
+bottom row in Inviwo. When using the existing GL-style camera matrices, transform
+clip coordinates to `(x, -y, (z + w) / 2, w)` for offscreen geometry. This maps
+the lower scene edge to texture row zero and the depth interval to `[0, 1]`.
+Use matching inverse transforms for ray reconstruction. Fullscreen operations
+address stored rows directly. Flip vertically at presentation to a top-left
+surface. Keep 3D voxel order unchanged. Verify winding, mirrored models, corner
+pixels, high-DPI pointer locations and the event depth conversion `2d − 1` used by
+[CanvasGL](../../modules/opengl/src/canvasgl.cpp). See [WebGPU coordinates](https://www.w3.org/TR/webgpu/#coordinate-systems).
+
+Follow [MeshRenderProcessorGL](../../modules/basegl/src/processors/meshrenderprocessorgl.cpp)
+and [MeshDrawerGL](../../modules/opengl/src/rendering/meshdrawergl.cpp) directly.
+The renderer chooses a pipeline using mesh requirements, pass attachments and
+material state. `MeshDrawerWebGPU` takes the active render pass, binds vertex
+and index buffers and emits draw, indexed and instanced commands. Support default
+mesh info and several index buffers. Repack unsupported attributes, widen narrow
+indices and convert fans, loops and adjacency into supported topologies. Use
+instanced quads for wide points, explicit segment triangles for thick lines and
+compute expansion for variable geometry. Cache derived buffers by input revision,
+including edits that reuse the same allocation.
+
+Use the [canvas and resize contract](CanvasRenderingAndResize.md).
+`CanvasProcessorWebGPU` derives from `CanvasProcessor` with its own processor info.
+The Qt module registers a `CanvasProcessorWidget` for that type. Keep widget metadata,
+`ResizeEvent`, input groups, hidden evaluation, layer selection, saving and
+`PickingController`. Implement the context-shaped methods required by
+[Canvas](../../include/inviwo/core/util/canvas.h) locally. Activation and release
+need no GL operations. A hidden canvas shares the device and has no surface.
+Keep presentation and device creation independent.
+
+Use a native Qt window with a platform-specific surface adapter, starting with
+`CAMetalLayer` on macOS. Verify surface compatibility with the chosen adapter,
+query supported formats and presentation modes, and configure at physical pixel
+size. Acquire a fresh surface texture per frame, draw the selected layer, submit and
+present. Skip zero-sized or hidden surfaces, retry a timeout on the next frame and
+reconfigure or recreate an outdated or lost surface. Device loss follows the
+runtime policy. Never publish a surface texture as an Inviwo image. See
+[native surface management](https://webgpu-native.github.io/webgpu-headers/Surfaces.html).
+
+## Processor migration
+
+The inventory covers **91 registrations** in
+[BaseGLModule](../../modules/basegl/src/baseglmodule.cpp), including the three
+transform gizmo instantiations and both generations of raycasters. Rows group only
+processors that share implementation work. Names identify existing C++ types.
+The phase is the earliest proposed implementation, with parity checked separately.
+Phases 1–2 establish the backend and data path. Phase 3 is volume compute, 4 is
+offscreen rendering, 5 is mesh and presentation, 6 is wider coverage and 7 covers
+specialized algorithms and programmable processors.
+
+### Shared processor code
+
+| Current implementation | Proposed BaseWebGPU abstraction |
+|---|---|
+| [LayerGLProcessor](../../modules/basegl/src/processors/layerprocessing/layerglprocessor.cpp) | `LayerWebGPUProcessor` preserves `enabled` pass-through, `outputConfig`, sampling state and ownership-aware reuse. A 2D pass writes one layer. |
+| [ImageGLProcessor](../../modules/basegl/src/processors/imageprocessing/imageglprocessor.cpp) | `ImageWebGPUProcessor` keeps `inputImage` and `outputImage`, sizing policy, metadata, destination format and swizzle. Share a WGSL color function with the layer equivalent and manage all other attachments explicitly. |
+| [VolumeGLProcessor](../../modules/basegl/src/processors/volumeprocessing/volumeglprocessor.cpp) | `VolumeWebGPUProcessor` derives a `VolumeConfig`, supports an optional input, reuses [VolumeReuseCache](../../modules/base/include/modules/base/datastructures/volumereusecache.h) and runs a bounded 3D compute dispatch. Replace layered geometry draws and the texture-to-FBO cache. |
+| [DataMinMaxGL](../../modules/basegl/src/algorithm/dataminmaxgl.cpp), convolution, normalization and masks | Share reduction kernels, separable filtering where mathematically equivalent, ping-pong scratch storage and mapping helpers. Read back only final range values when required on the CPU. |
+| [MeshShaderCache](../../modules/basegl/src/datastructures/meshshadercache.cpp) | Match mandatory and optional attributes against each `MeshInfo`. Use the resulting layout and feature set to select the pipeline. Retain per-mesh transforms, texturing, brushing and picking. |
+| [VolumeRaycasterBase](../../modules/basegl/src/processors/raycasting/volumeraycasterbase.cpp) and shader components | A WebGPU component processor owns network wiring and WGSL composition. Separate algorithm selection from per-frame bindings. Support existing property groups and optional inputs. |
+
+[VolumeReuseCache::get](../../modules/base/src/datastructures/volumereusecache.cpp)
+checks dimensions, format and shared ownership. Reuse resets metadata and histograms.
+Reapply the intended metadata on every evaluation. Hold a reference to each
+in-flight result until queue completion, so the existing ownership check also
+prevents premature reuse. Limit the number of such retained results.
+
+### Volume processing
+
+| BaseGL registration | Phase | WebGPU implementation and parity check |
+|---|---|---|
+| `VectorMagnitudeProcessor` | 3 | First compute processor. Load the logical channels, write `r32float` and reduce the range. Test the scalar passthrough case and padding of three-channel fields. |
+| `VolumeDiff` | 3 | Sample both volumes in normalized space and reproduce `(v1 - v2 + 1) / 2` including output conversion. |
+| `VolumeBinary` | 3 | Map threshold from data, value or normalized space, support all six comparisons and produce the UInt8 mask. Test stored bytes at equality and with a non-default data range. |
+| `VolumeGradientProcessor`, `VolumeGradientMagnitude` | 6 | Central differences with the reference spacing and channel selection. Preserve value-space vs sampled gradients, optional fourth data channel, units and scale. Fuse magnitude where possible. |
+| `VolumeLowPass`, `VolumeRegionShrink` | 6 | Neighborhood kernels with defined edges. Alternate independent volumes per shrink iteration. Preserve label types, fill values and zero-iteration passthrough. |
+| `VolumeMapping`, `Volume2DMapping` | 6 | Map a channel to Float32 opacity or two channels through a lookup layer. Inherit lookup format, swizzle, ranges and axis in the latter case. |
+| `VolumeMerger` | 6 | Pack the red channel from each connected volume in port order. Test gaps in optional ports and three-component output. |
+| `VolumeMask`, `VolumeMasker` | 6 | Generate a validity mask for missing, zero and special values. Separately implement multiplication by a mask volume with optional world transformation and out-of-bounds rules. |
+| `VolumeNormalizationProcessor` | 6 | Use selected channels and the configured range. Exercise constant fields, excluded channels and output metadata. |
+| `VolumeCombiner` | 7 | Retain equation parsing and variables. Add a typed WGSL emitter to the expression path, validate binding limits and preserve scaling, border value, normalization and coordinate modes. |
+| `VolumeShader` | 7 | Provide a WGSL compute template and explicit input/output schema. Diagnose invalid user source with property-level locations. |
+
+**First compute interface.** For a Float32 vector field, bind an unfilterable
+`texture_3d<f32>` and a 16-byte block with three unsigned extents and a channel
+count. Use integer texel coordinates and `textureLoad`. Bind a distinct
+`texture_storage_3d<r32float, write>` as the destination. Follow the dispatch
+with a parallel reduction of the output, then map only the final range pair.
+Skip reduction when the processor's range calculation is disabled.
+
+**First compute acceptance case.** Use a `17 × 9 × 5` Vec3Float32 field containing
+`(3, 4, 0)` and zero vectors, plus a non-axis-aligned basis and non-default value
+range. Use a workgroup size of `4 × 4 × 4`, dispatch `5 × 3 × 2` groups and
+guard out-of-range invocations. Verify magnitudes 5 and 0, the
+default `[0, 5]` range, spatial metadata and one upload. A second evaluation after
+an input edit must update a reused allocation and invalidate a previous RAM result.
+Respect the existing volume base's rejection of dimensions below two for parity,
+or document a deliberate extension for singleton axes.
+
+The [reference magnitude shader](../../modules/basegl/glsl/vectormagnitudeprocessor.frag)
+uses raw texture samples. Its scalar branch returns `x`, even when negative.
+The [processor](../../modules/basegl/src/processors/volumeprocessing/vectormagnitudeprocessor.cpp)
+enables range calculation by default and sets the lower bound to zero. Test the
+shader and metadata separately. Match actual behavior before proposing semantic
+fixes. For special values, WGSL permits a
+[finite math assumption](https://www.w3.org/TR/WGSL/#floating-point-evaluation).
+Where exact NaN or infinity classification is required, use a raw integer bit path
+before floating arithmetic, or a documented RAM fallback. Include non-finite,
+all-missing and constant inputs in reduction tests.
+
+### Layers, images and layout
+
+| BaseGL registration | Phase | WebGPU implementation and parity check |
+|---|---|---|
+| `RedGreenProcessor`, `FirstIvwProcessor` | 4 | Exercise two independent cleared outputs, then a colored quad and triangle with distinct vertex layouts, topology and uniforms. |
+| `LayerInvert`, `ImageInvert` | 4 | Share a fullscreen RGB inversion function. Keep alpha, verify layer bypass and check depth, picking and extra color passthrough on images. |
+| `Background` | 4 | Render background modes and composite an optional source. Test transparent and opaque inputs, alpha convention, depth and picking. |
+| `LayerGrayscale`, `ImageGrayscale`, `ImageGamma` | 6 | Reuse channel transforms and luminance modes. Verify alpha and expected output format. |
+| `LayerBinary`, `ImageBinary`, `LayerColorMapping`, `ImageColorMapping` | 6 | Reuse comparison and transfer-function lookup functions. Preserve channels, ranges and output swizzle. |
+| `ImageChannelSelect`, `ImageChannelCombine` | 6 | Extract one component or combine compatible sources. Preserve output precision, optional alpha input and constant alpha fallback. |
+| `LayerGradient`, `ImageGradient`, `Jacobian2D` | 6 | Use neighbor loads and the correct metric, channel selection, renormalization and component ordering. Check two-component Float32 gradients on an oblique layer. |
+| `FindEdges`, `ImageHighPass`, `ImageLowPass` | 6 | Port the reference stencils and convolution modes. Compare impulse and boundary behavior and the low-pass color-layer output. |
+| `LayerNormalization`, `ImageNormalizationProcessor` | 6 | Reuse GPU extrema reductions. Respect manual ranges, ignored special values, alpha and constant channels. |
+| `ImageLayer`, `ImageCompositeProcessorGL`, `ImageMixer` | 6 | Display a selected layer as color, implement depth-based compositing, then mode-specific two-input mixing. Check the winning depth and picking ID independently. |
+| `ImageResample`, `ImageScaling`, `ImageSubsetGL` | 6 | Implement bilinear/bicubic resampling, upstream size negotiation and interactive cropping separately. Test pass-through, first-color policy, drag bounds and coordinate mapping. |
+| `ImageOverlayGL`, `SplitImage`, `ImageLayoutGL` | 6 | Use scissored draws, overlays and splitter geometry. Reuse CPU viewport/event mapping after isolating it from GL. Forward resize and pointer events to the right source. |
+| `ColumnLayout`, `RowLayout`, `GridLayout` | 6 | Share layout, sorting, sequence/multi-input handling and splitter interaction. Add labels after the font atlas exists. |
+| `ImageLayout3D` | 7 | Render transformed panels and foreground with correct depth. Preserve dynamic ports and transform interaction positions back to each view. |
+| `LayerShader` | 7 | Provide a WGSL layer template, generated bindings and live diagnostics. Keep the existing GLSL processor available. |
+
+### Meshes, glyphs and interaction
+
+| BaseGL registration | Phase | WebGPU implementation and parity check |
+|---|---|---|
+| `Mesh2DRenderProcessorGL`, `MeshRenderProcessorGL` | 5 | Begin with orthographic, unlit triangles. Add indexed multi-mesh draws, normal matrices, materials, texturing, culling, lighting, depth and background. Test optional picking buffers. |
+| `MeshPicking` | 5 | Write the existing pick color and support drag-to-move. Check occlusion, coordinate transforms and press/release behavior. |
+| `LayerRenderer`, `HeightFieldProcessor` | 6 | Render layers on world-space quads or displace mesh vertices from a height layer. Check normals, optional color layers, transforms and sampling from the vertex stage. |
+| `DrawPoints`, `DrawLines` | 6 | Keep event-driven point collection. Stream vertices and expand pixel-sized points or strokes over an optional image. |
+| `PointRenderer`, `SphereRenderer`, `CubeRenderer` | 6 | Replace geometry shaders with instanced camera-facing quads or a unit cube. Compute sphere depth and normals per fragment. Check clipping, periodicity, selection, picking and optional labels. |
+| `LineRendererProcessor`, `RibbonRenderer`, `TubeRendering` | 6–7 | Build segment and adjacency data, then expand to triangles using instancing or compute. Match line caps, joins, stippling, ribbon normals and tube depth. Start with lines for the volume bounding box. |
+| `GizmoRenderer`, `PlaneGizmo`, `TransformGizmoLayer`, `TransformGizmoMesh`, `TransformGizmoVolume` | 7 | Separate [gizmo state and rendering](../../modules/basegl/include/modules/basegl/interaction/gizmo.h). Share manipulation, plane outputs and transform processors where possible. Render handles with WebGPU and verify linked interactions in world and model space. |
+| `InstanceRenderer` | 7 | Bind per-instance attributes or storage and explicit dynamic inputs. Replace [transform feedback for bounds](../../modules/basegl/src/processors/instancerenderer.cpp) with a compute transform and reduction. Expose a separately versioned WGSL customization interface. |
+
+### Slices, entry/exit and raycasting
+
+| BaseGL registration | Phase | WebGPU implementation and parity check |
+|---|---|---|
+| `VolumeSliceGL` | 4 | Start with orthogonal slicing to validate 3D sampling. Add arbitrary planes, axis flips, rotation, crosshairs, resizing and interaction. Query a voxel for cursor feedback without downloading an entire GPU-only volume. |
+| `AnalyticVolumeRaycaster` | 4 | First raycaster. Start with a transformed box, then sphere and clipping variants. Test an inside camera, misses, step size, transparency and first-hit depth. |
+| `AxisAlignedCutPlane`, `EmbeddedVolumeSlice` | 5 | Draw positioned planes in the 3D scene using the same volume sampling functions. Check transforms, background occlusion and slice interaction. |
+| `EntryExitPoints`, `GeometryEntryExitPoints` | 5 | Render front and back faces with complementary culling and depth tests. Include mirrored transforms, camera-inside near-plane caps, optional normals and geometry-to-volume coordinates. |
+| `StandardVolumeRaycaster` | 5 | Replace analytic setup with the two entry/exit images and linked camera. Compare both paths under identical sampling, transfer function and lighting. |
+| `VolumeRaycaster`, `ISORaycaster` | 6 | Adapt the original port and property contracts to shared ray functions. Test background depth, precomputed normals, iso crossings and surface color. Replace worker GL upload and `glFinish` with tracked transfer completion. |
+| `MultiChannelVolumeRaycaster`, `MultichannelRaycaster` | 6 | Share per-channel classification and compositing. Preserve the two property layouts. Use a transfer-function array or atlas if binding counts require it. |
+| `SphericalVolumeRaycaster`, `AtlasVolumeRaycaster` | 6 | Add spherical sample transforms and seam tests. For segmented data, sample integer labels, upload a color/selection table and incorporate brushing and filtering. |
+| `TexturedVolumeRaycaster`, `TexturedIsosurfaceRenderer` | 6 | Sample a second volume for dependent color lookup, respectively during integration or at a refined iso hit. Test distinct transforms and channel selections. |
+| `TemporalVolumeRaycaster` | 6 | Reuse [TemporalVolume](TemporalVolume.md) interpolation and prefetch. Bind the bracketing frames and blend factor. Bound prefetched GPU storage, reuse a shared frame and discard stale requests on a seek. |
+| `AcceleratedVolumeRaycaster` | 7 | Compute the coarse opacity volume and invalidate it on transfer-function or input changes. Preserve the acceleration outport and second color layer. Compare skipping against the unaccelerated image. |
+| `LightVolumeGL`, `LightScatteringVolumeGL` | 7 | Replace ordered slice propagation and GL barriers with sequential dispatches using separate previous/next slice storage. Save each slice and merge directional volumes. Verify shadow direction, borders and scattering. |
+| `LightVolumeRaycaster`, `LightingRaycaster` | 7 | Share light-volume sampling with the raycasting components. Retain the respective lighting and background controls. Test against the same precomputed light field first. |
+
+The [entry/exit processor](../../modules/basegl/src/processors/entryexitpointsprocessor.cpp)
+uses Vec4UInt16 positions and can add a Vec4Int8 normal layer. Preserve the public
+formats. Use normalized targets where supported. Otherwise quantize into integer
+targets with matching shader outputs and decode at sample time, or render to a
+floating intermediate and pack in a separate pass. Verify precision against the
+[existing capping algorithm](../../modules/basegl/src/algorithm/entryexitpoints.cpp).
+This is a reason to validate the analytic path first.
+
+### Processor identity and workspace migration
+
+- Register independent class IDs such as `org.inviwo.webgpu.ImageInvert` with a
+  WebGPU display suffix and `Tag{"WebGPU"}`. Keep code names in a distinct namespace
+  or use a consistent suffix. [ProcessorFactory](../../src/core/processors/processorfactory.cpp)
+  rejects duplicate IDs. If platform grouping is desired, add WebGPU to
+  [getPlatformTags](../../src/core/processors/processortags.cpp) and test the editor's
+  filter and icon handling.
+- Match input, output and property identifiers, option IDs, groups, defaults, event
+  routing and serialization wherever semantics match. Record exceptions per processor.
+  A C++ class name is insufficient for migration. For example, `MeshRenderProcessorGL`
+  is serialized as `org.inviwo.GeometryRenderGL`. Keep new module versions and
+  converters independent of BaseGL's version history.
+- Keep existing GL workspaces intact. Later offer an opt-in conversion on a **copy**
+  with a tested old-ID-to-new-ID table. Preserve processor instance IDs, layout,
+  property links, camera links and port connections. Report unsupported nodes and
+  the resulting transfer boundaries. Never reinterpret serialized GLSL as WGSL.
+- Recreate the six BaseGL visualizers for image, image with background, layer,
+  mesh, volume slice and volume raycast as their dependencies become available.
+  Label backend choices explicitly and register only complete networks with a
+  usable canvas. The [volume visualizer](../../modules/basegl/src/datavisualizer/volumeraycastvisualizer.cpp)
+  is the integration test for `CubeProxyGeometry`, entry/exit, standard raycasting,
+  a linked bounding box and line renderer, background and canvas. Keep the simpler
+  analytic path available for minimal networks.
+
+## Delivery and validation
+
+### Phase 1 results
+
+The `web` preset built a shared WebGPU module and its headless test using
+Dawn `20260911.162847#1` with Metal on `arm64-osx-dynamic`. Automatic selection
+chose the **Apple M1**. The device used the default limits and no optional
+features. These values describe that device request and may differ on other
+devices or with different required limits.
+
+| Reported capability | Observed value |
+|---|---|
+| Maximum buffer size | 256 MiB |
+| Maximum storage buffer binding | 128 MiB |
+| Maximum 2D and 3D texture dimensions | 8192 and 2048 |
+| Maximum compute invocations per workgroup | 256 |
+| Float32 filtering | Supported by the adapter, disabled on the device |
+
+The [runtime](../../modules/webgpu/src/webgpuruntime.cpp) serializes native
+calls per device. It requests timed `WaitAny` support, keeps callback results
+alive through cancellation and drives `ProcessEvents` for device notifications.
+Each wait is bounded to 30 seconds. Validation failures are scoped to one
+dispatch. Loss, timeouts and uncaptured device errors stop further submissions.
+This keeps the first headless path independent of GUI and network scheduling.
+It recompiles the pipeline and transfers the full buffer on every dispatch.
+The eventual processor path needs reusable GPU resources and asynchronous work.
+
+The four [tests](../../modules/webgpu/tests/unittests/webgpuruntime-test.cpp)
+passed with `IVW_WEBGPU_REQUIRE_ADAPTER=1`. Two successive Inviwo applications
+each applied `x → 3x + 1` twice to 17 unsigned integers in three groups of eight
+invocations. The other tests exercised an unavailable backend, invalid sizes
+and dispatch counts, recovery from shader and binding errors, and isolation
+between callers sharing the device. A separate configuration kept the default
+`python;qt` features and generated the GL targets with Dawn discovery disabled.
+Actual device loss, other native platforms and deployment on a clean machine
+remain untested.
+
+### Suggested merge order
+
+Each phase should produce a runnable test or workspace. The numbers express
+dependencies and priority. Phase 5 has two independent
+parts so the surface experiment can start as soon as offscreen images work.
+
+| Phase | Deliverable | Decision or exit criterion |
+|---|---|---|
+| 1. Native foundation | Optional vcpkg feature, `WebGPU` module, settings, adapter selection, event pump, diagnostics and one headless buffer dispatch | Read known values back on Metal, handle an unavailable device cleanly, run twice in one process. A build with WebGPU off retains the existing dependency set. |
+| 2. Data path | Buffer, layer and volume factories/converters, format table, transfer service, staging limits and counters | Exact round trips for supported storage, including odd widths, depth, padding, reallocation, edits and clones. Demonstrate a mixed GL/RAM/WebGPU chain and quantify transfers. |
+| 3. Compute | `BaseWebGPU`, WGSL packaging and diagnostics, volume base, magnitude, min/max, threshold and difference | Compare with independent CPU results and BaseGL. Two connected compute stages perform no full-volume readback. Separate range readbacks in the trace. |
+| 4. Offscreen images | Image representation and copy, color filters, volume slice, analytic raycaster and background | Run the proposed first network to an image writer. Verify color, depth, picking, hot reload and pipeline reuse. Record baseline latency and peak bytes. |
+| 5a. Presentation | WebGPU Qt widget, native surface, selection, resize, picking and saving | Present GPU-resident images with no steady-state image downloads. Exercise two different canvas sizes, high DPI and mixed GL/WebGPU canvases. |
+| 5b. Geometry and second raycaster | Mesh representation and direct drawer, mesh and picking processors, entry/exit, standard raycaster | Compare analytic and proxy networks, validate clipping and winding and measure shader variant growth. Decide whether to expand the port. |
+| 6. Common workflows | Remaining filters, layouts, geometry, slice tools, ray components and visualizers in workflow order | Convert representative workspaces on copies. Verify property links, output agreement, interaction, supported optional features and native platform packaging. |
+| 7. Specialized workflows | Expansion-heavy geometry, programmable shaders, light propagation and accelerated rays | Require a reference case and measured benefit or user need per family. Keep unported features available through GL. |
+| Separate experiments | Platform sharing and a small browser host | Proceed independently when a measured transfer bottleneck or a web delivery requirement justifies the work. Neither is required for the native backend. |
+
+### Test plan
+
+- **Hardware-independent tests.** Cover format selection with and without optional
+  features, signed ranges, row/slice packing, channel padding, bind group schemas,
+  WGSL composition order, cache keys, source mapping and failed reload. Use
+  [core data tests](../../src/core/tests/unittests/data-test.cpp) and
+  [GL format tests](../../modules/opengl/tests/unittests/formatrangeconversion-test.cpp)
+  as precedents. Exercise both embedded and external shader resources.
+- **Headless device tests.** Test write, map, read, clone, invalidation, mixed
+  conversions, simultaneous consumers, removal of an output during readback,
+  resource exhaustion, invalid WGSL, device loss and clean shutdown. Use a
+  dedicated WebGPU executable without a GL supplier. Keep mixed tests in a
+  separate fixture with a valid GL context. A missing adapter should produce
+  a clear skip locally and fail a required GPU test lane.
+- **Numerical tests.** Include ramps, impulses, checkerboards, labels, signed
+  extrema, constant fields, nonuniform spacing, padded RGB, non-default ranges
+  and odd dimensions. Require exact integer transfers and picking IDs. Begin
+  with `abs(error) ≤ 1e-5 + 1e-5 × abs(reference)` for simple Float32 kernels.
+  For filtered images and ray integration, determine separate tolerances from
+  cross-device comparisons. Compare depth numerically and count ID mismatches
+  separately from color error.
+- **Visual and interaction regressions.** Create paired workspaces from
+  [BaseGL regression cases](../../modules/basegl/tests/regression), using identical
+  camera, TF, inputs, dimensions and sampling. Keep the GL baselines intact.
+
+| Test area | Reference directories | Additional assertions |
+|---|---|---|
+| Filters and layout | `layer_operations`, `imageoperations`, `depthpassthrough`, `multilayers_rendering`, `imagescaling`, `multicanvas` | Compare all layers, dimensions, event routing and cache invalidation after edits. |
+| Compute and slices | `volumeoperations`, `volumebinary`, `volumemask`, `slicergl`, `axisalignedcutplanes` | Compare voxel values, axes, units, data/value ranges and model/world matrices. |
+| Rays | `entryexit`, `entryexitgeometry`, `capnearclipping`, `anisotropic-dvr`, `raycaster_with_geometry`, `multichannelraycaster` | Compare entry, exit, background occlusion, first hit and linked camera behavior. |
+| Mesh and interaction | `geometryshading`, `textured_mesh`, `sphereglyphs`, `ribbonrenderer`, `transformgizmo`, `splitimage` | Test indexed and unindexed draws, mirrored transforms, picking, dragging and resize propagation. |
+
+### Performance and scope decisions
+
+Run a fixed camera path with identical input, viewport and sample rate on the same
+machine. Measure first frame separately from warmed median and 95th percentile frame
+times. Report CPU preparation, GPU time when timestamp queries are available, waits,
+transfer bytes and peak allocation by role. Compare BaseGL, a fully WebGPU network,
+WebGPU with a GL canvas and a network alternating GL and WebGPU volume processing.
+Include a camera-only change, a transfer-function edit and a changed volume.
+
+**Expansion criteria.** A stable resident network should have zero full-volume
+downloads between GPU stages, zero full-frame downloads for native presentation and
+zero pipeline compilations during camera-only motion after warm-up. Log histogram
+requests, range queries, picking and exports separately. A slow mixed network calls
+for moving adjacent processors together first. Investigate sharing only if the
+remaining boundary dominates. Review quality, frame time, memory and deployment
+cost before committing to broad parity.
+
+For a browser proof of concept, use a small Emscripten target with
+[Emdawnwebgpu](https://dawn.googlesource.com/dawn/+/refs/heads/main/src/emdawnwebgpu/pkg/README.md),
+embedded WGSL, one uploaded volume and a canvas. Reuse descriptors, shaders and
+algorithms. Let the browser event loop drive requests and completion. Restrict the
+first graph to GPU-resident operations with explicit asynchronous export. A general
+browser port still needs a decision on synchronous RAM consumers, picking,
+threading, file I/O, module packaging and the UI.
+
+**Next implementation step.** Phase 2 starts with buffer representations and
+RAM transfers. Test round trips and failure paths for buffers, layers and volumes
+before adding the first BaseWebGPU processor.

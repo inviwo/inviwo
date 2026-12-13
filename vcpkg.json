@@ -53,6 +53,10 @@
     "ffmpeg"
   ],
   "features": {
+    "webgpu": {
+      "description": "Native WebGPU support using Dawn",
+      "dependencies": ["dawn"]
+    },
     "hdf5" : {
       "description": "Get HDF from vcpkg, needed for the hdf module",
       "dependencies": [

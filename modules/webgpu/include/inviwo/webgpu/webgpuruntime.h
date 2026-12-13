@@ -1,0 +1,99 @@
+/*********************************************************************************
+ *
+ * Inviwo - Interactive Visualization Workshop
+ *
+ * Copyright (c) 2026 Inviwo Foundation
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ * list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ * this list of conditions and the following disclaimer in the documentation
+ * and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ *********************************************************************************/
+
+#pragma once
+
+#include <inviwo/webgpu/webgpumoduledefine.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <string>
+#include <string_view>
+
+namespace inviwo::webgpu {
+
+enum class Backend { Automatic, Metal, Vulkan, D3D12 };
+enum class Status { Ready, Unavailable, Error, Lost };
+
+/** A snapshot of the selected adapter and the limits granted to this device. */
+struct DeviceInfo {
+    Status status = Status::Unavailable;
+    std::string message;
+    std::string adapter;
+    std::string vendor;
+    std::string backend;
+    bool adapterFloat32Filterable = false;
+    bool deviceFloat32Filterable = false;
+    std::uint64_t maxBufferSize = 0;
+    std::uint64_t maxStorageBufferBindingSize = 0;
+    std::uint32_t maxTextureDimension2D = 0;
+    std::uint32_t maxTextureDimension3D = 0;
+    std::uint32_t maxComputeInvocationsPerWorkgroup = 0;
+    std::uint32_t maxComputeWorkgroupsPerDimension = 0;
+    std::uint32_t minStorageBufferOffsetAlignment = 0;
+    std::uint32_t minUniformBufferOffsetAlignment = 0;
+    std::uint32_t maxSampledTexturesPerShaderStage = 0;
+    std::uint32_t maxStorageBuffersPerShaderStage = 0;
+    std::uint32_t maxStorageTexturesPerShaderStage = 0;
+    std::uint32_t maxVertexBuffers = 0;
+    std::uint32_t maxColorAttachments = 0;
+    std::uint32_t maxColorAttachmentBytesPerSample = 0;
+};
+
+/**
+ * Owns one native WebGPU instance, device and queue. Initialization and dispatch
+ * drive native events synchronously, including in applications without a GUI.
+ * Adapter and device request failures are reported through info().
+ */
+class IVW_MODULE_WEBGPU_API Runtime {
+public:
+    explicit Runtime(Backend backend = Backend::Automatic);
+    Runtime(const Runtime&) = delete;
+    Runtime& operator=(const Runtime&) = delete;
+    ~Runtime();
+
+    DeviceInfo info() const;
+
+    /**
+     * Run a WGSL compute entry point named main with (workgroups, 1, 1) groups.
+     * Its single read-write storage buffer is at group 0, binding 0. The byte
+     * count must be nonzero and divisible by four. The caller supplies the WGSL
+     * layout and bounds checks. Only replace data after successful readback.
+     * Throws inviwo::Exception on failure.
+     */
+    void dispatch(std::string_view wgsl, std::span<std::byte> data, std::uint32_t workgroups);
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+
+}  // namespace inviwo::webgpu
