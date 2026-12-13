@@ -30,6 +30,31 @@ input, recovery after shader and binding errors, and concurrent callers sharing
 one device. On a machine without an adapter, omit `IVW_WEBGPU_REQUIRE_ADAPTER=1` to
 allow hardware-dependent tests to skip.
 
+## Data representations
+
+The module registers `BufferWebGPU`, `LayerWebGPU` and `VolumeWebGPU` plus
+converters to and from RAM. Use `getRepresentation<T>()` to read and
+`getEditableRepresentation<T>()` before writing. The latter invalidates other
+copies. Volume also accepts `getRep<kind::WebGPU>()`. Device copies and deep
+clones stay on the GPU. Resizing a layer during a copy uses nearest sampling.
+
+Texture storage accepts one to four channels of Float32 or signed and unsigned
+8-, 16- and 32-bit integers. Depth requires Float32 values in [0, 1]. Picking
+requires Vec4UInt8. Unsupported texture types fail without reducing precision.
+Raw buffers preserve the underlying bytes, including 64-bit data.
+
+`Runtime::transferStats()` reports cumulative representation transfers,
+payload bytes, device copies, map operations and allocations. Resident bytes
+include physical RGB padding and exclude driver overhead. One reusable readback
+buffer per device is capped at 8 MiB. Direct GL interoperability uses the core
+converter path through RAM. When GLFW and integration tests are enabled, check
+that path separately with a working OpenGL context.
+
+```sh
+cmake --build ../builds/web --target inviwo-integrationtests-webgpu
+IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web -R 'webgpu$' --output-on-failure
+```
+
 ## Runtime contract
 
 The **WebGPU** settings page selects Automatic, Metal, Vulkan or Direct3D 12

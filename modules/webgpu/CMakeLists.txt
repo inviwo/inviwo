@@ -7,6 +7,9 @@ if(NOT TARGET dawn::webgpu_dawn)
 endif()
 
 set(HEADER_FILES
+    include/inviwo/webgpu/buffer/bufferwebgpu.h
+    include/inviwo/webgpu/image/layerwebgpu.h
+    include/inviwo/webgpu/volume/volumewebgpu.h
     include/inviwo/webgpu/webgpucapabilities.h
     include/inviwo/webgpu/webgpumodule.h
     include/inviwo/webgpu/webgpumoduledefine.h
@@ -16,16 +19,35 @@ set(HEADER_FILES
 ivw_group("Header Files" ${HEADER_FILES})
 
 set(SOURCE_FILES
+    src/allocation.cpp
+    src/blit.cpp
+    src/converters.cpp
+    src/representations.cpp
     src/webgpumodule.cpp
     src/webgpuruntime.cpp
 )
 ivw_group("Source Files" ${SOURCE_FILES})
 
 ivw_add_unittest(
+    tests/unittests/representations-test.cpp
     tests/unittests/webgpu-unittest-main.cpp
     tests/unittests/webgpuruntime-test.cpp
 )
 
 ivw_create_module(${SOURCE_FILES} ${HEADER_FILES})
+target_sources(inviwo-module-webgpu PRIVATE src/allocation.h src/device.h)
 target_link_libraries(inviwo-module-webgpu PRIVATE dawn::webgpu_dawn)
 ivw_vcpkg_install(dawn MODULE WebGPU)
+
+# Only the integration test needs a window system and a GL context.
+if(IVW_TEST_INTEGRATION_TESTS AND IVW_MODULE_GLFW)
+    find_package(GTest CONFIG REQUIRED)
+    set(test_name inviwo-integrationtests-webgpu)
+    add_executable(${test_name} tests/integrationtests/mixed-test.cpp)
+    target_link_libraries(${test_name} PRIVATE inviwo-module-webgpu
+        inviwo::module::glfw inviwo::module::opengl GTest::gtest_main)
+    set_target_properties(${test_name} PROPERTIES FOLDER integrationtests)
+    ivw_define_standard_definitions(${test_name} ${test_name})
+    ivw_define_standard_properties(${test_name})
+    add_test(NAME ${test_name} COMMAND ${test_name})
+endif()

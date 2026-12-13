@@ -4,10 +4,11 @@
 the [WebGPU overview](webgpu.md).
 
 **Implementation status.** The [WebGPU module](../../modules/webgpu/readme.md)
-implements the [phase 1 native foundation](#phase-1-results). It exposes
+implements the [native foundation](#phase-1-results) and
+[data transfers](#phase-2-results). It exposes
 the device through [`webgpu::Runtime`](../../modules/webgpu/include/inviwo/webgpu/webgpuruntime.h)
-and exercises synchronous compute in a headless test. The representation,
-processor, graphics and presentation sections remain proposals.
+and exercises synchronous compute in a headless test. Group representations,
+processors, graphics and presentation remain planned.
 
 ## Recommendation
 
@@ -725,6 +726,24 @@ between callers sharing the device. A separate configuration kept the default
 Actual device loss, other native platforms and deployment on a clean machine
 remain untested.
 
+### Phase 2 results
+
+The [converters](../../modules/webgpu/src/converters.cpp) register three
+factories and six RAM conversions. A representation holds its creating device
+alive. Cloning and same-format copies use GPU commands. The
+[transfer implementation](../../modules/webgpu/src/allocation.cpp) stages
+whole slices or row strips up to 8 MiB at a time. A depth-writing pass uploads
+depth and a second pass converts depth back to Float32 for bounded readback.
+Layer resizing currently uses nearest sampling for all formats.
+
+On Metal, the [representation tests](../../modules/webgpu/tests/unittests/representations-test.cpp)
+round-tripped 28 supported texture formats, rejected 64-bit texture data and
+verified padded RGB, edits, resizing, deep copies, depth and picking. The
+[mixed test](../../modules/webgpu/tests/integrationtests/mixed-test.cpp)
+sent five UInt32 values from GL through RAM to WebGPU and back. The two
+WebGPU conversions accounted for one 20-byte upload and one 20-byte download.
+The test runs separately to keep the headless target independent of GLFW.
+
 ### Suggested merge order
 
 Each phase should produce a runnable test or workspace. The numbers express
@@ -800,6 +819,5 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Phase 2 starts with buffer representations and
-RAM transfers. Test round trips and failure paths for buffers, layers and volumes
-before adding the first BaseWebGPU processor.
+**Next implementation step.** Use the phase 2 volume representations for
+BaseWebGPU compute and check that chained stages keep their outputs on the GPU.

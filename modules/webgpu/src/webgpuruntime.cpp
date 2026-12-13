@@ -31,10 +31,7 @@
 
 #include <inviwo/core/util/exception.h>
 
-#include <warn/push>
-#include <warn/ignore/all>
-#include <webgpu/webgpu_cpp.h>
-#include <warn/pop>
+#include "device.h"
 
 #include <fmt/format.h>
 
@@ -100,32 +97,16 @@ auto onRequest(std::shared_ptr<RequestResult<RequestStatus, Handle>> result) {
     };
 }
 
-struct Diagnostics {
-    std::mutex mutex;
-    std::string lost;
-    std::string error;
-};
-
 }  // namespace
 
-struct Runtime::Impl {
-    // Serialize the event pump, error scopes and queue. Device callbacks use a
-    // separate lock and the diagnostics outlive all native handles.
-    std::mutex mutex;
-    DeviceInfo info;
-    Diagnostics diagnostics;
-    wgpu::Instance instance;
-    wgpu::Device device;
-    wgpu::Queue queue;
+std::unique_lock<std::mutex> Device::acquire() {
+    std::unique_lock lock{mutex};
+    processEvents();
+    if (info.status != Status::Ready) throw Exception(info.message);
+    return lock;
+}
 
-    void initialize(Backend backend);
-    void processEvents();
-    void wait(wgpu::Future future, std::string_view operation);
-    void checkValidation(std::string_view operation);
-    void dispatch(std::string_view wgsl, std::span<std::byte> data, std::uint32_t workgroups);
-};
-
-void Runtime::Impl::processEvents() {
+void Device::processEvents() {
     if (instance) instance.ProcessEvents();
     std::scoped_lock lock{diagnostics.mutex};
     if (!diagnostics.lost.empty()) {
@@ -137,8 +118,9 @@ void Runtime::Impl::processEvents() {
     }
 }
 
-void Runtime::Impl::wait(wgpu::Future future, std::string_view operation) {
+void Device::wait(wgpu::Future future, std::string_view operation) {
     constexpr std::uint64_t timeoutNs = 30'000'000'000;
+    ++stats.waits;
     const auto status = instance.WaitAny(future, timeoutNs);
     processEvents();
     if (info.status == Status::Lost || info.status == Status::Error) {
@@ -153,7 +135,7 @@ void Runtime::Impl::wait(wgpu::Future future, std::string_view operation) {
     }
 }
 
-void Runtime::Impl::initialize(Backend backend) {
+void Device::initialize(Backend backend) {
     constexpr auto timedWait = wgpu::InstanceFeatureName::TimedWaitAny;
     if (!wgpu::HasInstanceFeature(timedWait)) {
         throw Exception("Native WebGPU requires timed WaitAny support");
@@ -245,7 +227,7 @@ void Runtime::Impl::initialize(Backend backend) {
     info.status = Status::Ready;
 }
 
-void Runtime::Impl::checkValidation(std::string_view operation) {
+void Device::checkValidation(std::string_view operation) {
     auto error = std::make_shared<std::string>();
     wait(device.PopErrorScope(callbackMode,
                               [error](wgpu::PopErrorScopeStatus status, wgpu::ErrorType type,
@@ -260,10 +242,7 @@ void Runtime::Impl::checkValidation(std::string_view operation) {
     if (!error->empty()) throw Exception(SourceContext{}, "{}. {}", operation, *error);
 }
 
-void Runtime::Impl::dispatch(std::string_view wgsl, std::span<std::byte> data,
-                             std::uint32_t workgroups) {
-    processEvents();
-    if (info.status != Status::Ready) throw Exception(info.message);
+void Device::dispatch(std::string_view wgsl, std::span<std::byte> data, std::uint32_t workgroups) {
     const auto size = data.size_bytes();
     if (size == 0 || size % 4 != 0 || size > info.maxBufferSize ||
         size > info.maxStorageBufferBindingSize) {
@@ -320,9 +299,19 @@ void Runtime::Impl::dispatch(std::string_view wgsl, std::span<std::byte> data,
     pass.DispatchWorkgroups(workgroups);
     pass.End();
     encoder.CopyBufferToBuffer(storage, 0, readback, 0, size);
+    submit(encoder, "Submit compute pass");
+    std::memcpy(data.data(), map(readback, size), size);
+    readback.Unmap();
+}
+
+void Device::submit(const wgpu::CommandEncoder& encoder, std::string_view operation) {
     auto command = encoder.Finish();
     queue.Submit(1, &command);
-    checkValidation("Submit compute pass");
+    checkValidation(operation);
+}
+
+const std::byte* Device::map(const wgpu::Buffer& readback, size_t size) {
+    ++stats.mappings;
 
     auto error = std::make_shared<std::string>();
     wait(readback.MapAsync(wgpu::MapMode::Read, 0, size, callbackMode,
@@ -336,11 +325,10 @@ void Runtime::Impl::dispatch(std::string_view wgsl, std::span<std::byte> data,
     if (!error->empty()) throw Exception(*error);
     const auto* mapped = readback.GetConstMappedRange(0, size);
     if (!mapped) throw Exception("WebGPU returned an empty mapped range");
-    std::memcpy(data.data(), mapped, size);
-    readback.Unmap();
+    return static_cast<const std::byte*>(mapped);
 }
 
-Runtime::Runtime(Backend backend) : impl_{std::make_unique<Impl>()} {
+Runtime::Runtime(Backend backend) : impl_{std::make_shared<Device>()} {
     try {
         impl_->initialize(backend);
     } catch (const Exception& e) {
@@ -357,8 +345,15 @@ DeviceInfo Runtime::info() const {
     return impl_->info;
 }
 
-void Runtime::dispatch(std::string_view wgsl, std::span<std::byte> data, std::uint32_t workgroups) {
+TransferStats Runtime::transferStats() const {
     std::scoped_lock lock{impl_->mutex};
+    auto stats = impl_->stats;
+    stats.residentBytes = impl_->residentBytes.load();
+    return stats;
+}
+
+void Runtime::dispatch(std::string_view wgsl, std::span<std::byte> data, std::uint32_t workgroups) {
+    auto lock = impl_->acquire();
     impl_->dispatch(wgsl, data, workgroups);
 }
 

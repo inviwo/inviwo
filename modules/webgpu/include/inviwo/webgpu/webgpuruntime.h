@@ -40,6 +40,24 @@
 
 namespace inviwo::webgpu {
 
+struct Device;
+struct Allocation;
+
+/** Counts logical representation transfers. Byte counts exclude transfer padding. */
+struct TransferStats {
+    std::uint64_t uploads = 0;
+    std::uint64_t downloads = 0;
+    std::uint64_t uploadedBytes = 0;
+    std::uint64_t downloadedBytes = 0;
+    std::uint64_t deviceCopies = 0;
+    std::uint64_t allocations = 0;
+    std::uint64_t residentBytes = 0;
+    std::uint64_t peakResidentBytes = 0;
+    std::uint64_t stagingBytes = 0;
+    std::uint64_t mappings = 0;
+    std::uint64_t waits = 0;
+};
+
 enum class Backend { Automatic, Metal, Vulkan, D3D12 };
 enum class Status { Ready, Unavailable, Error, Lost };
 
@@ -81,6 +99,7 @@ public:
     ~Runtime();
 
     DeviceInfo info() const;
+    TransferStats transferStats() const;
 
     /**
      * Run a WGSL compute entry point named main with (workgroups, 1, 1) groups.
@@ -92,8 +111,8 @@ public:
     void dispatch(std::string_view wgsl, std::span<std::byte> data, std::uint32_t workgroups);
 
 private:
-    struct Impl;
-    std::unique_ptr<Impl> impl_;
+    friend struct Allocation;
+    std::shared_ptr<Device> impl_;
 };
 
 }  // namespace inviwo::webgpu

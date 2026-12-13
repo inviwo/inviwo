@@ -80,6 +80,7 @@ WebGPUModule::WebGPUModule(InviwoApplication* app) : InviwoModule(app, "WebGPU")
     runtime_ = std::make_unique<webgpu::Runtime>(settings->backend_.get());
     registerSettings(std::move(settings));
     registerCapabilities(std::make_unique<WebGPUCapabilities>(*runtime_));
+    registerRepresentations();
 }
 
 WebGPUModule::~WebGPUModule() = default;

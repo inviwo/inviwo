@@ -49,6 +49,7 @@ public:
     webgpu::Runtime& getRuntime() const;
 
 private:
+    void registerRepresentations();
     std::unique_ptr<webgpu::Runtime> runtime_;
 };
 
