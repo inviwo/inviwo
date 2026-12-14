@@ -201,6 +201,13 @@ if(${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
     # Use full RPATH for the build tree 
     set(CMAKE_SKIP_BUILD_RPATH FALSE)
 
+    if(BUILD_SHARED_LIBS)
+        # vcpkg's macOS applocal script rewrites only the bundle executable.
+        # The shared Inviwo modules would still load a second copy of Qt, FFmpeg,
+        # etc. via their build RPATHs. Leave deployment to the install rules.
+        set(VCPKG_APPLOCAL_DEPS OFF)
+    endif()
+
     # loader_path is where the executable/library is located.
     # Frameworks are stored in Contents/Frameworks while the executable is in
     # Contents/MacOS

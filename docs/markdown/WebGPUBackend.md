@@ -121,7 +121,7 @@ cmake --build ../builds/web --parallel 3 --target inviwo \
     inviwo-unittests-basewebgpu inviwo-integrationtests-basewebgpu \
     inviwo-integrationtests-webgpuqt
 IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web \
-    -R '^(inviwo-unittests-(core|base|opengl)|.*webgpu(qt)?)$' \
+    -R '^(inviwo-unittests-(core|base|opengl)|.*webgpu(qt)?|inviwo-integrationtests-macos-bundle)$' \
     --no-tests=error --output-on-failure --timeout 120
 ```
 
@@ -129,6 +129,16 @@ The Qt tests briefly open windows. Set `IVW_WEBGPU_TORNADO_PNG` to an
 absolute file path to keep the exported frame. The default configuration
 uses editable WGSL files. Set `IVW_CFG_EMBED_SHADERS=ON` at configure time
 to package the shader sources in the module.
+
+On macOS, the shared editor and module libraries resolve Qt and FFmpeg
+through their build RPATHs. vcpkg's app-local script rewrites the executable
+alone, causing duplicate libraries at startup, so the shared macOS build
+disables that step. [Qt deployment](../../cmake/globalutils.cmake) copies
+the matching plugins to `Contents/PlugIns` and includes a relative
+[`qt.conf`](../../resources/inviwo/qt.conf) in `Contents/Resources`.
+The [bundle test](../../apps/inviwo/CMakeLists.txt) starts the editor with
+`--version` and clears Qt plugin overrides to exercise Cocoa initialization.
+The WebGPUQt tests use their own plugin path since they run outside the bundle.
 
 1. The optional `webgpu` feature in [vcpkg.json](../../vcpkg.json) adds `dawn`.
    The local port exports
@@ -969,8 +979,11 @@ illumination, raycasting components and specialized geometry. The sample uses
 explicit WebGPU processor identifiers. No automatic changes are made to GL
 workspaces.
 
-The [desktop test selection](#build-and-distribution) passed nine CTest
-targets with 877 tests on the M1, including Core, Base and OpenGL. The
+The [desktop test selection](#build-and-distribution) passed ten CTest
+targets on the M1, covering 877 GoogleTest cases including Core, Base and
+OpenGL, plus the editor startup test. Running the editor directly with
+`--workspace`, `--snapshot` and `--quit` reproduced the Qt test's tornado
+PNG byte for byte without plugin path overrides. The
 file-backed BaseWebGPU suite ran 27 tests. The embedded build passed the
 other 26 cases and excludes the file observer test.
 

@@ -133,6 +133,18 @@ endif()
 
 ivw_deploy_qt(inviwo)
 
+if(APPLE AND IVW_TEST_INTEGRATION_TESTS AND "qt" IN_LIST VCPKG_MANIFEST_FEATURES)
+    # --version constructs QApplication before exiting. Exercise the actual bundle
+    # without letting a developer's Qt paths mask a missing platform plugin.
+    add_test(NAME inviwo-integrationtests-macos-bundle COMMAND inviwo --version)
+    set_tests_properties(inviwo-integrationtests-macos-bundle PROPERTIES
+        ENVIRONMENT_MODIFICATION
+            "QT_PLUGIN_PATH=unset:;QT_QPA_PLATFORM_PLUGIN_PATH=unset:;QT_QPA_PLATFORM=unset:"
+        FAIL_REGULAR_EXPRESSION "is implemented in both;qt.qpa.plugin: Could not"
+        TIMEOUT 30
+    )
+endif()
+
 if(IVW_PACKAGE_SELECT_APP STREQUAL "inviwo")
     include(packaging/packaging.cmake) # Package creation
 endif()

@@ -1027,11 +1027,26 @@ function(ivw_copy_if retval)
     set(${retval} ${res} PARENT_SCOPE)
 endfunction()
 
-# Uses QT's windeployqt.exe to copy necessary QT-dependencies (dlls etc) 
-# for the given target to the build folder for development purposes. 
-# Does nothing on platforms other than Windows. 
-# Use ivw_default_install_targets (installutils.cmake) for deployment.
+# Make Qt available in the build tree. Installed dependencies are handled separately.
 function(ivw_deploy_qt target)
+    if(APPLE AND "qt" IN_LIST VCPKG_MANIFEST_FEATURES AND TARGET Qt6::QCocoaIntegrationPlugin)
+        get_target_property(bundle ${target} MACOSX_BUNDLE)
+        get_target_property(plugin_type Qt6::QCocoaIntegrationPlugin TYPE)
+        if(bundle AND plugin_type STREQUAL "MODULE_LIBRARY")
+            # Use the plugins matching the linked Qt configuration, including Cocoa,
+            # image formats, icon engines and the native style.
+            set(conf "${IVW_RESOURCES_DIR}/inviwo/qt.conf")
+            set_source_files_properties("${conf}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+            target_sources(${target} PRIVATE "${conf}")
+            add_custom_command(TARGET ${target} POST_BUILD
+                COMMAND "${CMAKE_COMMAND}" -E copy_directory
+                    "$<PATH:GET_PARENT_PATH,$<TARGET_FILE_DIR:Qt6::QCocoaIntegrationPlugin>>"
+                    "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/PlugIns"
+                VERBATIM
+            )
+        endif()
+    endif()
+
     if(NOT "qt" IN_LIST VCPKG_MANIFEST_FEATURES)
         if(WIN32)
            get_target_property(target_type ${target} TYPE)
