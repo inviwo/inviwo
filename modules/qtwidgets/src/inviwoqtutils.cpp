@@ -641,6 +641,17 @@ size_t getDefaultMonoSpaceFontIndex() {
     }
 }
 
+std::string getDefaultMonoSpaceFont() {
+    const auto fonts = getMonoSpaceFonts();
+    const QFont fixedFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    const auto it = std::ranges::find(fonts, utilqt::fromQString(fixedFont.family()));
+    if (it != fonts.end()) {
+        return *it;
+    } else {
+        return "";
+    }
+}
+
 WidgetCloseEventFilter::WidgetCloseEventFilter(QObject* parent) : QObject(parent) {}
 
 bool WidgetCloseEventFilter::eventFilter(QObject* obj, QEvent* ev) {

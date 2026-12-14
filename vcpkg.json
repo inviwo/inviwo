@@ -6,7 +6,7 @@
   "vcpkg-configuration": {
     "default-registry": {
       "kind": "builtin",
-      "baseline": "ec48c11eae9448c8c6e7739d93e06fa2433aa95f"
+      "baseline": "d07e37a8b507a250a09696253b41e1a82df0240e"
     },
     "overlay-ports": [
       "./tools/vcpkg"
@@ -90,10 +90,6 @@
               "platform": "linux"
             },
             {
-             "name": "xrender",
-             "platform": "linux"
-            },
-            {
              "name": "wayland",
              "platform": "linux"
             },
@@ -103,7 +99,12 @@
             }
           ]
         },
-        "qtsvg"
+        {
+          "name": "qtsvg",
+          "features": [
+            "widgets"
+          ]
+        }
       ]
     },
     "python": {

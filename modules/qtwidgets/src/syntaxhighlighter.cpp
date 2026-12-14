@@ -48,7 +48,7 @@ SyntaxHighlighter::SyntaxHighlighter(QTextDocument* document)
     : QSyntaxHighlighter(document)
     , defaultFormat_{}
     , fontSize_{syntax::fontSize}
-    , font_{utilqt::getMonoSpaceFonts()[utilqt::getDefaultMonoSpaceFontIndex()]}
+    , font_{utilqt::getDefaultMonoSpaceFont()}
     , highlight_{syntax::highLight}
     , rules_{}
     , multiblockRules_{} {
