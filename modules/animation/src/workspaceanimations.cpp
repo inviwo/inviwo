@@ -67,10 +67,13 @@ WorkspaceAnimations::WorkspaceAnimations(InviwoApplication* app, AnimationManage
 
     animationClearHandle_ = app->getWorkspaceManager()->onClear([&]() { clear(); });
     animationSerializationHandle_ = app->getWorkspaceManager()->onSave([&](Serializer& s) {
+        s.serialize("AnimationMetaData", metaData_, "MetaData");
         s.serialize("MainAnimationIndex", getMainAnimationIndex());
         s.serialize("Animations", animations_, "Animation");
     });
     animationDeserializationHandle_ = app->getWorkspaceManager()->onLoad([&](Deserializer& d) {
+        d.deserialize("AnimationMetaData", metaData_, "MetaData");
+
         size_t mainAnimation = 0;
         d.deserialize("MainAnimationIndex", mainAnimation);
 
@@ -225,6 +228,12 @@ WorkspaceAnimations::const_iterator WorkspaceAnimations::find(const Animation* a
 
 WorkspaceAnimations::iterator WorkspaceAnimations::find(const Animation* anim) {
     return std::find_if(begin(), end(), [anim](const auto& a) { return anim == &a; });
+}
+
+void WorkspaceAnimations::removeMetaData(std::string_view key) {
+    if (const auto it = metaData_.find(key); it != metaData_.end()) {
+        metaData_.erase(it);
+    }
 }
 
 void WorkspaceAnimations::onAnyChange() { app_->getWorkspaceManager()->setModified(); }

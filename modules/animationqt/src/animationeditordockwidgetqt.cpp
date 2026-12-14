@@ -222,6 +222,13 @@ AnimationEditorDockWidgetQt::AnimationEditorDockWidgetQt(WorkspaceAnimations& an
             if (auto* parent = dynamic_cast<QMainWindow*>(p->getProcessorWidget())) {
                 setParent(parent);
                 parent->addDockWidget(Qt::BottomDockWidgetArea, this);
+                connect(parent, &QMainWindow::destroyed, this, [this]() {
+                    if (auto* mw = utilqt::getApplicationMainWindow()) {
+                        setParent(mw);
+                        mw->addDockWidget(Qt::LeftDockWidgetArea, this);
+                        setFloating(true);
+                    }
+                });
             }
         }
     });
@@ -374,9 +381,9 @@ AnimationEditorDockWidgetQt::AnimationEditorDockWidgetQt(WorkspaceAnimations& an
                         controller_.setPlaybackDirection(PlaybackDirection::Backward);
                         controller_.play();
                         break;
-                    case AnimationState::Playing:   controller_.pause(); break;
+                    case AnimationState::Playing: controller_.pause(); break;
                     case AnimationState::Rendering: break;
-                    default:                        break;
+                    default: break;
                 }
             }
         });
@@ -425,9 +432,9 @@ AnimationEditorDockWidgetQt::AnimationEditorDockWidgetQt(WorkspaceAnimations& an
                         controller_.setPlaybackDirection(PlaybackDirection::Forward);
                         controller_.play();
                         break;
-                    case AnimationState::Playing:   controller_.pause(); break;
+                    case AnimationState::Playing: controller_.pause(); break;
                     case AnimationState::Rendering: break;
-                    default:                        break;
+                    default: break;
                 }
             }
         });
@@ -456,7 +463,7 @@ AnimationEditorDockWidgetQt::AnimationEditorDockWidgetQt(WorkspaceAnimations& an
                 switch (t) {
                     case MenuItemType::cut:
                     case MenuItemType::copy:
-                    case MenuItemType::del:   return !animationEditor_->selectedItems().empty();
+                    case MenuItemType::del: return !animationEditor_->selectedItems().empty();
                     case MenuItemType::paste: {
                         const auto* clipboard = QApplication::clipboard();
                         const auto* mimeData = clipboard->mimeData();
@@ -466,17 +473,17 @@ AnimationEditorDockWidgetQt::AnimationEditorDockWidgetQt(WorkspaceAnimations& an
                                    QString::fromUtf8(AnimationEditorQt::mimeKeyframeSequences));
                     }
                     case MenuItemType::select:
-                    default:                   return false;
+                    default: return false;
                 }
             },
             [this](MenuItemType t) -> void {
                 switch (t) {
-                    case MenuItemType::cut:    animationEditor_->cut(); break;
-                    case MenuItemType::copy:   animationEditor_->copy(); break;
-                    case MenuItemType::paste:  animationEditor_->paste(); break;
-                    case MenuItemType::del:    animationEditor_->deleteSelection(); break;
+                    case MenuItemType::cut: animationEditor_->cut(); break;
+                    case MenuItemType::copy: animationEditor_->copy(); break;
+                    case MenuItemType::paste: animationEditor_->paste(); break;
+                    case MenuItemType::del: animationEditor_->deleteSelection(); break;
                     case MenuItemType::select:
-                    default:                   break;
+                    default: break;
                 }
             }));
     }
@@ -541,6 +548,61 @@ void AnimationEditorDockWidgetQt::onAnimationChanged(AnimationController*, Anima
             animationsList_->setCurrentIndex(selectedIndex);
         }
     }
+}
+
+void AnimationEditorDockWidgetQt::getState(UnorderedStringMap<QVariant>& state) const {
+    InviwoDockWidget::getState(state);
+    // Store extra state
+}
+
+void AnimationEditorDockWidgetQt::setState(const UnorderedStringMap<QVariant>& state) {
+    InviwoDockWidget::setState(state);
+    // Set extra state
+}
+
+void AnimationEditorDockWidgetQt::saveState() {
+    UnorderedStringMap<QVariant> state;
+    getState(state);
+
+    if (state.contains("sticky")) {
+        animations_.setMetaData("sticky", state.at("sticky").toBool());
+    }
+    if (state.contains("floating")) {
+        animations_.setMetaData("floating", state.at("floating").toBool());
+    }
+    if (state.contains("visible")) {
+        animations_.setMetaData("visible", state.at("visible").toBool());
+    }
+    if (state.contains("size")) {
+        animations_.setMetaData("size", utilqt::toGLM(state.at("size").toSize()));
+    }
+    if (state.contains("pos")) {
+        animations_.setMetaData("pos", utilqt::toGLM(state.at("pos").toPoint()));
+    }
+
+    saveStateDefault(state);
+}
+void AnimationEditorDockWidgetQt::loadState() {
+    UnorderedStringMap<QVariant> state;
+    loadStateDefault(state);
+
+    if (auto m = animations_.getMetaData<bool>("sticky")) {
+        state["sticky"] = *m;
+    }
+    if (auto m = animations_.getMetaData<bool>("floating")) {
+        state["floating"] = *m;
+    }
+    if (auto m = animations_.getMetaData<bool>("visible")) {
+        state["visible"] = *m;
+    }
+    if (auto m = animations_.getMetaData<ivec2>("size")) {
+        state["size"] = utilqt::toQSize(*m);
+    }
+    if (auto m = animations_.getMetaData<ivec2>("pos")) {
+        state["pos"] = utilqt::toQPoint(*m);
+    }
+
+    setState(state);
 }
 
 }  // namespace animation

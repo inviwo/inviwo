@@ -110,6 +110,14 @@ std::vector<std::string_view> PythonWorkspaceScripts::getKeys() const {
     return keys;
 }
 
+void PythonWorkspaceScripts::removeMetaData(std::string_view scriptKey,
+                                            std::string_view metaDataKey) {
+    if (const auto it = scriptMetaData_.find(std::pair{scriptKey, metaDataKey});
+        it != scriptMetaData_.end()) {
+        scriptMetaData_.erase(it);
+    }
+}
+
 void PythonWorkspaceScripts::notifyObserversOnScriptAdded(std::string_view key,
                                                           std::string_view script) {
     forEachObserver([&](PythonWorkspaceScriptsObserver* o) { o->onScriptAdded(key, script); });

@@ -147,6 +147,12 @@ public:
     using OnChangedDispatcher = Dispatcher<void(size_t, Animation&)>;
     OnChangedDispatcher onChanged;  // Fired when animations are added/removed
 
+    template <typename T>
+    std::optional<T> getMetaData(std::string_view key) const;
+    template <typename T>
+    void setMetaData(std::string_view key, T val);
+    void removeMetaData(std::string_view key);
+
 private:
     void onAnyChange();
 
@@ -186,6 +192,8 @@ private:
     std::vector<std::unique_ptr<Animation>> animations_;
     MainAnimation mainAnimation_;
 
+    UnorderedStringMap<std::unique_ptr<MetaData>> metaData_;
+
     InviwoApplication* app_;
 
     WorkspaceManager::ClearHandle animationClearHandle_;
@@ -196,6 +204,28 @@ private:
     WorkspaceManager::SerializationHandle animationControllerSerializationHandle_;
     WorkspaceManager::DeserializationHandle animationControllerDeserializationHandle_;
 };
+
+template <typename T>
+std::optional<T> WorkspaceAnimations::getMetaData(std::string_view key) const {
+    if (const auto it = metaData_.find(key); it != metaData_.end()) {
+        if (auto* m = dynamic_cast<MetaDataType<T>*>(it->second.get())) {
+            return m->get();
+        }
+    }
+    return std::nullopt;
+}
+template <typename T>
+void WorkspaceAnimations::setMetaData(std::string_view key, T val) {
+    if (const auto it = metaData_.find(key); it != metaData_.end()) {
+        if (auto* m = dynamic_cast<MetaDataType<T>*>(it->second.get())) {
+            m->set(val);
+        } else {
+            it->second = std::make_unique<MetaDataType<T>>(val);
+        }
+    } else {
+        metaData_.emplace(key, std::make_unique<MetaDataType<T>>(val));
+    }
+}
 
 }  // namespace animation
 
