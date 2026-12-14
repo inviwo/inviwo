@@ -27,7 +27,7 @@
  *
  *********************************************************************************/
 
-#include <modules/openglqt/interactioneventmapperqt.h>
+#include <modules/qtwidgets/interactioneventmapperqt.h>
 
 #include <inviwo/core/interaction/events/eventpropagator.h>
 #include <inviwo/core/interaction/events/gestureevent.h>
