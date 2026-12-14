@@ -31,6 +31,7 @@
 
 #include <inviwo/basewebgpu/processors/imageprocessors.h>
 #include <modules/base/processors/imagelayoutbase.h>
+#include <modules/base/processors/imagesubsetbase.h>
 
 #include <optional>
 
@@ -77,6 +78,17 @@ private:
     ShaderSource shader_;
     std::optional<size2_t> requested_;
     bool deserializing_ = false;
+};
+
+class IVW_MODULE_BASEWEBGPU_API ImageSubset : public ImageSubsetBase {
+public:
+    explicit ImageSubset(InviwoApplication* app);
+    static const ProcessorInfo processorInfo_;
+    const ProcessorInfo& getProcessorInfo() const override;
+
+private:
+    void renderSubset(const Image& image, size2_t offset, size2_t dimensions) override;
+    ShaderSource shader_;
 };
 
 class IVW_MODULE_BASEWEBGPU_API ImageLayout : public ImageLayoutBase {

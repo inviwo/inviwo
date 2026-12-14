@@ -167,19 +167,19 @@ vec4 samplingMap(const Volume& volume, size2_t viewport) {
 
 }  // namespace
 
-ProcessorStatus deviceStatus(InviwoApplication* app) {
-    const auto* caps = app->getCapabilitiesByType<WebGPUCapabilities>();
-    if (!caps || caps->info().status != Status::Ready) {
-        return {ProcessorStatus::Error, "WebGPU device unavailable"};
-    }
-    return ProcessorStatus::Ready;
+std::function<ProcessorStatus()> renderReady(InviwoApplication* app,
+                                             std::function<ProcessorStatus()> inputs) {
+    return [app, inputs = std::move(inputs)]() -> ProcessorStatus {
+        const auto* caps = app->getCapabilitiesByType<WebGPUCapabilities>();
+        if (!caps || caps->info().status != Status::Ready) {
+            return {ProcessorStatus::Error, "WebGPU device unavailable"};
+        }
+        return inputs();
+    };
 }
 
 RenderProcessor::RenderProcessor(InviwoApplication* app) {
-    isReady_.setUpdate([app, inputs = getDefaultIsReadyUpdater(this)]() -> ProcessorStatus {
-        if (auto status = deviceStatus(app); !status) return status;
-        return inputs();
-    });
+    isReady_.setUpdate(renderReady(app, getDefaultIsReadyUpdater(this)));
 }
 
 const ProcessorInfo RedGreenProcessor::processorInfo_{"org.inviwo.webgpu.RedGreenProcessor",

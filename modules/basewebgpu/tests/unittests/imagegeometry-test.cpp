@@ -37,6 +37,7 @@
 #include <inviwo/core/datastructures/image/layer.h>
 #include <inviwo/core/interaction/events/mouseevent.h>
 #include <inviwo/core/interaction/events/resizeevent.h>
+#include <inviwo/core/interaction/events/touchevent.h>
 
 #include <array>
 #include <limits>
@@ -64,14 +65,15 @@ public:
         }
     }
 
+    template <size_t N = 2>
     std::shared_ptr<Image> fill(uint8_t id) {
-        auto image = std::make_shared<Image>(size2_t{2, 2}, DataVec4Float32::get());
+        auto image = std::make_shared<Image>(size2_t{N, N}, DataVec4Float32::get());
         auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
-        std::array<vec4, 4> ramp;
-        std::array<glm::u8vec4, 4> ids;
-        std::array<float, 4> depth;
-        for (size_t i = 0; i != 4; ++i) {
-            ramp[i] = {float(i % 2), float(i / 2), id / 255.0f, 0.5f};
+        std::array<vec4, N * N> ramp;
+        std::array<glm::u8vec4, N * N> ids;
+        std::array<float, N * N> depth;
+        for (size_t i = 0; i != N * N; ++i) {
+            ramp[i] = {float(i % N), float(i / N), id / 255.0f, 0.5f};
             ids[i] = {id, i, 3, 255};
             depth[i] = float(i + id) / 16;
         }
@@ -187,6 +189,69 @@ TEST_F(WebGPUViews, Scaling) {
     out.propagateEvent(&smaller, &sink);
     EXPECT_EQ(src.requested, size2_t(2, 1));
     EXPECT_EQ(image->getDimensions(), size2_t(2));
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
+
+TEST_F(WebGPUViews, SubsetAndPan) {
+    Source source;
+    auto image = source.fill<4>(1);
+    auto* color = image->getColorLayer();
+    color->setBasis(dmat3{{4, 0, 0}, {2, 4, 0}, {0, 0, 1}});
+    color->setOffset({-1, -1, 0});
+    image->addColorLayer(std::make_shared<Layer>(size2_t{4}, DataUInt16::get()));
+    ImageSubset crop{app.get()};
+    crop.inport_.connectTo(&source.port);
+    crop.process();
+    EXPECT_EQ(crop.outport_.getData(), image);
+    EXPECT_EQ(crop.rangeX_.get(), size2_t(0, 4));
+    crop.rangeX_.set({1, 3});
+    crop.rangeY_.set({1, 3});
+    crop.process();
+    const auto result = crop.outport_.getData();
+    ASSERT_EQ(result->getDimensions(), size2_t(2));
+    EXPECT_EQ(result->getRepresentation<ImageWebGPU>()->colorCount(), 1);
+    EXPECT_EQ(result->getColorLayer()->getBasis(), dmat3({2, 0, 0}, {1, 2, 0}, {0, 0, 1}));
+    EXPECT_EQ(result->getColorLayer()->getOffset(), dvec3(0.5, 0, 0));
+    for (size_t y = 0; y < 2; ++y) {
+        for (size_t x = 0; x < 2; ++x) {
+            for (auto layer : {LayerType::Color, LayerType::Depth, LayerType::Picking}) {
+                EXPECT_EQ(result->readPixel({x, y}, layer),
+                          image->readPixel({x + 1, y + 1}, layer));
+            }
+        }
+    }
+
+    const auto mouse = [&](MouseState state, dvec2 p) {
+        MouseEvent event{MouseButton::Left,          state, MouseButton::Left,
+                         KeyModifiers{flags::empty}, p,     {2, 2}};
+        crop.propagateEvent(&event, &crop.outport_);
+        EXPECT_TRUE(event.hasBeenUsed());
+    };
+    mouse(MouseState::Press, {0, 0});
+    mouse(MouseState::Move, {10, -10});
+    mouse(MouseState::Release, {10, -10});
+    EXPECT_EQ(source.canvas, uvec2(0));
+    EXPECT_EQ(crop.rangeX_.get(), size2_t(0, 2));
+    EXPECT_EQ(crop.rangeY_.get(), size2_t(2, 4));
+
+    TouchDevice device;
+    const auto touch = [&](TouchState state, dvec2 p) {
+        TouchEvent event{{TouchPoint{1, state, p, {1, 0}, {1, 0}, {2, 2}, 1}},
+                         &device,
+                         KeyModifiers{flags::empty}};
+        crop.propagateEvent(&event, &crop.outport_);
+        EXPECT_TRUE(event.hasBeenUsed());
+    };
+    touch(TouchState::Started, {1, 0});
+    touch(TouchState::Updated, {0, 1});
+    touch(TouchState::Finished, {0, 1});
+    EXPECT_EQ(crop.rangeX_.get(), size2_t(1, 3));
+    EXPECT_EQ(crop.rangeY_.get(), size2_t(1, 3));
+    crop.process();
+    EXPECT_EQ(crop.outport_.getData()->readPixel({0, 0}, LayerType::Picking).g, 5);
+    source.fill(1);
+    crop.process();
+    EXPECT_EQ(crop.outport_.getDimensions(), size2_t(1));
     EXPECT_EQ(runtime->transferStats().downloads, 0);
 }
 

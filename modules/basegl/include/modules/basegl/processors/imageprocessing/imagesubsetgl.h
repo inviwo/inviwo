@@ -30,54 +30,24 @@
 #pragma once
 
 #include <modules/basegl/baseglmoduledefine.h>
-
-#include <inviwo/core/datastructures/buffer/buffer.h>
+#include <modules/base/processors/imagesubsetbase.h>
 #include <inviwo/core/datastructures/geometry/typedmesh.h>
-#include <inviwo/core/ports/imageport.h>
-#include <inviwo/core/processors/processor.h>
-#include <inviwo/core/processors/processorinfo.h>
-#include <inviwo/core/properties/minmaxproperty.h>
-#include <inviwo/core/util/glmvec.h>
 #include <modules/opengl/shader/shader.h>
 
-#include <memory>
-
 namespace inviwo {
-class Event;
-class MouseEvent;
-class TouchEvent;
 
-class IVW_MODULE_BASEGL_API ImageSubsetGL : public Processor {
+class IVW_MODULE_BASEGL_API ImageSubsetGL : public ImageSubsetBase {
 public:
     ImageSubsetGL();
-    ~ImageSubsetGL();
+    ~ImageSubsetGL() override;
 
-    virtual const ProcessorInfo& getProcessorInfo() const override;
+    const ProcessorInfo& getProcessorInfo() const override;
     static const ProcessorInfo processorInfo_;
 
-    virtual void process() override;
-    virtual void invokeEvent(Event* event) override;
-    /*
-     * @brief Pan from one pixel to another.
-     */
-    void pan(ivec2 from, ivec2 to);
-    ImageInport inport_;
-    ImageOutport outport_;
-
-    IntSizeTMinMaxProperty rangeX_;
-    IntSizeTMinMaxProperty rangeY_;
-
 private:
-    void handleMousePan(MouseEvent* event);
-    void handleTouchEvent(TouchEvent* event);
-
-    dvec2 pressedPos_{};
-    size2_t rangePressedX_{};
-    size2_t rangePressedY_{};
-
+    void renderSubset(const Image& image, size2_t offset, size2_t dimensions) override;
     Shader shader_;
     TypedMesh<buffertraits::PositionsBuffer2D, buffertraits::TexCoordBuffer<2>> rect_;
-    std::shared_ptr<Buffer<vec2>> texCoordsBuffer_;
 };
 
 }  // namespace inviwo

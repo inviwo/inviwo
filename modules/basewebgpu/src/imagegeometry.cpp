@@ -55,7 +55,7 @@ Filter interpolation(const Image& image) {
 }
 
 void drawImage(ShaderSource& shader, const Image& input, ImageWebGPU& dst, uvec4 viewport,
-               Filter filter, bool clear, bool applySwizzle) {
+               Filter filter, bool clear, bool applySwizzle, std::optional<uvec4> region = {}) {
     const auto& layer = *input.getColorLayer();
     checkSampleFormat(*layer.getDataFormat());
     const auto& src = *input.getRepresentation<ImageWebGPU>();
@@ -65,13 +65,15 @@ void drawImage(ShaderSource& shader, const Image& input, ImageWebGPU& dst, uvec4
     const auto wrap = layer.getWrapping();
     struct alignas(16) Params {
         uvec4 viewport;
+        uvec4 region;
         uvec4 channels;
         uvec2 wrapping;
         Filter mode;
         uint32_t padding;
     };
-    static_assert(sizeof(Params) == 48);
+    static_assert(sizeof(Params) == 64);
     const Params params{viewport,
+                        region.value_or(uvec4{0, 0, uvec2{input.getDimensions()}}),
                         applySwizzle ? sampleChannels(layer) : uvec4{0, 1, 2, 3},
                         {static_cast<uint32_t>(wrap[0]), static_cast<uint32_t>(wrap[1])},
                         filter,
@@ -85,16 +87,29 @@ void drawImage(ShaderSource& shader, const Image& input, ImageWebGPU& dst, uvec4
 }
 
 std::shared_ptr<Image> resample(ShaderSource& shader, const Image& input, size2_t size,
-                                Filter filter) {
+                                Filter filter, std::optional<size2_t> crop = {}) {
     // As in ImageGLProcessor, process the first color layer. Store the original
     // components and keep its swizzle and physical coordinate system.
     const auto& color = *input.getColorLayer();
     auto layer = std::make_shared<Layer>(color, noData, LayerConfig{.dimensions = size});
     layer->copyMetaDataFrom(color);
+    std::optional<uvec4> region;
+    if (crop) {
+        region = uvec4{uvec2{*crop}, uvec2{size}};
+        // Keep the selected texels at their original positions in model space.
+        const dvec2 inputSize{input.getDimensions()};
+        const auto origin = dvec2{*crop} / inputSize;
+        const auto extent = dvec2{size} / inputSize;
+        auto basis = color.getBasis();
+        layer->setOffset(color.getOffset() + basis[0] * origin.x + basis[1] * origin.y);
+        basis[0] *= extent.x;
+        basis[1] *= extent.y;
+        layer->setBasis(basis);
+    }
     auto result = std::make_shared<Image>(layer);
     result->copyMetaDataFrom(input);
     drawImage(shader, input, *result->getEditableRepresentation<ImageWebGPU>(),
-              uvec4{0, 0, uvec2{size}}, filter, true, false);
+              uvec4{0, 0, uvec2{size}}, filter, true, false, region);
     return result;
 }
 
@@ -247,6 +262,19 @@ void ImageScaling::process() {
     }
 }
 
+const ProcessorInfo ImageSubset::processorInfo_{"org.inviwo.webgpu.ImageSubset",
+                                                "Image Subset (WebGPU)", "Image Operation",
+                                                CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo& ImageSubset::getProcessorInfo() const { return processorInfo_; }
+
+ImageSubset::ImageSubset(InviwoApplication* app) : shader_{app, *this, "resample.wgsl"} {
+    isReady_.setUpdate(renderReady(app, getDefaultIsReadyUpdater(this)));
+}
+
+void ImageSubset::renderSubset(const Image& image, size2_t offset, size2_t dimensions) {
+    outport_.setData(resample(shader_, image, dimensions, Filter::Nearest, offset));
+}
+
 const ProcessorInfo ImageLayout::processorInfo_{"org.inviwo.webgpu.ImageLayout",
                                                 "Image Layout (WebGPU)", "Image Operation",
                                                 CodeState::Experimental, Tag{"WebGPU"}};
@@ -254,10 +282,7 @@ const ProcessorInfo& ImageLayout::getProcessorInfo() const { return processorInf
 
 ImageLayout::ImageLayout(InviwoApplication* app)
     : shader_{app, *this, "resample.wgsl"}, noise_{app, *this, "emptyview.wgsl"} {
-    isReady_.setUpdate([app, inputs = getDefaultIsReadyUpdater(this)]() -> ProcessorStatus {
-        if (auto status = deviceStatus(app); !status) return status;
-        return inputs();
-    });
+    isReady_.setUpdate(renderReady(app, getDefaultIsReadyUpdater(this)));
 }
 
 void ImageLayout::process() {

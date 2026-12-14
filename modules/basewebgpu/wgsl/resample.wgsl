@@ -1,5 +1,6 @@
 struct Params {
     viewport: vec4u,
+    region: vec4u,
     channels: vec4u,
     wrapping: vec2u,
     mode: u32,
@@ -24,14 +25,14 @@ fn wrap(i: i32, size: i32, mode: u32) -> i32 {
 }
 
 fn load(p: vec2i) -> vec4f {
-    let n = vec2i(textureDimensions(image));
+    let n = vec2i(params.region.zw);
     let q = vec2i(wrap(p.x, n.x, params.wrapping.x), wrap(p.y, n.y, params.wrapping.y));
-    return textureLoad(image, q, 0);
+    return textureLoad(image, q + vec2i(params.region.xy), 0);
 }
 
 // Filtering via textureLoad works with Float32 textures on the baseline device.
 fn bilinear(p: vec2f) -> vec4f {
-    let u = p * vec2f(textureDimensions(image)) / vec2f(params.viewport.zw) - 0.5;
+    let u = p * vec2f(params.region.zw) / vec2f(params.viewport.zw) - 0.5;
     let q = vec2i(floor(u));
     let f = fract(u);
     let a = mix(load(q), load(q + vec2i(1, 0)), f.x);
@@ -51,8 +52,8 @@ fn bicubic(p: vec2f) -> vec4f {
 @fragment fn fragment(@builtin(position) pos: vec4f) -> Result {
     let p = vec2u(pos.xy) - params.viewport.xy;
     // Address IDs and depth at the same nearest texel. Never interpolate IDs.
-    let n = textureDimensions(image);
-    let q = ((2u * p + vec2u(1)) * n) / (2u * params.viewport.zw);
+    let n = params.region.zw;
+    let q = params.region.xy + ((2u * p + vec2u(1)) * n) / (2u * params.viewport.zw);
     let center = vec2f(p) + vec2f(0.5);
     var v: vec4f;
     if (params.mode == 2u) {

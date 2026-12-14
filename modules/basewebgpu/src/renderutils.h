@@ -35,6 +35,7 @@
 #include <inviwo/core/datastructures/transferfunction.h>
 #include <inviwo/core/processors/processorstatus.h>
 
+#include <functional>
 #include <memory>
 #include <span>
 
@@ -51,7 +52,8 @@ std::span<const std::byte> uniforms(const T& value) {
 }
 
 RenderTarget attachments(ImageWebGPU& image);
-ProcessorStatus deviceStatus(InviwoApplication* app);
+std::function<ProcessorStatus()> renderReady(InviwoApplication* app,
+                                             std::function<ProcessorStatus()> inputs);
 void clearImage(ImageWebGPU& image, vec4 color);
 std::shared_ptr<Image> filteredImage(const Image& input, const DataFormatBase* format);
 void checkSampleFormat(const DataFormatBase& format);

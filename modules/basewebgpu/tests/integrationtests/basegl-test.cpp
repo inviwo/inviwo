@@ -180,18 +180,20 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
     for (const std::string_view testCase :
          {"ImageInvert", "ImageGrayscale", "ImageGamma", "ImageBinary", "ImageGradient",
           "Jacobian2D", "FindEdges", "ImageHighPass", "ImageLowPass", "ImageNormalization",
-          "ImageResample", "ImageResampleBicubic", "ImageScaling", "ImageLayout"}) {
+          "ImageResample", "ImageResampleBicubic", "ImageScaling", "ImageLayout", "ImageSubset"}) {
         SCOPED_TRACE(testCase);
         const auto resampling = testCase.starts_with("ImageResample");
         const auto scaling = testCase == "ImageScaling";
         const auto layout = testCase == "ImageLayout";
+        const auto subset = testCase == "ImageSubset";
         const auto size = resampling ? size2_t{35, 33}
                           : scaling  ? dims * size_t{2}
                           : layout   ? size2_t{34, 9}
+                          : subset   ? size2_t{11, 5}
                                      : dims;
         const auto evaluate = [&](std::string prefix) {
             std::string name{resampling ? "ImageResample" : testCase};
-            if (layout && prefix == "org.inviwo.") name += "GL";
+            if ((layout || subset) && prefix == "org.inviwo.") name += "GL";
             auto proc = app.getProcessorFactory()->createShared(prefix + name);
             if (!proc) throw Exception(SourceContext{}, "Missing processor {}{}", prefix, name);
             auto* in = proc->getInport(layout ? "multiinport" : scaling ? "inport" : "inputImage");
@@ -199,6 +201,10 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
                 *proc->getOutport((layout || scaling) ? "outport" : "outputImage"));
             in->connectTo(&imageSource);
             if (name == "ImageGamma") proc->getProperty<FloatProperty>("gammaFactor")->set(1.7f);
+            if (subset) {
+                proc->getProperty<IntSizeTMinMaxProperty>("rangeX")->set({3, 14}, {0, 17}, 1, 1);
+                proc->getProperty<IntSizeTMinMaxProperty>("rangeY")->set({2, 7}, {0, 9}, 1, 1);
+            }
             if (resampling) {
                 proc->getProperty<OptionPropertyInt>("outputSizeMode")
                     ->setSelectedIdentifier("custom");
@@ -231,7 +237,7 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
         ASSERT_EQ(ref->getDataFormat(), test->getDataFormat());
         ASSERT_EQ(ref->getDimensions(), size);
         ASSERT_EQ(test->getDimensions(), size);
-        if (layout) {
+        if (layout || subset) {
             const auto* glIds = ref->getPickingLayer()->getRepresentation<LayerRAM>();
             const auto* gpuIds = test->getPickingLayer()->getRepresentation<LayerRAM>();
             const auto* glDepth = ref->getDepthLayer()->getRepresentation<LayerRAM>();
@@ -248,7 +254,7 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
         const auto* gpu = test->getColorLayer()->getRepresentation<LayerRAM>();
         const auto tolerance = ref->getDataFormat()->getNumericType() == NumericType::Float
                                    ? 1e-5
-                                   : (testCase == "ImageBinary" || layout ? 0.0 : 1.0);
+                                   : (testCase == "ImageBinary" || layout || subset ? 0.0 : 1.0);
         for (size_t y = 0; y < size.y; ++y) {
             for (size_t x = 0; x < size.x; ++x) {
                 const auto expected = gl->getAsDVec4({x, y});
