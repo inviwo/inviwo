@@ -38,6 +38,7 @@
 
 #include <atomic>
 #include <mutex>
+#include <unordered_map>
 
 namespace inviwo::webgpu {
 
@@ -59,6 +60,7 @@ struct Device {
     wgpu::Device device;
     wgpu::Queue queue;
     wgpu::Buffer staging;
+    std::unordered_map<std::string, wgpu::ComputePipeline> computePipelines;
 
     void initialize(Backend backend);
     void processEvents();

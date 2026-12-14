@@ -7,8 +7,10 @@ the [WebGPU overview](webgpu.md).
 implements the [native foundation](#phase-1-results) and
 [data transfers](#phase-2-results). It exposes
 the device through [`webgpu::Runtime`](../../modules/webgpu/include/inviwo/webgpu/webgpuruntime.h)
-and exercises synchronous compute in a headless test. Group representations,
-processors, graphics and presentation remain planned.
+and exercises synchronous compute in a headless test. The
+[BaseWebGPU module](../../modules/basewebgpu/readme.md) implements
+[volume compute](#phase-3-results). Group representations, graphics and
+presentation remain planned.
 
 ## Recommendation
 
@@ -113,7 +115,7 @@ ctest --test-dir ../builds/web -R '^inviwo-unittests-opengl$' --output-on-failur
    [Dawn CMake guide](https://dawn.googlesource.com/dawn/+/refs/heads/main/docs/quickstart-cmake.md).
 2. The [WebGPU CMake target](../../modules/webgpu/CMakeLists.txt) follows
    [OpenGL's module layout](../../modules/opengl/CMakeLists.txt). Dawn discovery
-   happens only when WebGPU is enabled. Keep the future BaseWebGPU switch
+   happens only when WebGPU is enabled. Keep the BaseWebGPU switch
    separate and default-off. Test packaged shaders, licenses and dynamic
    libraries on a clean machine.
 3. Configure the headless target with the same preset and preserve its manifest
@@ -744,6 +746,29 @@ sent five UInt32 values from GL through RAM to WebGPU and back. The two
 WebGPU conversions accounted for one 20-byte upload and one 20-byte download.
 The test runs separately to keep the headless target independent of GLFW.
 
+### Phase 3 results
+
+The [compute interface](../../modules/webgpu/src/volumecompute.cpp) generates
+texture declarations, swizzled loads, bounds checks and output writes. It uses
+a per-device pipeline cache keyed by the complete assembled source. A shader
+edit produces a new key. Compilation failures include the WGSL file label and
+leave earlier entries intact. The file-backed and embedded configurations both
+run the same [processor tests](../../modules/basewebgpu/tests/unittests/volumeprocessors-test.cpp).
+
+On the M1, the 17 × 9 × 5 magnitude-to-mask network recorded one input upload,
+three compute passes, one eight-byte range readback and zero full-volume
+downloads before requesting RAM for verification. A repeated evaluation reused
+the compiled pipelines and refreshed a recycled output. Tests cover six threshold
+operators in three spaces, non-finite range inputs, constant fields, scalar
+passthrough, metadata and resampling. A [separate comparison](../../modules/basewebgpu/tests/integrationtests/basegl-test.cpp)
+checked the outputs of the three processors against BaseGL.
+
+Initial shader inputs are Float32 and UInt8, with one to four logical channels.
+Both backends compare raw texture samples with the mapped threshold. This
+matters for floating-point data outside [0, 1]. Packed byte output currently
+requires the entire padded scratch buffer to fit one storage binding. Larger
+outputs and other integer sampling paths need additional variants.
+
 ### Suggested merge order
 
 Each phase should produce a runnable test or workspace. The numbers express
@@ -819,5 +844,5 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Use the phase 2 volume representations for
-BaseWebGPU compute and check that chained stages keep their outputs on the GPU.
+**Next implementation step.** Build offscreen images on the layer representations
+and preserve depth and picking through the first image processors.

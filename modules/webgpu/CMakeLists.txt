@@ -10,6 +10,7 @@ set(HEADER_FILES
     include/inviwo/webgpu/buffer/bufferwebgpu.h
     include/inviwo/webgpu/image/layerwebgpu.h
     include/inviwo/webgpu/volume/volumewebgpu.h
+    include/inviwo/webgpu/volume/volumecompute.h
     include/inviwo/webgpu/webgpucapabilities.h
     include/inviwo/webgpu/webgpumodule.h
     include/inviwo/webgpu/webgpumoduledefine.h
@@ -23,6 +24,7 @@ set(SOURCE_FILES
     src/blit.cpp
     src/converters.cpp
     src/representations.cpp
+    src/volumecompute.cpp
     src/webgpumodule.cpp
     src/webgpuruntime.cpp
 )

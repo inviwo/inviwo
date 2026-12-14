@@ -1,0 +1,58 @@
+ivw_module(BaseWebGPU)
+
+set(HEADER_FILES
+    include/inviwo/basewebgpu/basewebgpumodule.h
+    include/inviwo/basewebgpu/basewebgpumoduledefine.h
+    include/inviwo/basewebgpu/processors/volumeprocessors.h
+    include/inviwo/basewebgpu/shadersource.h
+)
+ivw_group("Header Files" ${HEADER_FILES})
+
+set(SOURCE_FILES
+    src/basewebgpumodule.cpp
+    src/shadersource.cpp
+    src/volumeprocessors.cpp
+)
+ivw_group("Source Files" ${SOURCE_FILES})
+
+set(WGSL_FILES
+    wgsl/binary.wgsl
+    wgsl/difference.wgsl
+    wgsl/magnitude.wgsl
+)
+source_group("WGSL" FILES ${WGSL_FILES})
+
+ivw_add_unittest(
+    tests/unittests/basewebgpu-unittest-main.cpp
+    tests/unittests/volumeprocessors-test.cpp
+)
+ivw_create_module(${SOURCE_FILES} ${HEADER_FILES} ${WGSL_FILES})
+
+if(IVW_CFG_EMBED_SHADERS)
+    set(wgsl "#pragma once\nnamespace inviwo::webgpu {\n")
+    string(APPEND wgsl "inline std::string_view embeddedSource(std::string_view name) {\n")
+    foreach(source IN LISTS WGSL_FILES)
+        get_filename_component(name "${source}" NAME)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}")
+        file(READ "${source}" code)
+        string(APPEND wgsl "    if (name == \"${name}\") return R\"wgsl(${code})wgsl\";\n")
+    endforeach()
+    string(APPEND wgsl "    throw Exception(\"Missing embedded WGSL source\");\n}\n}\n")
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/embeddedwgsl.h" CONTENT "${wgsl}")
+    target_include_directories(inviwo-module-basewebgpu PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+    target_compile_definitions(inviwo-module-basewebgpu PRIVATE IVW_BASEWEBGPU_EMBED)
+else()
+    ivw_add_to_module_pack("${CMAKE_CURRENT_SOURCE_DIR}/wgsl")
+endif()
+
+if(IVW_TEST_INTEGRATION_TESTS AND IVW_MODULE_BASEGL AND IVW_MODULE_GLFW)
+    find_package(GTest CONFIG REQUIRED)
+    set(test_name inviwo-integrationtests-basewebgpu)
+    add_executable(${test_name} tests/integrationtests/basegl-test.cpp)
+    target_link_libraries(${test_name} PRIVATE inviwo-module-basewebgpu
+        inviwo::module::basegl inviwo::module::glfw GTest::gtest_main)
+    set_target_properties(${test_name} PROPERTIES FOLDER integrationtests)
+    ivw_define_standard_definitions(${test_name} ${test_name})
+    ivw_define_standard_properties(${test_name})
+    add_test(NAME ${test_name} COMMAND ${test_name})
+endif()
