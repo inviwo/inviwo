@@ -80,6 +80,7 @@ set(HEADER_FILES
     include/modules/base/processors/imageexport.h
     include/modules/base/processors/imageinformation.h
     include/modules/base/processors/imagelayoutbase.h
+    include/modules/base/processors/imageoverlaybase.h
     include/modules/base/processors/imagesnapshot.h
     include/modules/base/processors/imagesource.h
     include/modules/base/processors/imagesourceseries.h
@@ -254,6 +255,7 @@ set(SOURCE_FILES
     src/processors/imageexport.cpp
     src/processors/imageinformation.cpp
     src/processors/imagelayoutbase.cpp
+    src/processors/imageoverlaybase.cpp
     src/processors/imagesnapshot.cpp
     src/processors/imagesource.cpp
     src/processors/imagesourceseries.cpp
