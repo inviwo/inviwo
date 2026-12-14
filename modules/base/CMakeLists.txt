@@ -39,6 +39,7 @@ set(HEADER_FILES
     include/modules/base/algorithm/volume/volumevoronoi.h
     include/modules/base/basemodule.h
     include/modules/base/basemoduledefine.h
+    include/modules/base/viewmanager.h
     include/modules/base/datastructures/disjointsets.h
     include/modules/base/datastructures/imagereusecache.h
     include/modules/base/datastructures/kdtree.h
@@ -76,6 +77,7 @@ set(HEADER_FILES
     include/modules/base/processors/imagedistancetransform.h
     include/modules/base/processors/imageexport.h
     include/modules/base/processors/imageinformation.h
+    include/modules/base/processors/imagelayoutbase.h
     include/modules/base/processors/imagesnapshot.h
     include/modules/base/processors/imagesource.h
     include/modules/base/processors/imagesourceseries.h
@@ -210,6 +212,7 @@ set(SOURCE_FILES
     src/algorithm/volume/volumesplat.cpp
     src/algorithm/volume/volumevoronoi.cpp
     src/basemodule.cpp
+    src/viewmanager.cpp
     src/datastructures/disjointsets.cpp
     src/datastructures/imagereusecache.cpp
     src/datastructures/stipplingdata.cpp
@@ -245,6 +248,7 @@ set(SOURCE_FILES
     src/processors/imagedistancetransform.cpp
     src/processors/imageexport.cpp
     src/processors/imageinformation.cpp
+    src/processors/imagelayoutbase.cpp
     src/processors/imagesnapshot.cpp
     src/processors/imagesource.cpp
     src/processors/imagesourceseries.cpp
@@ -350,6 +354,7 @@ set(TEST_FILES
     tests/unittests/marchingcubes-test.cpp
     tests/unittests/marchingsquares-test.cpp
     tests/unittests/meshcutting-test.cpp
+    tests/unittests/viewmanager-test.cpp
     tests/unittests/volumevoronoi-test.cpp
     tests/unittests/volumesplat-test.cpp
 )

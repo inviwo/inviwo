@@ -302,7 +302,6 @@ set(SOURCE_FILES
     src/util/shaderutils.cpp
     src/util/sphereconfig.cpp
     src/util/uniformlabelatlasgl.cpp
-    src/viewmanager.cpp
 )
 ivw_group("Source Files" ${SOURCE_FILES})
 

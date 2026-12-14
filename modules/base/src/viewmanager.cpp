@@ -27,7 +27,7 @@
  *
  *********************************************************************************/
 
-#include <modules/basegl/viewmanager.h>
+#include <modules/base/viewmanager.h>
 
 #include <inviwo/core/interaction/events/event.h>
 #include <inviwo/core/interaction/events/gestureevent.h>
@@ -53,7 +53,17 @@
 #include <glm/vector_relational.hpp>
 
 namespace inviwo {
-class Processor;
+namespace {
+
+// Positions are normalized using pixel centers 0 through size - 1. A one-pixel
+// view has no extent on that axis, including when a splitter is close to an edge.
+dvec2 localPosition(const ViewManager::View& view, uvec2 canvas, dvec2 position) {
+    const auto pixel = position * (dvec2{canvas} - 1.0) - dvec2{view.pos};
+    return {view.size.x > 1 ? pixel.x / (view.size.x - 1) : 0.0,
+            view.size.y > 1 ? pixel.y / (view.size.y - 1) : 0.0};
+}
+
+}  // namespace
 
 ViewManager::ViewManager() = default;
 
@@ -64,14 +74,11 @@ bool ViewManager::propagatePickingEvent(PickingEvent* pe, Propagator propagator)
             const auto pressPos = pe->getPressedPosition();
             const auto previousPos = pe->getPreviousPosition();
 
-            const auto offset = dvec2(views_[ind].pos) / dvec2(pe->getCanvasSize() - uvec2(1));
-            const auto scale =
-                dvec2(pe->getCanvasSize() - uvec2(1)) / dvec2(views_[ind].size - ivec2(1));
-
-            const auto pressNDC =
-                dvec3(2.0 * scale * (pressPos - offset) - 1.0, pe->getPressedDepth());
-            const auto previousNDC =
-                dvec3(2.0 * scale * (previousPos - offset) - 1.0, pe->getPreviousDepth());
+            const auto localNDC = [&](dvec2 p, double depth) {
+                return dvec3{2.0 * localPosition(views_[ind], pe->getCanvasSize(), p) - 1.0, depth};
+            };
+            const auto pressNDC = localNDC(pressPos, pe->getPressedDepth());
+            const auto previousNDC = localNDC(previousPos, pe->getPreviousDepth());
 
             PickingEvent newPe(pe->getPickingAction(), static_cast<InteractionEvent*>(newEvent),
                                pe->getState(), pe->getPressState(), pe->getPressItem(),
@@ -109,14 +116,12 @@ bool ViewManager::propagatePickingEvent(PickingEvent* pe, Propagator propagator)
 bool ViewManager::propagateMouseEvent(MouseEvent* me, Propagator propagator, bool isFromPicking) {
     selectedView_ = eventState_.getView(*this, me);
 
-    if (selectedView_.first && selectedView_.second < views_.size()) {
+    if (selectedView_.first && selectedView_.second < views_.size() &&
+        !views_[selectedView_.second].empty()) {
         MouseEvent newEvent(*me);
         newEvent.setCanvasSize(uvec2(views_[selectedView_.second].size));
-        const auto offset =
-            dvec2(views_[selectedView_.second].pos) / dvec2(me->canvasSize() - uvec2(1));
-        const auto scale = dvec2(me->canvasSize() - uvec2(1)) /
-                           dvec2(views_[selectedView_.second].size - ivec2(1));
-        newEvent.setPosNormalized(scale * (newEvent.posNormalized() - offset));
+        newEvent.setPosNormalized(
+            localPosition(views_[selectedView_.second], me->canvasSize(), me->posNormalized()));
         propagator(&newEvent, selectedView_.second);
         if (newEvent.hasBeenUsed()) me->markAsUsed();
         if (!isFromPicking) {
@@ -132,14 +137,12 @@ bool ViewManager::propagateMouseEvent(MouseEvent* me, Propagator propagator, boo
 bool ViewManager::propagateWheelEvent(WheelEvent* we, Propagator propagator, bool isFromPicking) {
     selectedView_ = findView(we->pos());
 
-    if (selectedView_.first && selectedView_.second < views_.size()) {
+    if (selectedView_.first && selectedView_.second < views_.size() &&
+        !views_[selectedView_.second].empty()) {
         WheelEvent newEvent(*we);
         newEvent.setCanvasSize(uvec2(views_[selectedView_.second].size));
-        const auto offset =
-            dvec2(views_[selectedView_.second].pos) / dvec2(we->canvasSize() - uvec2(1));
-        const auto scale = dvec2(we->canvasSize() - uvec2(1)) /
-                           dvec2(views_[selectedView_.second].size - ivec2(1));
-        newEvent.setPosNormalized(scale * (newEvent.posNormalized() - offset));
+        newEvent.setPosNormalized(
+            localPosition(views_[selectedView_.second], we->canvasSize(), we->posNormalized()));
         propagator(&newEvent, selectedView_.second);
         if (newEvent.hasBeenUsed()) we->markAsUsed();
         if (!isFromPicking) {
@@ -155,14 +158,12 @@ bool ViewManager::propagateGestureEvent(GestureEvent* ge, Propagator propagator,
                                         bool isFromPicking) {
     selectedView_ = eventState_.getView(*this, ge);
 
-    if (selectedView_.first && selectedView_.second < views_.size()) {
+    if (selectedView_.first && selectedView_.second < views_.size() &&
+        !views_[selectedView_.second].empty()) {
         GestureEvent newEvent(*ge);
         newEvent.setCanvasSize(uvec2(views_[selectedView_.second].size));
-        const auto offset =
-            dvec2(views_[selectedView_.second].pos) / dvec2(ge->canvasSize() - uvec2(1));
-        const auto scale = dvec2(ge->canvasSize() - uvec2(1)) /
-                           dvec2(views_[selectedView_.second].size - ivec2(1));
-        newEvent.setScreenPosNormalized(scale * (newEvent.screenPosNormalized() - offset));
+        newEvent.setScreenPosNormalized(localPosition(views_[selectedView_.second],
+                                                      ge->canvasSize(), ge->screenPosNormalized()));
         propagator(&newEvent, selectedView_.second);
         if (newEvent.hasBeenUsed()) ge->markAsUsed();
         if (!isFromPicking) {
@@ -192,16 +193,14 @@ bool ViewManager::propagateTouchEvent(TouchEvent* te, Propagator propagator, boo
         const auto& viewId = item.first;
         auto points = item.second;
 
-        const auto canvasSize = uvec2(views_[viewId].size);
-        const auto offset = dvec2(views_[viewId].pos) / dvec2(te->canvasSize() - uvec2(1));
-        const auto scale =
-            dvec2(te->canvasSize() - uvec2(1)) / dvec2(views_[viewId].size - ivec2(1));
-
+        if (viewId >= views_.size() || views_[viewId].empty()) continue;
+        const auto& view = views_[viewId];
         for (auto& p : points) {
-            p.setCanvasSize(canvasSize);
-            p.setPosNormalized(scale * (p.posNormalized() - offset));
-            p.setPrevPosNormalized(scale * (p.prevPosNormalized() - offset));
-            p.setPressedPosNormalized(scale * (p.pressedPosNormalized() - offset));
+            p.setCanvasSize(uvec2(view.size));
+            p.setPosNormalized(localPosition(view, te->canvasSize(), p.posNormalized()));
+            p.setPrevPosNormalized(localPosition(view, te->canvasSize(), p.prevPosNormalized()));
+            p.setPressedPosNormalized(
+                localPosition(view, te->canvasSize(), p.pressedPosNormalized()));
         }
 
         TouchEvent newEvent(points, te->getDevice(), te->modifiers());
@@ -301,7 +300,9 @@ std::pair<bool, ViewManager::ViewId> ViewManager::EventState::getView(ViewManage
         pressedView_ = m.findView(static_cast<ivec2>(me->pos()));
     } else if (pressing_ && me->buttonState() == MouseButton::None) {  // Stop Pressing
         pressing_ = false;
+        const auto released = pressedView_;
         pressedView_ = {false, 0};
+        if (me->state() == MouseState::Release) return released;
     }
     return pressing_ ? pressedView_ : m.findView(static_cast<ivec2>(me->pos()));
 }

@@ -30,85 +30,24 @@
 #pragma once
 
 #include <modules/basegl/baseglmoduledefine.h>
-
-#include <inviwo/core/ports/imageport.h>
-#include <inviwo/core/processors/processor.h>
-#include <inviwo/core/processors/processorinfo.h>
-#include <inviwo/core/properties/compositeproperty.h>
-#include <inviwo/core/properties/minmaxproperty.h>
-#include <inviwo/core/properties/optionproperty.h>
-#include <inviwo/core/properties/ordinalproperty.h>
-#include <inviwo/core/util/glmvec.h>
-#include <inviwo/core/util/staticstring.h>
-#include <modules/basegl/viewmanager.h>
+#include <modules/base/processors/imagelayoutbase.h>
 #include <modules/opengl/shader/shader.h>
 
-#include <functional>
-#include <string>
-#include <string_view>
-#include <vector>
-
 namespace inviwo {
-class Event;
-class Inport;
-class Outport;
 
-class IVW_MODULE_BASEGL_API ImageLayoutGL : public Processor {
+class IVW_MODULE_BASEGL_API ImageLayoutGL : public ImageLayoutBase {
 public:
-    virtual const ProcessorInfo& getProcessorInfo() const override;
+    const ProcessorInfo& getProcessorInfo() const override;
     static const ProcessorInfo processorInfo_;
 
-    enum class Layout {
-        Single,
-        HorizontalSplit,
-        VerticalSplit,
-        CrossSplit,
-        ThreeLeftOneRight,
-        ThreeRightOneLeft,
-        HorizontalSplitMultiple,
-        VerticalSplitMultiple,
-    };
-
     ImageLayoutGL();
-    virtual ~ImageLayoutGL();
-
-    virtual void propagateEvent(Event*, Outport* source) override;
-
-    /**
-     * Return true if dimensions of connected port is greater than zero.
-     * @param inport This processor's inport
-     * @param outport Another processor's outport
-     */
-    virtual bool isConnectionActive(Inport* from, Outport* to) const override;
+    ~ImageLayoutGL() override;
 
 protected:
-    virtual void process() override;
-
-    void updateViewports(ivec2 dim, bool force = false);
-    void onStatusChange(bool propagate = true);
+    void process() override;
 
 private:
-    ImageMultiInport multiInport_;
-    ImageOutport outport_;
-
-    OptionProperty<Layout> layout_;
-    FloatProperty horizontalSplitter_;
-    FloatProperty verticalSplitter_;
-    FloatProperty vertical3Left1RightSplitter_;
-    FloatProperty vertical3Right1LeftSplitter_;
-
-    CompositeProperty bounds_;
-    // Bounds for vertical splitters
-    IntMinMaxProperty leftMinMax_;
-    IntMinMaxProperty rightMinMax_;
-    // Bounds for horizontal splitters
-    IntMinMaxProperty topMinMax_;
-    IntMinMaxProperty bottomMinMax_;
-
     Shader shader_;
-    ViewManager viewManager_;
-    Layout currentLayout_;
-    ivec2 currentDim_;
 };
 
 }  // namespace inviwo
