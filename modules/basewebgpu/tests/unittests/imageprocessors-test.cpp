@@ -37,7 +37,9 @@
 #include <inviwo/core/datastructures/image/layer.h>
 #include <inviwo/core/datastructures/volume/volume.h>
 #include <inviwo/core/datastructures/volume/volumeram.h>
+#include <inviwo/core/interaction/events/wheelevent.h>
 #include <inviwo/core/io/tempfilehandle.h>
+#include <modules/base/processors/volumecreator.h>
 
 #ifdef IVW_TEST_WEBGPU_PNG
 #include <inviwo/png/pngwriter.h>
@@ -178,6 +180,45 @@ TEST_F(WebGPUImage, SliceAxesAndChannel) {
                   expected);
     }
     EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
+
+TEST_F(WebGPUImage, ScrollSlice) {
+    VolumeCreator owner;
+    auto& source = dynamic_cast<VolumeOutport&>(*owner.getOutport("volume"));
+    source.setData(std::make_shared<Volume>(size3_t{5, 3, 2}, DataUInt8::get()));
+    source.setValid();
+    VolumeSlice slice{app.get()};
+    slice.getInport("volume")->connectTo(&source);
+    const auto scroll = [&](double delta) {
+        WheelEvent wheel;
+        wheel.setDelta({0, delta});
+        slice.propagateEvent(&wheel, &output(slice));
+        return wheel.hasBeenUsed();
+    };
+    auto& x = *slice.getProperty<IntProperty>("sliceX");
+    auto& y = *slice.getProperty<IntProperty>("sliceY");
+    x.setMaxValue(5);
+    x.set(2);
+    y.setMaxValue(3);
+    y.set(2);
+    EXPECT_TRUE(scroll(0.5));
+    EXPECT_EQ(x.get(), 2);
+    EXPECT_TRUE(scroll(0.5));
+    EXPECT_EQ(x.get(), 3);
+    EXPECT_TRUE(scroll(10));
+    EXPECT_EQ(x.get(), 5);
+    EXPECT_TRUE(scroll(-10));
+    EXPECT_EQ(x.get(), 1);
+    EXPECT_TRUE(scroll(0.5));
+    slice.getProperty<OptionPropertyInt>("sliceAxis")->setSelectedIndex(1);
+    EXPECT_TRUE(scroll(0.5));
+    EXPECT_EQ(y.get(), 2);
+    EXPECT_TRUE(scroll(0.5));
+    EXPECT_EQ(y.get(), 3);
+    EXPECT_EQ(x.get(), 1);
+    slice.getProperty<BoolProperty>("handleEvents")->set(false);
+    EXPECT_FALSE(scroll(-1));
+    EXPECT_EQ(y.get(), 3);
 }
 
 TEST_F(WebGPUImage, VolumeToImage) {

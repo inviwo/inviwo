@@ -41,6 +41,7 @@
 #include <inviwo/core/properties/boolproperty.h>
 #include <inviwo/core/properties/buttonproperty.h>
 #include <inviwo/core/properties/cameraproperty.h>
+#include <inviwo/core/properties/eventproperty.h>
 #include <inviwo/core/properties/optionproperty.h>
 #include <inviwo/core/properties/ordinalproperty.h>
 #include <inviwo/core/properties/transferfunctionproperty.h>
@@ -143,6 +144,10 @@ private:
     IntProperty sliceY_{"sliceY", "Y Volume Position", 128, 1, 256};
     IntProperty sliceZ_{"sliceZ", "Z Volume Position", 128, 1, 256};
     IntProperty channel_{"channel", "Channel", 0, 0, 3};
+    BoolProperty handleEvents_{"handleEvents", "Handle Interaction Events", true,
+                               InvalidationLevel::Valid};
+    EventProperty wheel_;
+    double scroll_ = 0.0;
     ShaderSource shader_;
 };
 

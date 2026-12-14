@@ -46,6 +46,8 @@
 #include <inviwo/core/datastructures/volume/volume.h>
 #include <inviwo/core/io/datawriter.h>
 #include <inviwo/core/network/workspacemanager.h>
+#include <inviwo/core/properties/eventproperty.h>
+#include <inviwo/core/interaction/events/mouseevent.h>
 #include <inviwo/core/util/fileextension.h>
 #include <QTemporaryDir>
 #endif
@@ -76,6 +78,7 @@
 #include <QSurfaceFormat>
 #include <QThread>
 #include <QWidget>
+#include <QWheelEvent>
 #include <QWindow>
 
 #include <cstdlib>
@@ -94,6 +97,111 @@ bool waitFor(auto&& ready) {
     }
     return ready();
 }
+
+#ifdef IVW_TEST_WEBGPU_EXPORT
+void checkViews(InviwoApplication& app, CanvasProcessorWebGPU& canvas, webgpu::Runtime& runtime) {
+    auto* network = app.getProcessorNetwork();
+    auto* left = network->getProcessorByIdentifier("Raycaster");
+    auto* right = network->getProcessorByIdentifier("Slice");
+    auto* scaling = network->getProcessorByIdentifier("Scaling");
+    auto* layout = network->getProcessorByIdentifier("Views");
+    ASSERT_TRUE(left && right && scaling && layout);
+    auto* widget = dynamic_cast<CanvasProcessorWidget*>(canvas.getProcessorWidget());
+    ASSERT_NE(widget, nullptr);
+    auto* window = dynamic_cast<QWindow*>(widget->getCanvas());
+    ASSERT_NE(window, nullptr);
+    const auto dimensions = [](Processor* p) {
+        return dynamic_cast<ImageOutport&>(*p->getOutport("outport")).getDimensions();
+    };
+    EXPECT_EQ(dimensions(left), size2_t(384));
+    EXPECT_EQ(dimensions(right), size2_t(96));
+    EXPECT_EQ(dimensions(scaling), size2_t(384));
+
+    const auto warm = runtime.transferStats();
+    // Widget dimensions are in physical pixels. Both display scales can represent
+    // this size exactly, leaving an odd width for each half of the image.
+    widget->setDimensions({642, 320});
+    ASSERT_TRUE(waitFor([&]() {
+        app.processFront();
+        return canvas.getImage() && canvas.getImage()->getDimensions() == size2_t{642, 320} &&
+               window->width() * window->devicePixelRatio() == 642 &&
+               window->height() * window->devicePixelRatio() == 320 &&
+               runtime.transferStats().presentations > warm.presentations;
+    }));
+    EXPECT_EQ(dimensions(left), size2_t(321, 320));
+    EXPECT_EQ(dimensions(scaling), size2_t(321, 320));
+    EXPECT_EQ(dimensions(right), size2_t(96));
+    // Move the divider and replace the saved absolute size with relative scaling.
+    layout->getProperty<FloatProperty>("verticalSplitter")->set(0.375f);
+    scaling->getProperty<OptionPropertyDouble>("scalingFactor")->setSelectedIdentifier("two");
+    ASSERT_TRUE(waitFor([&]() {
+        app.processFront();
+        return dimensions(left) == size2_t{240, 320} && dimensions(scaling) == size2_t{402, 320} &&
+               dimensions(right) == size2_t{201, 160} && canvas.getImage();
+    }));
+
+    struct Hit {
+        Processor* source = nullptr;
+        dvec2 position{0};
+        uvec2 size{0};
+        int count = 0;
+    };
+    auto hit = std::make_shared<Hit>();
+    for (auto* source : {left, right}) {
+        source->addProperty(std::make_unique<EventProperty>(
+            "viewProbe", "View probe",
+            [hit, source](Event* e) {
+                const auto* mouse = e->getAs<MouseEvent>();
+                *hit = Hit{source, mouse->pos(), mouse->canvasSize(), hit->count + 1};
+                e->markAsUsed();
+            },
+            MouseButton::None, MouseState::Move));
+    }
+    const auto move = [&](QPointF pixel, Processor* source, uvec2 size, dvec2 pos) {
+        const QPointF p{pixel.x() * (window->width() - 1) / 641.0,
+                        pixel.y() * (window->height() - 1) / 319.0};
+        *hit = {};
+        QMouseEvent event{QEvent::MouseMove, p, p, Qt::NoButton, Qt::NoButton, Qt::NoModifier};
+        QApplication::sendEvent(window, &event);
+        EXPECT_EQ(hit->count, 1);
+        EXPECT_EQ(hit->source, source);
+        EXPECT_EQ(hit->size, size);
+        EXPECT_NEAR(hit->position.x, pos.x, 1e-6);
+        EXPECT_NEAR(hit->position.y, pos.y, 1e-6);
+    };
+    // Top-left Qt coordinates become bottom-left positions in the source image.
+    move({239, 70}, left, {240, 320}, {239, 249});
+    move({240, 0}, right, {201, 160}, {0, 159});
+    move({440.5, 159.5}, right, {201, 160}, {100, 79.5});
+    // Scrolling in the right pane updates the selected plane and leaves the
+    // raycaster's image intact. The same slice survives a new time step.
+    auto& plane = *right->getProperty<IntProperty>("sliceZ");
+    ASSERT_EQ(plane.get(), 48);
+    auto& rays = dynamic_cast<ImageOutport&>(*left->getOutport("outport"));
+    const auto original = rays.getData();
+    const auto previous = canvas.getImage();
+    const QPointF point{window->width() * 0.75, window->height() * 0.5};
+    QWheelEvent wheel{point, point, {}, {0, 120}, Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase,
+                      false};
+    QApplication::sendEvent(window, &wheel);
+    ASSERT_TRUE(waitFor([&]() {
+        app.processFront();
+        return plane.get() == 49 && canvas.getImage() && canvas.getImage() != previous;
+    }));
+    EXPECT_EQ(rays.getData(), original);
+    auto* tornado = network->getProcessorByIdentifier("Tornado");
+    ASSERT_NE(tornado, nullptr);
+    auto& index = *tornado->getProperty<IntProperty>("index");
+    index.set(index.get() + 1);
+    ASSERT_TRUE(waitFor([&]() {
+        app.processFront();
+        return rays.getData() && rays.getData() != original && canvas.getImage();
+    }));
+    EXPECT_EQ(plane.get(), 49);
+    EXPECT_EQ(runtime.transferStats().downloads, warm.downloads);
+    EXPECT_EQ(runtime.transferStats().renderPipelines, warm.renderPipelines);
+}
+#endif
 
 TEST(WebGPUQt, PresentLayersAndResize) {
     LogCentral logger;
@@ -256,62 +364,73 @@ TEST(WebGPUQt, PresentLayersAndResize) {
     const auto* base = app.getModuleByIdentifier("BaseWebGPU");
     ASSERT_NE(base, nullptr);
     auto* workspace = app.getWorkspaceManager();
-    const auto example = base->getPath() / "data/workspaces/webgpu-tornado.inv";
-    const auto copy = std::filesystem::path{directory.path().toStdString()} / "copy.inv";
-    std::shared_ptr<Layer> reference;
-    for (const auto& path : {example, copy}) {
-        SCOPED_TRACE(path.filename().string());
-        const auto initial = runtime.transferStats();
-        workspace->load(path);
-        ASSERT_EQ(network->getProcessors().size(), 5);
-        ASSERT_EQ(network->getConnections().size(), 4);
-        auto* tornado =
-            dynamic_cast<CanvasProcessorWebGPU*>(network->getProcessorByIdentifier("Canvas"));
-        ASSERT_NE(tornado, nullptr);
-        ASSERT_TRUE(waitFor([&]() {
-            app.processFront();
-            return tornado->getImage() &&
-                   runtime.transferStats().presentations > initial.presentations;
-        }));
-        const auto result = tornado->getImage();
-        auto* source = network->getProcessorByIdentifier("Tornado");
-        ASSERT_NE(source, nullptr);
-        auto field = dynamic_cast<VolumeOutport&>(*source->getOutport("volume")).getData();
-        ASSERT_NE(field, nullptr);
-        EXPECT_EQ(field->getDataFormat(), DataVec3Float32::get());
-        EXPECT_EQ(field->getDimensions(), size3_t(96));
-        ASSERT_EQ(result->getDimensions(), size2_t(512, 512));
-        ASSERT_EQ(result->getDataFormat(), DataVec4UInt8::get());
-        EXPECT_GT(runtime.transferStats().dispatches, initial.dispatches);
-        EXPECT_EQ(result->readPixel({0, 0}, LayerType::Color), dvec4(7, 11, 23, 255));
-        // A successful presentation of only the background must fail this test.
-        EXPECT_GT(result->readPixel({256, 256}, LayerType::Color).r, 32);
-        EXPECT_LT(result->readPixel({256, 256}, LayerType::Depth).x, 1.0);
-        EXPECT_EQ(runtime.transferStats().downloads, initial.downloads);
-        if (path == example) {
-            workspace->save(copy);
-            const auto png = tornado->exportFile(
-                directory.path().toStdString(), "webgpu-tornado",
-                {FileExtension{"png", "Portable Network Graphics"}}, Overwrite::No);
-            ASSERT_TRUE(png);
-            reference = PNGLayerReader{}.readData(*png);
-            if (const auto* output = std::getenv("IVW_WEBGPU_TORNADO_PNG")) {
-                std::filesystem::copy_file(*png, output,
-                                           std::filesystem::copy_options::overwrite_existing);
+    for (bool views : {false, true}) {
+        const std::string name = views ? "webgpu-tornado-views" : "webgpu-tornado";
+        const auto example = base->getPath() / "data/workspaces" / (name + ".inv");
+        const auto copy =
+            std::filesystem::path{directory.path().toStdString()} / (name + "-copy.inv");
+        std::shared_ptr<Layer> reference;
+        for (const auto& path : {example, copy}) {
+            SCOPED_TRACE(path.filename().string());
+            const auto initial = runtime.transferStats();
+            workspace->load(path);
+            ASSERT_EQ(network->getProcessors().size(), views ? 9 : 5);
+            ASSERT_EQ(network->getConnections().size(), views ? 9 : 4);
+            auto* tornado =
+                dynamic_cast<CanvasProcessorWebGPU*>(network->getProcessorByIdentifier("Canvas"));
+            ASSERT_NE(tornado, nullptr);
+            ASSERT_TRUE(waitFor([&]() {
+                app.processFront();
+                return tornado->getImage() &&
+                       runtime.transferStats().presentations > initial.presentations;
+            }));
+            const auto result = tornado->getImage();
+            auto* source = network->getProcessorByIdentifier("Tornado");
+            ASSERT_NE(source, nullptr);
+            auto field = dynamic_cast<VolumeOutport&>(*source->getOutport("volume")).getData();
+            ASSERT_NE(field, nullptr);
+            EXPECT_EQ(field->getDataFormat(), DataVec3Float32::get());
+            EXPECT_EQ(field->getDimensions(), size3_t(96));
+            ASSERT_EQ(result->getDimensions(), views ? size2_t(768, 384) : size2_t(512, 512));
+            ASSERT_EQ(result->getDataFormat(), DataVec4UInt8::get());
+            EXPECT_GT(runtime.transferStats().dispatches, initial.dispatches);
+            EXPECT_EQ(result->readPixel({0, 0}, LayerType::Color), dvec4(7, 11, 23, 255));
+            // A successful presentation of only the background must fail this test.
+            const size2_t center{views ? 192u : 256u};
+            EXPECT_GT(result->readPixel(center, LayerType::Color).r, 32);
+            EXPECT_LT(result->readPixel(center, LayerType::Depth).x, 1.0);
+            if (views) {
+                EXPECT_GT(result->readPixel({576, 192}, LayerType::Color).r, 180);
+                EXPECT_EQ(result->readPixel({576, 192}, LayerType::Depth).x, 1.0);
             }
+            EXPECT_EQ(runtime.transferStats().downloads, initial.downloads);
+            if (path == example) {
+                workspace->save(copy);
+                const auto png = tornado->exportFile(
+                    directory.path().toStdString(), name,
+                    {FileExtension{"png", "Portable Network Graphics"}}, Overwrite::No);
+                ASSERT_TRUE(png);
+                reference = PNGLayerReader{}.readData(*png);
+                if (const auto* output =
+                        std::getenv(views ? "IVW_WEBGPU_VIEWS_PNG" : "IVW_WEBGPU_TORNADO_PNG")) {
+                    std::filesystem::copy_file(*png, output,
+                                               std::filesystem::copy_options::overwrite_existing);
+                }
+            }
+            // Compare the decoded export to the original and the re-evaluated saved workspace.
+            // This is the first full readback on the copy. The original reuses the export's RAM.
+            ASSERT_NE(reference, nullptr);
+            ASSERT_EQ(reference->getDimensions(), result->getDimensions());
+            ASSERT_EQ(reference->getDataFormat(), result->getDataFormat());
+            const auto* expected = reference->getRepresentation<LayerRAM>()->getData();
+            const auto* actual = result->getColorLayer()->getRepresentation<LayerRAM>()->getData();
+            const auto dims = result->getDimensions();
+            const auto bytes = dims.x * dims.y * result->getDataFormat()->getSizeInBytes();
+            EXPECT_EQ(std::memcmp(expected, actual, bytes), 0);
+            EXPECT_EQ(runtime.transferStats().downloads, initial.downloads + 1);
+            if (views && path == copy) checkViews(app, *tornado, runtime);
+            network->clear();
         }
-        // Compare the decoded export to the original and the re-evaluated saved workspace.
-        // This is the first full readback on the copy. The original reuses the export's RAM.
-        ASSERT_NE(reference, nullptr);
-        ASSERT_EQ(reference->getDimensions(), result->getDimensions());
-        ASSERT_EQ(reference->getDataFormat(), result->getDataFormat());
-        const auto* expected = reference->getRepresentation<LayerRAM>()->getData();
-        const auto* actual = result->getColorLayer()->getRepresentation<LayerRAM>()->getData();
-        const auto dims = result->getDimensions();
-        const auto bytes = dims.x * dims.y * result->getDataFormat()->getSizeInBytes();
-        EXPECT_EQ(std::memcmp(expected, actual, bytes), 0);
-        EXPECT_EQ(runtime.transferStats().downloads, initial.downloads + 1);
-        network->clear();
     }
 #endif
     network->clear();

@@ -42,9 +42,12 @@
 #include <inviwo/core/datastructures/image/image.h>
 #include <inviwo/core/datastructures/image/layer.h>
 #include <inviwo/core/datastructures/volume/volume.h>
+#include <inviwo/core/interaction/events/eventmatcher.h>
+#include <inviwo/core/interaction/events/wheelevent.h>
 #include <inviwo/core/util/exception.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <array>
 #include <span>
@@ -349,14 +352,35 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
     , axis_{"sliceAxis",
             "Slice along axis",
             {{"x", "y-z plane", 0}, {"y", "z-x plane", 1}, {"z", "x-y plane", 2}}}
+    , wheel_{"mouseShiftSlice", "Mouse Slice Shift",
+             [this](Event* event) {
+                 if (!handleEvents_ || !volume_.hasData()) return;
+                 const auto delta = event->getAs<WheelEvent>()->delta().y;
+                 if (!std::isfinite(delta) || delta == 0.0) return;
+                 // A high-resolution trackpad can send several fractions of a step.
+                 double steps;
+                 scroll_ = std::modf(scroll_ + delta, &steps);
+                 auto& slice = *std::array{&sliceX_, &sliceY_, &sliceZ_}[axis_.get()];
+                 slice.set(static_cast<int>(
+                     std::clamp(slice.get() + steps, 1.0, double(slice.getMaxValue()))));
+                 event->markAsUsed();
+             },
+             std::make_unique<WheelEventMatcher>()}
     , shader_{app, *this, "slice.wgsl"} {
     addPorts(volume_, outport_);
-    addProperties(axis_, sliceX_, sliceY_, sliceZ_, channel_);
+    wheel_.setVisible(false);
+    wheel_.setCurrentStateAsDefault();
+    addProperties(axis_, sliceX_, sliceY_, sliceZ_, channel_, handleEvents_, wheel_);
+    axis_.onChange([this]() { scroll_ = 0.0; });
+    handleEvents_.onChange([this]() { scroll_ = 0.0; });
     volume_.onChange([this]() {
+        scroll_ = 0.0;
         if (!volume_.hasData()) return;
         const auto dims = volume_.getData()->getDimensions();
         const std::array slices{&sliceX_, &sliceY_, &sliceZ_};
         for (size_t i = 0; i < 3; ++i) {
+            // Keep the selected slice on workspace reload and on same-sized time steps.
+            if (slices[i]->getMaxValue() == static_cast<int>(dims[i])) continue;
             slices[i]->setMaxValue(static_cast<int>(dims[i]));
             slices[i]->set(static_cast<int>((dims[i] + 1) / 2));
         }
