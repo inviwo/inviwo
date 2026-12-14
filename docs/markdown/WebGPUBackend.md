@@ -1,7 +1,7 @@
 # A WebGPU backend for Inviwo
 
 **Design and implementation plan** · Reference snapshot `d5ad180c53` · Companion to
-the [WebGPU overview](webgpu.md).
+the local WebGPU overview in `webgpu.md`.
 
 **Implementation status.** The [WebGPU module](../../modules/webgpu/readme.md)
 implements the [native foundation](#phase-1-results) and
@@ -15,9 +15,14 @@ uses a direct WebGPU drawer. The optional
 [WebGPUQt module](../../modules/webgpuqt/readme.md) provides
 [native macOS presentation](#phase-5a-results).
 The [first common workflows](#phase-6-common-workflows) include a self-contained
-example and image processing. BaseWebGPU now registers 33 experimental processors.
+example and image processing. BaseWebGPU now registers 35 experimental processors.
 The inventory below describes the wider migration. A registration can still
 have a smaller supported feature set than its BaseGL counterpart.
+
+To try the native backend, [build the macOS editor](#build-and-distribution)
+and open [Tornado speed](../../modules/basewebgpu/data/workspaces/webgpu-tornado.inv).
+The example generates its own 96³ vector field. Rotate the camera on the
+canvas or change the transfer function on the analytic raycaster.
 
 ## Recommendation
 
@@ -103,14 +108,27 @@ before moving ownership.
 
 The local `web` **configure** preset selects native Ninja, `RelWithDebInfo`, shared
 libraries and vcpkg with `python;qt`. It enables existing GL modules and writes to
-`../builds/web`. There is no matching build preset. From the worktree root the
-reference commands are
+`../builds/web`. There is no matching build preset. Use these commands from
+the worktree root for the desktop editor and all three WebGPU modules.
+Keep the feature and module overrides when reconfiguring.
 
 ```sh
-cmake --preset web
-cmake --build ../builds/web --target inviwo-module-opengl inviwo-module-basegl inviwo-unittests-opengl
-ctest --test-dir ../builds/web -R '^inviwo-unittests-opengl$' --output-on-failure
+cmake --preset web -DVCPKG_MANIFEST_FEATURES='python;qt;webgpu' \
+    -DIVW_MODULE_WEBGPU=ON -DIVW_MODULE_BASEWEBGPU=ON -DIVW_MODULE_WEBGPUQT=ON
+cmake --build ../builds/web --parallel 3 --target inviwo \
+    inviwo-unittests-core inviwo-unittests-base inviwo-unittests-opengl \
+    inviwo-unittests-webgpu inviwo-integrationtests-webgpu \
+    inviwo-unittests-basewebgpu inviwo-integrationtests-basewebgpu \
+    inviwo-integrationtests-webgpuqt
+IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web \
+    -R '^(inviwo-unittests-(core|base|opengl)|.*webgpu(qt)?)$' \
+    --no-tests=error --output-on-failure --timeout 120
 ```
+
+The Qt tests briefly open windows. Set `IVW_WEBGPU_TORNADO_PNG` to an
+absolute file path to keep the exported frame. The default configuration
+uses editable WGSL files. Set `IVW_CFG_EMBED_SHADERS=ON` at configure time
+to package the shader sources in the module.
 
 1. The optional `webgpu` feature in [vcpkg.json](../../vcpkg.json) adds `dawn`.
    The local port exports
@@ -125,12 +143,12 @@ ctest --test-dir ../builds/web -R '^inviwo-unittests-opengl$' --output-on-failur
    happens only when WebGPU is enabled. Keep the BaseWebGPU switch
    separate and default-off. Test packaged shaders, licenses and dynamic
    libraries on a clean machine.
-3. Configure the headless target with the same preset and preserve its manifest
-   features. Apply the overrides on each configure or put them in a local child preset.
+3. For the headless runtime alone, the following commands enable only the
+   low-level WebGPU module from the three new modules.
 
 ```sh
 cmake --preset web -DVCPKG_MANIFEST_FEATURES='python;qt;webgpu' \
-    -DIVW_MODULE_WEBGPU=ON
+    -DIVW_MODULE_WEBGPU=ON -DIVW_MODULE_BASEWEBGPU=OFF -DIVW_MODULE_WEBGPUQT=OFF
 cmake --build ../builds/web --target inviwo-unittests-webgpu --parallel 4
 IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web \
     -R '^inviwo-unittests-webgpu$' --no-tests=error -V
@@ -901,7 +919,7 @@ and retains the original depth and picking attachments.
 
 The [BaseGL comparison](../../modules/basewebgpu/tests/integrationtests/basegl-test.cpp)
 runs invert, grayscale, gamma, binary, gradient, Jacobian, edge detection,
-high pass and low pass on the same 17 × 9 RGBA input with varying alpha.
+high pass, low pass and normalization on the same 17 × 9 RGBA input with varying alpha.
 The mask must match exactly. The other operations allow one UInt8 step or
 1e-5 for floating point components. The
 [filter tests](../../modules/basewebgpu/tests/unittests/colorprocessors-test.cpp)
@@ -925,7 +943,24 @@ The [numerical tests](../../modules/basewebgpu/tests/unittests/stencilprocessors
 include an oblique grid, a known Jacobian, impulse responses, kernels larger
 than the image and a check for full image downloads.
 
-Further work includes normalization, image layouts, additional slice controls,
+[Normalization](../../modules/basewebgpu/src/normalization.cpp) uses the same
+[range reduction](../../modules/webgpu/src/texturecompute.cpp) as volume
+compute, with one pair per logical channel and an 8 × 8 workgroup. The
+[reduction test](../../modules/webgpu/tests/unittests/representations-test.cpp)
+checks 24 bytes of readback for padded RGB Float32 and 16 bytes for RG UInt8.
+Empty channels, padding and non-finite values cannot bias the bounds.
+Property edits reuse the previous extrema while the input stays valid. A
+manual range skips the query. The shader clamps samples to the interval and
+writes zero for non-finite values or a zero-width interval.
+
+Image Normalization excludes alpha from the global bounds and copies it
+unchanged. Layer Normalization treats every stored channel as data. Both
+produce signed Float32 values directly when sign normalization is enabled.
+These choices differ from BaseGL's image shader for some alpha and signed
+ranges. The direct GL comparison covers the default mode on a full-range
+UInt8 image. Separate numerical tests cover the other modes.
+
+Further work includes resampling, image layouts, additional slice controls,
 illumination, raycasting components and specialized geometry. The sample uses
 explicit WebGPU processor identifiers. No automatic changes are made to GL
 workspaces.
@@ -1005,5 +1040,6 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Extend the volume range reduction to per-channel
-layer ranges for normalization. Keep full images on the device.
+**Next implementation step.** Pair resampling and upstream size negotiation
+with a two-view workspace. Check source selection, pointer coordinates and
+per-view resize events at both display scales before adding more layouts.

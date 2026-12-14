@@ -30,6 +30,7 @@
 #include "webgpufixture.h"
 
 #include <inviwo/basewebgpu/processors/colorprocessors.h>
+#include <inviwo/basewebgpu/processors/normalization.h>
 #include <inviwo/webgpu/image/imagewebgpu.h>
 #include <inviwo/webgpu/image/layerwebgpu.h>
 #include <inviwo/core/datastructures/image/image.h>
@@ -38,6 +39,7 @@
 
 #include <array>
 #include <cmath>
+#include <limits>
 
 namespace inviwo::webgpu {
 
@@ -79,6 +81,97 @@ protected:
     ImageOutport input{"image"};
     LayerOutport layer{"layer"};
 };
+
+TEST_F(WebGPUColor, NormalizeFiniteChannels) {
+    std::array<vec4, 15> values;
+    values.fill(vec4{0, 3, 5, 0.625f});
+    values.front() = vec4{-4, 1, 5, 0.5f};
+    values.back() = vec4{2, 9, std::numeric_limits<float>::infinity(), 1};
+    auto& color = *image->getColorLayer()->getEditableRepresentation<LayerWebGPU>();
+    color.upload(std::as_bytes(std::span{values}));
+
+    ImageNormalizationProcessor normal{app.get()};
+    normal.getInport("inputImage")->connectTo(&input);
+    auto& output = dynamic_cast<ImageOutport&>(*normal.getOutport("outputImage"));
+    const auto evaluate = [&]() {
+        normal.process();
+        normal.setValid();
+        return output.getData();
+    };
+    auto result = evaluate();
+    EXPECT_EQ(normal.getProperty<DoubleVec4Property>("dataMin")->get(), dvec4(-4, 1, 5, 0.5));
+    EXPECT_EQ(normal.getProperty<DoubleVec4Property>("dataMax")->get(), dvec4(2, 9, 5, 1));
+    auto px = result->readPixel({2, 1}, LayerType::Color);
+    EXPECT_NEAR(px.r, 4.0 / 13, 1e-6);
+    EXPECT_NEAR(px.g, 7.0 / 13, 1e-6);
+    EXPECT_NEAR(px.b, 9.0 / 13, 1e-6);
+    EXPECT_EQ(px.a, 0.625);
+    EXPECT_EQ(result->readPixel({2, 1}, LayerType::Depth).x, 0.375);
+    EXPECT_EQ(result->readPixel({4, 2}, LayerType::Color).b, 0);
+    normal.getProperty<BoolProperty>("normalizeSeparately")->set(true);
+    px = evaluate()->readPixel({2, 1}, LayerType::Color);
+    EXPECT_NEAR(px.r, 2.0 / 3, 1e-6);
+    EXPECT_EQ(px.g, 0.25);
+    EXPECT_EQ(px.b, 0);
+    EXPECT_EQ(px.a, 0.625);
+    normal.getProperty<BoolProperty>("signNormalized")->set(true);
+    result = evaluate();
+    EXPECT_EQ(result->getColorLayer()->dataMap.dataRange, dvec2(-1, 1));
+    EXPECT_EQ(result->getColorLayer()->dataMap.valueRange, dvec2(-1, 1));
+    px = result->readPixel({4, 2}, LayerType::Color);
+    EXPECT_EQ(px, dvec4(0.5, 1, 0, 1));
+    EXPECT_EQ(runtime->transferStats().rangeReadbacks, 1);
+    EXPECT_EQ(runtime->transferStats().rangeBytes, 32);
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+
+    LayerNormalization filter{app.get()};
+    filter.getInport("inport")->connectTo(&layer);
+    auto& out = dynamic_cast<LayerOutport&>(*filter.getOutport("outport"));
+    filter.getProperty<BoolProperty>("normalizeIndividually")->set(true);
+    filter.process();
+    EXPECT_EQ(out.getData()->getRepresentation<LayerRAM>()->getAsDVec4({2, 1}).a, 0.25);
+    filter.getProperty<BoolProperty>("enabled")->set(false);
+    filter.process();
+    EXPECT_EQ(out.getData(), layer.getData());
+    EXPECT_EQ(runtime->transferStats().rangeReadbacks, 2);
+}
+
+TEST_F(WebGPUColor, ManualRangeAndStoredBytes) {
+    auto bytes = std::make_shared<Image>(size2_t{3, 1});
+    const auto upload = [&](uint8_t high) {
+        const std::array<glm::u8vec4, 3> values{
+            glm::u8vec4{10, 30, 60, 2}, glm::u8vec4{30, 60, 90, 13}, glm::u8vec4{50, 90, high, 1}};
+        bytes->getColorLayer()->getEditableRepresentation<LayerWebGPU>()->upload(
+            std::as_bytes(std::span{values}));
+        input.setData(bytes);
+        input.setValid();
+    };
+    upload(120);
+    ImageNormalizationProcessor normal{app.get()};
+    normal.getInport("inputImage")->connectTo(&input);
+    auto& output = dynamic_cast<ImageOutport&>(*normal.getOutport("outputImage"));
+    normal.getProperty<BoolProperty>("useManualRange")->set(true);
+    normal.getProperty<DoubleMinMaxProperty>("range")->set(dvec2{30, 90});
+    normal.process();
+    normal.setValid();
+    auto result = output.getData();
+    EXPECT_EQ(result->readPixel({1, 0}, LayerType::Color), dvec4(0, 128, 255, 13));
+    EXPECT_EQ(result->readPixel({2, 0}, LayerType::Color).b, 255);
+    EXPECT_EQ(runtime->transferStats().rangeReadbacks, 0);
+    normal.getProperty<BoolProperty>("useManualRange")->set(false);
+    normal.getProperty<BoolProperty>("normalizeSeparately")->set(true);
+    normal.process();
+    normal.setValid();
+    result = output.getData();
+    EXPECT_EQ(result->readPixel({1, 0}, LayerType::Color), dvec4(128, 128, 128, 13));
+    EXPECT_EQ(result->getColorLayer()->dataMap.dataRange, dvec2(0, 255));
+    EXPECT_EQ(runtime->transferStats().rangeReadbacks, 1);
+    upload(210);
+    normal.process();
+    EXPECT_EQ(output.getData()->readPixel({1, 0}, LayerType::Color).b, 51);
+    EXPECT_EQ(runtime->transferStats().rangeReadbacks, 2);
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
 
 TEST_F(WebGPUColor, GrayscaleAndGamma) {
     ImageGrayscale gray{app.get()};

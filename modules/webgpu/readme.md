@@ -20,8 +20,13 @@ IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web \
     -R '^inviwo-unittests-webgpu$' --no-tests=error -V
 ```
 
-To return that build directory to the preset's original dependency set, run
-`cmake --preset web -DIVW_MODULE_BASEWEBGPU=OFF -DIVW_MODULE_WEBGPU=OFF`.
+To return that build directory to the preset's original dependency set, disable
+all three optional modules.
+
+```sh
+cmake --preset web -DIVW_MODULE_WEBGPUQT=OFF -DIVW_MODULE_BASEWEBGPU=OFF -DIVW_MODULE_WEBGPU=OFF
+```
+
 To include processors, follow the [BaseWebGPU instructions](../basewebgpu/readme.md).
 
 The test starts two headless Inviwo applications in one process. Each registers

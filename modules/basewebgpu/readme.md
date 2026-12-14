@@ -94,6 +94,14 @@ difference and hard light. Both inputs must have equal dimensions. The mixer
 keeps the first nonempty picking ID, while the compositor resolves picking by
 depth and opacity.
 
+**Image Normalization** stretches the stored RGB channels while keeping alpha.
+**Layer Normalization** includes all stored channels. Choose a shared range,
+separate channel ranges or a manual interval. The automatic modes read back
+eight bytes per channel when the input changes. **Sign Normalized** uses a
+symmetric interval around zero. Float32 retains signed values directly and
+UInt8 stores them with a value range of −1 to 1. Samples outside the selected
+interval are clipped. Non-finite samples and zero-width intervals return zero.
+
 ## Neighborhood filters
 
 **Image Gradient** and **Layer Gradient** compute a two-component Float32

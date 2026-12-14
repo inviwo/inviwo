@@ -31,6 +31,7 @@
 #include <inviwo/basewebgpu/processors/colorprocessors.h>
 #include <inviwo/basewebgpu/processors/imageprocessors.h>
 #include <inviwo/basewebgpu/processors/meshprocessors.h>
+#include <inviwo/basewebgpu/processors/normalization.h>
 #include <inviwo/basewebgpu/processors/stencilprocessors.h>
 #include <inviwo/basewebgpu/processors/volumeprocessors.h>
 
@@ -62,6 +63,8 @@ BaseWebGPUModule::BaseWebGPUModule(InviwoApplication* app) : InviwoModule(app, "
     registerProcessor<webgpu::FindEdges>();
     registerProcessor<webgpu::ImageHighPass>();
     registerProcessor<webgpu::ImageLowPass>();
+    registerProcessor<webgpu::LayerNormalization>();
+    registerProcessor<webgpu::ImageNormalizationProcessor>();
     registerProcessor<webgpu::Background>();
     registerProcessor<webgpu::VolumeSlice>();
     registerProcessor<webgpu::AnalyticVolumeRaycaster>();

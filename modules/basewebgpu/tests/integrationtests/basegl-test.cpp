@@ -155,7 +155,7 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
     imageSource.setValid();
     for (const auto* name :
          {"ImageInvert", "ImageGrayscale", "ImageGamma", "ImageBinary", "ImageGradient",
-          "Jacobian2D", "FindEdges", "ImageHighPass", "ImageLowPass"}) {
+          "Jacobian2D", "FindEdges", "ImageHighPass", "ImageLowPass", "ImageNormalization"}) {
         SCOPED_TRACE(name);
         const auto evaluate = [&](std::string prefix) {
             auto proc = app.getProcessorFactory()->createShared(prefix + name);

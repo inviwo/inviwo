@@ -6,6 +6,7 @@ set(HEADER_FILES
     include/inviwo/basewebgpu/processors/colorprocessors.h
     include/inviwo/basewebgpu/processors/imageprocessors.h
     include/inviwo/basewebgpu/processors/meshprocessors.h
+    include/inviwo/basewebgpu/processors/normalization.h
     include/inviwo/basewebgpu/processors/stencilprocessors.h
     include/inviwo/basewebgpu/processors/volumeprocessors.h
     include/inviwo/basewebgpu/shadersource.h
@@ -17,6 +18,7 @@ set(SOURCE_FILES
     src/colorprocessors.cpp
     src/imageprocessors.cpp
     src/meshprocessors.cpp
+    src/normalization.cpp
     src/shadersource.cpp
     src/stencilprocessors.cpp
     src/volumeprocessors.cpp
@@ -38,6 +40,7 @@ set(WGSL_FILES
     wgsl/magnitude.wgsl
     wgsl/mesh.wgsl
     wgsl/mix.wgsl
+    wgsl/normalize.wgsl
     wgsl/proxy.wgsl
     wgsl/raycasting.wgsl
     wgsl/slice.wgsl
