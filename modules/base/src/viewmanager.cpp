@@ -93,6 +93,7 @@ bool ViewManager::propagatePickingEvent(PickingEvent* pe, Propagator propagator)
     };
 
     auto* e = pe->getEvent();
+    if (!e) return false;
     bool propagated = false;
     switch (e->hash()) {
         case MouseEvent::chash():
@@ -180,6 +181,7 @@ bool ViewManager::propagateTouchEvent(TouchEvent* te, Propagator propagator, boo
 
     std::unordered_map<size_t, std::vector<TouchPoint>> viewIdToTouchPoints;
     std::vector<int> usedPointIds;
+    size_t routed = 0;
 
     auto idToView = eventState_.getView(*this, te);
     for (const auto& point : touchPoints) {
@@ -195,6 +197,7 @@ bool ViewManager::propagateTouchEvent(TouchEvent* te, Propagator propagator, boo
 
         if (viewId >= views_.size() || views_[viewId].empty()) continue;
         const auto& view = views_[viewId];
+        routed += points.size();
         for (auto& p : points) {
             p.setCanvasSize(uvec2(view.size));
             p.setPosNormalized(localPosition(view, te->canvasSize(), p.posNormalized()));
@@ -217,14 +220,16 @@ bool ViewManager::propagateTouchEvent(TouchEvent* te, Propagator propagator, boo
         }
     }
 
-    // remove the "used" points from the event
+    // A view can receive a touch without consuming it. In that case the
+    // layout must not broadcast the same touch to every other input.
+    const bool allRouted = routed == touchPoints.size();
     std::erase_if(touchPoints, [&](const auto& p) { return util::contains(usedPointIds, p.id()); });
 
     if (touchPoints.empty()) {
         te->markAsUsed();
     }
 
-    return touchPoints.empty();
+    return allRouted;
 }
 
 bool ViewManager::propagateEvent(Event* event, Propagator propagator) {
@@ -309,17 +314,15 @@ std::pair<bool, ViewManager::ViewId> ViewManager::EventState::getView(ViewManage
 
 std::pair<bool, ViewManager::ViewId> ViewManager::EventState::getView(ViewManager& m,
                                                                       const GestureEvent* ge) {
-    if (!pressing_ && ge->state() == GestureState::Started) {  // Start Pressing
-        pressing_ = true;
-        pressedView_ =
-            m.findView(static_cast<ivec2>(dvec2(ge->canvasSize()) * ge->screenPosNormalized()));
-    } else if (pressing_ && ge->state() == GestureState::Finished) {  // Stop Pressing
-        pressing_ = false;
-        auto tmp = pressedView_;
-        pressedView_ = {false, 0};
-        return tmp;
+    if (ge->state() == GestureState::Started) {
+        const auto extent = dvec2{ge->canvasSize()} - 1.0;
+        gestureView_ = m.findView(ivec2{extent * ge->screenPosNormalized()});
+    } else if (ge->state() == GestureState::Finished || ge->state() == GestureState::Canceled) {
+        const auto released = gestureView_;
+        gestureView_ = {false, 0};
+        return released;
     }
-    return pressedView_;
+    return gestureView_;
 }
 
 std::unordered_map<int, ViewManager::ViewId> ViewManager::EventState::getView(

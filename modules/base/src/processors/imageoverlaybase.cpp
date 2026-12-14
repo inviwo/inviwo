@@ -31,6 +31,7 @@
 
 #include <inviwo/core/interaction/events/event.h>
 #include <inviwo/core/interaction/events/resizeevent.h>
+#include <inviwo/core/interaction/events/touchevent.h>
 #include <inviwo/core/util/raiiutils.h>
 #include <inviwo/core/util/rendercontext.h>
 
@@ -207,8 +208,12 @@ void ImageOverlayBase::propagateEvent(Event* event, Outport* source) {
         return;
     }
     if (enabled_ && overlayInteraction_ && overlayPort_.isConnected() && overlayPort_.isReady()) {
-        const auto inside = viewManager_.propagateEvent(
-            event, [&](Event* local, size_t) { overlayPort_.propagateEvent(local); });
+        const auto inside = viewManager_.propagateEvent(event, [&](Event* local, size_t) {
+            overlayPort_.propagateEvent(local);
+            // A touch event can contain fingers in both views. Keep the main
+            // view's points and remove the ones owned by the overlay.
+            if (!passThroughEvent_ && local->getAs<TouchEvent>()) local->markAsUsed();
+        });
         if ((inside && !passThroughEvent_) || event->hasBeenUsed()) return;
     }
     if (event->shouldPropagateTo(&inport_, this, source)) inport_.propagateEvent(event);

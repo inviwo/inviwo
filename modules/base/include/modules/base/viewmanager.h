@@ -90,10 +90,8 @@ public:
 
     ViewManager();
 
-    /**
-     * @brief maps a propagates event to the selected view
-     * return whether the event found a view was found
-     */
+    /** Translate and forward an event to its view. The return value reports
+     * routing, independently of whether a recipient consumed the event. */
     bool propagateEvent(Event* event, Propagator propagator);
 
     /**
@@ -164,6 +162,7 @@ private:
 
         bool pressing_ = false;
         std::pair<bool, ViewId> pressedView_ = {false, 0};
+        std::pair<bool, ViewId> gestureView_ = {false, 0};
         std::unordered_map<int, ViewId> touchpointIdToViewId_;
     };
 

@@ -28,7 +28,9 @@
  *********************************************************************************/
 
 #include <modules/base/viewmanager.h>
+#include <inviwo/core/interaction/events/gestureevent.h>
 #include <inviwo/core/interaction/events/mouseevent.h>
+#include <inviwo/core/interaction/events/touchevent.h>
 #include <inviwo/core/interaction/events/wheelevent.h>
 
 #include <warn/push>
@@ -79,6 +81,52 @@ TEST(ViewManager, SinglePixelAxis) {
         EXPECT_EQ(p->posNormalized(), dvec2(0));
     });
     EXPECT_TRUE(routed);
+}
+
+TEST(ViewManager, GestureAtLastPixel) {
+    ViewManager views;
+    views.push_back({{0, 0}, {3, 5}});
+    views.push_back({{3, 0}, {4, 5}});
+    const auto send = [&](GestureState state, dvec2 pos, size_t expected) {
+        GestureEvent event{{0, 0}, 0, GestureType::Pan, state, pos, {7, 5}};
+        return views.propagateEvent(&event, [&](Event* e, size_t view) {
+            EXPECT_EQ(view, expected);
+            if (state == GestureState::Started) {
+                EXPECT_EQ(e->getAs<GestureEvent>()->screenPosNormalized(), dvec2(1));
+            }
+        });
+    };
+    EXPECT_TRUE(send(GestureState::Started, {1, 1}, 1));
+    EXPECT_TRUE(send(GestureState::Canceled, {0, 0}, 1));
+    EXPECT_FALSE(send(GestureState::Updated, {0, 0}, 1));
+    EXPECT_TRUE(send(GestureState::Started, {2.0 / 6.0, 1}, 0));
+    EXPECT_TRUE(send(GestureState::Finished, {1, 1}, 0));
+}
+
+TEST(ViewManager, RouteTouchesIndependentlyOfConsumption) {
+    ViewManager views;
+    views.push_back({{0, 0}, {3, 5}});
+    views.push_back({{3, 0}, {4, 5}});
+    TouchDevice device;
+    TouchEvent event{{TouchPoint{1, TouchState::Started, {0, 1}, {0, 1}, {0, 1}, {7, 5}, 1},
+                      TouchPoint{2, TouchState::Started, {1, 1}, {1, 1}, {1, 1}, {7, 5}, 1}},
+                     &device,
+                     KeyModifiers{flags::empty}};
+    size_t count = 0;
+    const bool routed = views.propagateEvent(&event, [&](Event* e, size_t view) {
+        const auto& points = e->getAs<TouchEvent>()->touchPoints();
+        ASSERT_EQ(points.size(), 1);
+        EXPECT_EQ(points.front().id(), view + 1);
+        EXPECT_EQ(points.front().pos(), dvec2(view == 0 ? 0 : 3, 4));
+        if (view == 0) e->markAsUsed();
+        ++count;
+    });
+    EXPECT_TRUE(routed);
+    EXPECT_EQ(count, 2);
+    EXPECT_FALSE(event.hasBeenUsed());
+    ASSERT_EQ(event.touchPoints().size(), 1);
+    EXPECT_EQ(event.touchPoints().front().id(), 2);
+    EXPECT_EQ(event.touchPoints().front().pos(), dvec2(6, 4));
 }
 
 }  // namespace inviwo

@@ -44,6 +44,7 @@
 
 #include <array>
 #include <limits>
+#include <vector>
 
 namespace inviwo::webgpu {
 
@@ -67,6 +68,11 @@ public:
         if (const auto* e = event->getAs<MouseEvent>()) {
             canvas = e->canvasSize();
             pos = e->pos();
+            if (consume) event->markAsUsed();
+        }
+        if (const auto* e = event->getAs<TouchEvent>()) {
+            touches.clear();
+            for (const auto& p : e->touchPoints()) touches.push_back(p.id());
             if (consume) event->markAsUsed();
         }
     }
@@ -96,6 +102,7 @@ public:
     uvec2 canvas{0};
     dvec2 pos{0};
     bool consume = true;
+    std::vector<int> touches;
 };
 
 using WebGPUViews = WebGPUFixture;
@@ -471,6 +478,16 @@ TEST_F(WebGPUViews, OverlayBorderClippingAndEvents) {
     inset.consume = false;
     move({3, 3});
     EXPECT_EQ(main.canvas, uvec2(0));
+    // One finger is in the inset and one is in the main view. Only the latter
+    // reaches the main input even when the inset does not act on its touch.
+    TouchDevice device;
+    TouchEvent touches{{TouchPoint{1, TouchState::Started, {0.5, 0.5}, {}, {}, {8, 8}, 1},
+                        TouchPoint{2, TouchState::Started, {0, 0}, {}, {}, {8, 8}, 1}},
+                       &device,
+                       KeyModifiers{flags::empty}};
+    proc.propagateEvent(&touches, &out);
+    EXPECT_EQ(inset.touches, std::vector<int>({1}));
+    EXPECT_EQ(main.touches, std::vector<int>({2}));
     proc.getProperty<BoolProperty>("passTroughEvent")->set(true);
     move({3, 3});
     EXPECT_EQ(main.canvas, uvec2(8));
