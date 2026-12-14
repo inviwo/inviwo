@@ -33,9 +33,14 @@
 #include <inviwo/webgpu/rendering/renderpass.h>
 #include <inviwo/core/datastructures/image/image.h>
 #include <inviwo/core/datastructures/transferfunction.h>
+#include <inviwo/core/processors/processorstatus.h>
 
 #include <memory>
 #include <span>
+
+namespace inviwo {
+class InviwoApplication;
+}  // namespace inviwo
 
 namespace inviwo::webgpu {
 
@@ -46,6 +51,7 @@ std::span<const std::byte> uniforms(const T& value) {
 }
 
 RenderTarget attachments(ImageWebGPU& image);
+ProcessorStatus deviceStatus(InviwoApplication* app);
 void clearImage(ImageWebGPU& image, vec4 color);
 std::shared_ptr<Image> filteredImage(const Image& input, const DataFormatBase* format);
 void checkSampleFormat(const DataFormatBase& format);

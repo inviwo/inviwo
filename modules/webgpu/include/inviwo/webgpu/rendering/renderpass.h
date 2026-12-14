@@ -34,6 +34,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -79,6 +80,9 @@ struct Draw {
     uint32_t instances = 1;
     bool clear = true;
     vec4 clearColor{0.0f};
+    // Pixel origin and size of the viewport and scissor in Inviwo row order.
+    // Clear operations still apply to the entire target.
+    std::optional<uvec4> viewport{};
 };
 
 IVW_MODULE_WEBGPU_API void render(RenderTarget target, const Draw& draw);

@@ -164,12 +164,17 @@ vec4 samplingMap(const Volume& volume, size2_t viewport) {
 
 }  // namespace
 
+ProcessorStatus deviceStatus(InviwoApplication* app) {
+    const auto* caps = app->getCapabilitiesByType<WebGPUCapabilities>();
+    if (!caps || caps->info().status != Status::Ready) {
+        return {ProcessorStatus::Error, "WebGPU device unavailable"};
+    }
+    return ProcessorStatus::Ready;
+}
+
 RenderProcessor::RenderProcessor(InviwoApplication* app) {
     isReady_.setUpdate([app, inputs = getDefaultIsReadyUpdater(this)]() -> ProcessorStatus {
-        const auto* caps = app->getCapabilitiesByType<WebGPUCapabilities>();
-        if (!caps || caps->info().status != Status::Ready) {
-            return {ProcessorStatus::Error, "WebGPU device unavailable"};
-        }
+        if (auto status = deviceStatus(app); !status) return status;
         return inputs();
     });
 }

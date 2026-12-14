@@ -4,6 +4,7 @@ set(HEADER_FILES
     include/inviwo/basewebgpu/basewebgpumodule.h
     include/inviwo/basewebgpu/basewebgpumoduledefine.h
     include/inviwo/basewebgpu/processors/colorprocessors.h
+    include/inviwo/basewebgpu/processors/imagegeometry.h
     include/inviwo/basewebgpu/processors/imageprocessors.h
     include/inviwo/basewebgpu/processors/meshprocessors.h
     include/inviwo/basewebgpu/processors/normalization.h
@@ -16,6 +17,7 @@ ivw_group("Header Files" ${HEADER_FILES})
 set(SOURCE_FILES
     src/basewebgpumodule.cpp
     src/colorprocessors.cpp
+    src/imagegeometry.cpp
     src/imageprocessors.cpp
     src/meshprocessors.cpp
     src/normalization.cpp
@@ -33,6 +35,7 @@ set(WGSL_FILES
     wgsl/color.wgsl
     wgsl/combine.wgsl
     wgsl/difference.wgsl
+    wgsl/emptyview.wgsl
     wgsl/endpoints.wgsl
     wgsl/filter.wgsl
     wgsl/invert.wgsl
@@ -43,6 +46,7 @@ set(WGSL_FILES
     wgsl/normalize.wgsl
     wgsl/proxy.wgsl
     wgsl/raycasting.wgsl
+    wgsl/resample.wgsl
     wgsl/slice.wgsl
     wgsl/stencil.wgsl
 )
@@ -51,6 +55,7 @@ source_group("WGSL" FILES ${WGSL_FILES})
 ivw_add_unittest(
     tests/unittests/basewebgpu-unittest-main.cpp
     tests/unittests/colorprocessors-test.cpp
+    tests/unittests/imagegeometry-test.cpp
     tests/unittests/imageprocessors-test.cpp
     tests/unittests/meshprocessors-test.cpp
     tests/unittests/stencilprocessors-test.cpp

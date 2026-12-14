@@ -33,6 +33,7 @@
 #include <inviwo/webgpu/webgpuruntime.h>
 #include <modules/base/basemodulesharedlibrary.h>
 #include <modules/base/processors/imagesource.h>
+#include <modules/base/processors/imagelayoutbase.h>
 #include <modules/basegl/baseglmodulesharedlibrary.h>
 #include <modules/brushingandlinking/brushingandlinkingmodulesharedlibrary.h>
 #include <modules/fontrendering/fontrenderingmodulesharedlibrary.h>
@@ -48,6 +49,8 @@
 #include <inviwo/core/datastructures/volume/volumeram.h>
 #include <inviwo/core/ports/volumeport.h>
 #include <inviwo/core/ports/imageport.h>
+#include <inviwo/core/interaction/events/resizeevent.h>
+#include <inviwo/core/properties/optionproperty.h>
 #include <inviwo/core/properties/ordinalproperty.h>
 #include <inviwo/core/processors/processor.h>
 #include <inviwo/core/processors/processorfactory.h>
@@ -58,6 +61,7 @@
 #include <gtest/gtest.h>
 #include <warn/pop>
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -145,44 +149,108 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
     auto image = std::make_shared<Image>(dims);
     auto* pixels = static_cast<glm::u8vec4*>(
         image->getColorLayer()->getEditableRepresentation<LayerRAM>()->getData());
+    auto* depth = static_cast<float*>(
+        image->getDepthLayer()->getEditableRepresentation<LayerRAM>()->getData());
+    auto* ids = static_cast<glm::u8vec4*>(
+        image->getPickingLayer()->getEditableRepresentation<LayerRAM>()->getData());
     for (size_t i = 0; i < dims.x * dims.y; ++i) {
         pixels[i] = glm::u8vec4{(i * 5) % 256, (i * 7) % 256, (i * 9) % 256, (i * 3) % 256};
+        depth[i] = static_cast<float>(i + 1) / 256;
+        ids[i] = glm::u8vec4{i, 5, 9, 255};
     }
     // Disconnecting an image port propagates a resize event through its owning processor.
     ImageSource owner{&app};
     auto& imageSource = dynamic_cast<ImageOutport&>(*owner.getOutport("image"));
     imageSource.setData(image);
     imageSource.setValid();
-    for (const auto* name :
+    ImageSource other{&app};
+    auto& secondImage = dynamic_cast<ImageOutport&>(*other.getOutport("image"));
+    auto right = std::make_shared<Image>(dims);
+    auto* data = static_cast<glm::u8vec4*>(
+        right->getColorLayer()->getEditableRepresentation<LayerRAM>()->getData());
+    std::fill_n(data, dims.x * dims.y, glm::u8vec4{6, 12, 72, 255});
+    auto* rightDepth = static_cast<float*>(
+        right->getDepthLayer()->getEditableRepresentation<LayerRAM>()->getData());
+    auto* rightIds = static_cast<glm::u8vec4*>(
+        right->getPickingLayer()->getEditableRepresentation<LayerRAM>()->getData());
+    std::fill_n(rightDepth, dims.x * dims.y, 0.75f);
+    std::fill_n(rightIds, dims.x * dims.y, glm::u8vec4{6, 9, 20, 255});
+    secondImage.setData(right);
+    secondImage.setValid();
+    for (const std::string_view testCase :
          {"ImageInvert", "ImageGrayscale", "ImageGamma", "ImageBinary", "ImageGradient",
-          "Jacobian2D", "FindEdges", "ImageHighPass", "ImageLowPass", "ImageNormalization"}) {
-        SCOPED_TRACE(name);
+          "Jacobian2D", "FindEdges", "ImageHighPass", "ImageLowPass", "ImageNormalization",
+          "ImageResample", "ImageResampleBicubic", "ImageScaling", "ImageLayout"}) {
+        SCOPED_TRACE(testCase);
+        const auto resampling = testCase.starts_with("ImageResample");
+        const auto scaling = testCase == "ImageScaling";
+        const auto layout = testCase == "ImageLayout";
+        const auto size = resampling ? size2_t{35, 33}
+                          : scaling  ? dims * size_t{2}
+                          : layout   ? size2_t{34, 9}
+                                     : dims;
         const auto evaluate = [&](std::string prefix) {
+            std::string name{resampling ? "ImageResample" : testCase};
+            if (layout && prefix == "org.inviwo.") name += "GL";
             auto proc = app.getProcessorFactory()->createShared(prefix + name);
             if (!proc) throw Exception(SourceContext{}, "Missing processor {}{}", prefix, name);
-            auto* in = proc->getInport("inputImage");
+            auto* in = proc->getInport(layout ? "multiinport" : scaling ? "inport" : "inputImage");
+            auto& out = dynamic_cast<ImageOutport&>(
+                *proc->getOutport((layout || scaling) ? "outport" : "outputImage"));
             in->connectTo(&imageSource);
-            if (std::string_view{name} == "ImageGamma")
-                proc->getProperty<FloatProperty>("gammaFactor")->set(1.7f);
+            if (name == "ImageGamma") proc->getProperty<FloatProperty>("gammaFactor")->set(1.7f);
+            if (resampling) {
+                proc->getProperty<OptionPropertyInt>("outputSizeMode")
+                    ->setSelectedIdentifier("custom");
+                proc->getProperty<IntVec2Property>("targetResolution")->set(ivec2{size});
+                proc->getProperty<OptionPropertyInt>("interpolationType")
+                    ->setSelectedIndex(testCase == "ImageResampleBicubic" ? 1 : 0);
+            }
+            if (scaling)
+                proc->getProperty<OptionPropertyDouble>("scalingFactor")
+                    ->setSelectedIdentifier("two");
+            if (layout) {
+                in->connectTo(&secondImage);
+                proc->getProperty<OptionProperty<ImageLayoutBase::Layout>>("layout")
+                    ->setSelectedIdentifier("verticalSplit");
+            }
+            ImageInport sink{"sink"};
+            if (layout || scaling) {
+                ResizeEvent resize{size};
+                out.propagateEvent(&resize, &sink);
+            }
             proc->initializeResources();
             proc->process();
-            const auto result =
-                dynamic_cast<ImageOutport&>(*proc->getOutport("outputImage")).getData();
+            const auto result = out.getData();
             in->disconnectFrom(&imageSource);
+            if (layout) in->disconnectFrom(&secondImage);
             return result;
         };
         auto ref = evaluate("org.inviwo.");
         auto test = evaluate("org.inviwo.webgpu.");
         ASSERT_EQ(ref->getDataFormat(), test->getDataFormat());
-        ASSERT_EQ(ref->getDimensions(), dims);
-        ASSERT_EQ(test->getDimensions(), dims);
+        ASSERT_EQ(ref->getDimensions(), size);
+        ASSERT_EQ(test->getDimensions(), size);
+        if (layout) {
+            const auto* glIds = ref->getPickingLayer()->getRepresentation<LayerRAM>();
+            const auto* gpuIds = test->getPickingLayer()->getRepresentation<LayerRAM>();
+            const auto* glDepth = ref->getDepthLayer()->getRepresentation<LayerRAM>();
+            const auto* gpuDepth = test->getDepthLayer()->getRepresentation<LayerRAM>();
+            for (size_t y = 0; y < size.y; ++y) {
+                for (size_t x = 0; x < size.x; ++x) {
+                    ASSERT_EQ(glIds->getAsDVec4({x, y}), gpuIds->getAsDVec4({x, y}));
+                    ASSERT_NEAR(glDepth->getAsDouble({x, y}), gpuDepth->getAsDouble({x, y}), 1e-6)
+                        << x << "," << y;
+                }
+            }
+        }
         const auto* gl = ref->getColorLayer()->getRepresentation<LayerRAM>();
         const auto* gpu = test->getColorLayer()->getRepresentation<LayerRAM>();
         const auto tolerance = ref->getDataFormat()->getNumericType() == NumericType::Float
                                    ? 1e-5
-                                   : (std::string_view{name} == "ImageBinary" ? 0.0 : 1.0);
-        for (size_t y = 0; y < dims.y; ++y) {
-            for (size_t x = 0; x < dims.x; ++x) {
+                                   : (testCase == "ImageBinary" || layout ? 0.0 : 1.0);
+        for (size_t y = 0; y < size.y; ++y) {
+            for (size_t x = 0; x < size.x; ++x) {
                 const auto expected = gl->getAsDVec4({x, y});
                 const auto actual = gpu->getAsDVec4({x, y});
                 for (size_t c = 0; c < ref->getDataFormat()->getComponents(); ++c) {

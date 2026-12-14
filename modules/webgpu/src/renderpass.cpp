@@ -163,6 +163,14 @@ void render(RenderTarget target, const Draw& draw) {
         if (input.state != dst.state) throw Exception("Cannot mix WebGPU devices in one pass");
     };
     if (dst.kind != Kind::Layer) throw Exception("A color layer is required for rendering");
+    if (draw.viewport) {
+        const auto rect = *draw.viewport;
+        const auto size = target.color.getDimensions();
+        if (!rect.z || !rect.w || rect.x >= size.x || rect.y >= size.y ||
+            rect.z > size.x - rect.x || rect.w > size.y - rect.y) {
+            throw Exception("WebGPU viewport outside render target");
+        }
+    }
     if ((target.depth && target.depth->resource().kind != Kind::Depth) ||
         (target.picking && target.picking->resource().kind != Kind::Picking)) {
         throw Exception("Incorrect WebGPU depth or picking attachment");
@@ -256,6 +264,12 @@ void render(RenderTarget target, const Draw& draw) {
     auto pass = encoder.BeginRenderPass(&desc);
     if (program) {
         pass.SetPipeline(program);
+        if (draw.viewport) {
+            const auto v = *draw.viewport;
+            pass.SetViewport(static_cast<float>(v.x), static_cast<float>(v.y),
+                             static_cast<float>(v.z), static_cast<float>(v.w), 0.0f, 1.0f);
+            pass.SetScissorRect(v.x, v.y, v.z, v.w);
+        }
         if (!entries.empty()) {
             wgpu::BindGroupDescriptor bind{};
             bind.label = draw.label;
