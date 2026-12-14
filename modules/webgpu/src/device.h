@@ -76,4 +76,8 @@ struct Device {
 wgpu::ComputePipeline computePipeline(Device& state, std::string_view label,
                                       const std::string& code);
 
+struct Draw;
+wgpu::RenderPipeline renderPipeline(Device& state, wgpu::TextureFormat format, bool hasDepth,
+                                    bool hasPicking, const Draw& draw);
+
 }  // namespace inviwo::webgpu

@@ -1,0 +1,6 @@
+set(dependencies InviwoWebGPUModule InviwoQtWidgetsModule)
+set(EnableByDefault OFF)
+if(NOT APPLE OR NOT IVW_ENABLE_QT)
+    set(Disabled ON)
+    set(DisabledReason "WebGPUQt currently requires macOS and Qt")
+endif()

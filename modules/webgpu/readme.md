@@ -104,4 +104,5 @@ and maps a separate readback buffer. The caller's bytes change only on
 successful completion. Calls are serialized and drive Dawn events on the calling
 thread. Each native wait has a 30-second timeout. Avoid using this path in an
 interactive render loop. The [backend design](../../docs/markdown/WebGPUBackend.md)
-describes the GPU-resident operations and planned presentation path.
+describes the GPU-resident operations. For native macOS presentation enable
+[WebGPUQt](../webgpuqt/readme.md) and connect an image to **Canvas (WebGPU)**.

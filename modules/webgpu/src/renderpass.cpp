@@ -73,10 +73,11 @@ wgpu::VertexFormat vertexFormat(DataFormatId format) {
     }
 }
 
-wgpu::RenderPipeline pipeline(Device& state, RenderTarget target, const Draw& draw) {
-    const auto format = target.color.resource().physical.format;
-    std::string key = fmt::format("{}-{}-{}-{}-{}", static_cast<int>(format),
-                                  target.depth != nullptr, target.picking != nullptr,
+}  // namespace
+
+wgpu::RenderPipeline renderPipeline(Device& state, wgpu::TextureFormat format, bool hasDepth,
+                                    bool hasPicking, const Draw& draw) {
+    std::string key = fmt::format("{}-{}-{}-{}-{}", static_cast<int>(format), hasDepth, hasPicking,
                                   static_cast<int>(draw.topology), draw.indices != nullptr);
     key += fmt::format("-{}-{}-{}-{}", static_cast<int>(draw.cull), draw.depthTest, draw.farthest,
                        draw.blend);
@@ -134,11 +135,11 @@ wgpu::RenderPipeline pipeline(Device& state, RenderTarget target, const Draw& dr
     wgpu::FragmentState fragment{};
     fragment.module = module;
     fragment.entryPoint = "fragment";
-    fragment.targetCount = target.picking ? 2 : 1;
+    fragment.targetCount = hasPicking ? 2 : 1;
     fragment.targets = targets.data();
     desc.fragment = &fragment;
     wgpu::DepthStencilState depth{};
-    if (target.depth) {
+    if (hasDepth) {
         depth.format = wgpu::TextureFormat::Depth32Float;
         depth.depthCompare =
             draw.farthest ? wgpu::CompareFunction::GreaterEqual : wgpu::CompareFunction::LessEqual;
@@ -153,8 +154,6 @@ wgpu::RenderPipeline pipeline(Device& state, RenderTarget target, const Draw& dr
     ++state.stats.renderPipelines;
     return result;
 }
-
-}  // namespace
 
 void render(RenderTarget target, const Draw& draw) {
     auto& dst = target.color.resource();
@@ -205,8 +204,10 @@ void render(RenderTarget target, const Draw& draw) {
             throw Exception("WebGPU index buffers must contain UInt32 indices");
         }
     }
-    const auto program =
-        draw.shader.empty() ? wgpu::RenderPipeline{} : pipeline(state, target, draw);
+    const auto program = draw.shader.empty()
+                             ? wgpu::RenderPipeline{}
+                             : renderPipeline(state, dst.physical.format, target.depth != nullptr,
+                                              target.picking != nullptr, draw);
     std::vector<wgpu::BindGroupEntry> entries;
     entries.reserve(1 + draw.textures.size());
     state.device.PushErrorScope(wgpu::ErrorFilter::Validation);

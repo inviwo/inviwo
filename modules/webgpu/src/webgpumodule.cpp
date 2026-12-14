@@ -28,6 +28,7 @@
  *********************************************************************************/
 
 #include <inviwo/webgpu/webgpumodule.h>
+#include <inviwo/webgpu/canvasprocessorwebgpu.h>
 #include <inviwo/webgpu/webgpucapabilities.h>
 #include <inviwo/webgpu/webgpuruntime.h>
 #include <inviwo/webgpu/webgpusettings.h>
@@ -75,12 +76,21 @@ void WebGPUCapabilities::printInfo() {
         device.adapterFloat32Filterable, device.deviceFloat32Filterable);
 }
 
+const ProcessorInfo CanvasProcessorWebGPU::processorInfo_{
+    "org.inviwo.webgpu.Canvas",
+    "Canvas (WebGPU)",
+    "Data Output",
+    CodeState::Experimental,
+    Tag{"WebGPU"},
+    "Display or save an image layer. Native macOS presentation requires WebGPUQt."_help};
+
 WebGPUModule::WebGPUModule(InviwoApplication* app) : InviwoModule(app, "WebGPU") {
     auto settings = std::make_unique<WebGPUSettings>(app);
     runtime_ = std::make_unique<webgpu::Runtime>(settings->backend_.get());
     registerSettings(std::move(settings));
     registerCapabilities(std::make_unique<WebGPUCapabilities>(*runtime_));
     registerRepresentations();
+    registerProcessor<CanvasProcessorWebGPU>();
 }
 
 WebGPUModule::~WebGPUModule() = default;

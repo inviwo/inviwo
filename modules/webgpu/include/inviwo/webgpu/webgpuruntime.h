@@ -63,6 +63,8 @@ struct TransferStats {
     std::uint64_t renderPipelines = 0;
     std::uint64_t renderPasses = 0;
     std::uint64_t pixelReadbacks = 0;
+    std::uint64_t surfaceConfigurations = 0;
+    std::uint64_t presentations = 0;
 };
 
 enum class Backend { Automatic, Metal, Vulkan, D3D12 };
@@ -119,6 +121,7 @@ public:
 
 private:
     friend struct Allocation;
+    friend class Surface;
     std::shared_ptr<Device> impl_;
 };
 

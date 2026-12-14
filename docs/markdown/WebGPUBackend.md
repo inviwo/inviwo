@@ -11,7 +11,9 @@ and exercises synchronous compute in a headless test. The
 [BaseWebGPU module](../../modules/basewebgpu/readme.md) implements
 [volume compute](#phase-3-results) and
 [offscreen rendering](#phase-4-results). [Mesh drawing](#phase-5b-results)
-uses a direct WebGPU drawer. Native presentation remains planned.
+uses a direct WebGPU drawer. The optional
+[WebGPUQt module](../../modules/webgpuqt/readme.md) provides
+[native macOS presentation](#phase-5a-results).
 
 ## Recommendation
 
@@ -804,6 +806,33 @@ The first slice implementation supports axis-aligned grayscale views. The
 raycaster supports one channel, nearest or trilinear volume sampling, a 1,024-entry
 transfer function and front-to-back compositing with first-hit depth. Lighting,
 arbitrary clip planes and interactive slice controls remain future work.
+
+### Phase 5a results
+
+[`CanvasProcessorWebGPU`](../../modules/webgpu/include/inviwo/webgpu/canvasprocessorwebgpu.h)
+inherits the core image port, layer selection and save logic. Its
+[Qt widget](../../modules/webgpuqt/src/webgpuqtmodule.cpp) hosts a Metal
+`QWindow`. The native bridge finds the Metal layer inside Qt's container,
+preserving Qt's view hierarchy. The [surface](../../modules/webgpu/src/surface.cpp)
+queries capabilities, configures at physical pixel size, acquires a texture,
+renders a vertically flipped fullscreen triangle and presents it. Shared
+pipelines are keyed by display format and WGSL. Display uses nearest sampling.
+The hidden canvas shares the runtime without allocating a surface.
+
+`InteractionEventMapperQt` now lives in QtWidgets. Its OpenGLQt header forwards
+to the shared header for source compatibility. Rebuild consumers of the old
+library symbol with this change. The new canvas uses core picking and passes
+logical positions to the mapper. It unprojects depth with `2d − 1`.
+
+The [integration test](../../modules/webgpuqt/tests/integrationtests/canvas-test.cpp)
+ran at device pixel ratios 1 and 2. Each run presented color, depth and picking,
+resized from 240 × 160 to 384 × 256 physical pixels and changed no pipelines on
+resize. One simulated pointer move into the upper left of a 37 × 23 image
+returned the registered ID and depth −0.5 using two pixel reads. Steady-state
+presentation caused no full-image downloads. An OpenGL canvas displaying the
+same image needed one color download. A connected network resized to 256 × 192,
+exported one layer and verified the saved PNG by reading it back. The tests
+observe presentation calls and source pixels. They do not capture the display.
 
 ### Phase 5b results
 
