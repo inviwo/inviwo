@@ -28,6 +28,7 @@
  *********************************************************************************/
 
 #include <inviwo/webgpu/buffer/bufferwebgpu.h>
+#include <inviwo/webgpu/image/layercompute.h>
 #include <inviwo/webgpu/image/layerwebgpu.h>
 #include <inviwo/webgpu/image/imagewebgpu.h>
 #include <inviwo/webgpu/rendering/renderpass.h>
@@ -55,6 +56,7 @@
 #include <array>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <numeric>
 #include <span>
@@ -196,6 +198,39 @@ TEST_F(WebGPUData, SlabsResizeAndInvalidation) {
     EXPECT_EQ(gpu->getDimensions(), size3_t(7, 3, 2));
     EXPECT_THROW(gpu->upload({}), Exception);
     EXPECT_THROW(gpu->download({}), Exception);
+}
+
+TEST_F(WebGPUData, LogicalChannelRanges) {
+    constexpr size2_t dims{17, 9};
+    constexpr auto inf = std::numeric_limits<float>::infinity();
+    constexpr auto nan = std::numeric_limits<float>::quiet_NaN();
+    Layer layer{dims, DataVec3Float32::get()};
+    std::array<vec3, dims.x * dims.y> values;
+    values.fill(vec3{-5.5f, nan, 7.25f});
+    values.front() = vec3{-inf, inf, 10.5f};
+    values.back() = vec3{-2.0f, -inf, nan};
+    auto& texture = *layer.getEditableRepresentation<LayerWebGPU>();
+    texture.upload(std::as_bytes(std::span{values}));
+    auto ranges = webgpu::layerRanges(texture);
+    EXPECT_EQ(ranges[0], dvec2(-5.5, -2.0));
+    EXPECT_FALSE(ranges[1]);
+    EXPECT_EQ(ranges[2], dvec2(7.25, 10.5));
+    EXPECT_FALSE(ranges[3]);
+    EXPECT_EQ(runtime->transferStats().rangeBytes, 24);
+
+    Layer bytes{size2_t{2, 1}, DataVec2UInt8::get()};
+    const std::array<uint8_t, 4> pixels{2, 255, 201, 111};
+    auto& packed = *bytes.getEditableRepresentation<LayerWebGPU>();
+    packed.upload(std::as_bytes(std::span{pixels}));
+    ranges = webgpu::layerRanges(packed);
+    EXPECT_EQ(ranges[0], dvec2(2, 201));
+    EXPECT_EQ(ranges[1], dvec2(111, 255));
+    EXPECT_FALSE(ranges[2]);
+    EXPECT_FALSE(ranges[3]);
+    const auto stats = runtime->transferStats();
+    EXPECT_EQ(stats.rangeReadbacks, 2);
+    EXPECT_EQ(stats.rangeBytes, 40);
+    EXPECT_EQ(stats.downloads, 0);
 }
 
 TEST_F(WebGPUData, DepthPickingAndLayerResize) {

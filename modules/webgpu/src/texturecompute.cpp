@@ -27,6 +27,8 @@
  *
  *********************************************************************************/
 
+#include <inviwo/webgpu/image/layercompute.h>
+#include <inviwo/webgpu/image/layerwebgpu.h>
 #include <inviwo/webgpu/volume/volumecompute.h>
 #include <inviwo/webgpu/volume/volumewebgpu.h>
 
@@ -78,7 +80,7 @@ wgpu::Buffer makeBuffer(Device& state, std::string_view label, wgpu::BufferUsage
 
 void encode(Device& state, const wgpu::CommandEncoder& encoder, std::string_view label,
             const wgpu::ComputePipeline& program, std::span<const wgpu::BindGroupEntry> entries,
-            size3_t dims) {
+            size3_t dims, size3_t group = {4, 4, 4}) {
     wgpu::BindGroupDescriptor desc{};
     desc.layout = program.GetBindGroupLayout(0);
     desc.label = label;
@@ -90,9 +92,8 @@ void encode(Device& state, const wgpu::CommandEncoder& encoder, std::string_view
     auto pass = encoder.BeginComputePass(&passDesc);
     pass.SetPipeline(program);
     pass.SetBindGroup(0, bindings);
-    pass.DispatchWorkgroups(static_cast<uint32_t>((dims.x + 3) / 4),
-                            static_cast<uint32_t>((dims.y + 3) / 4),
-                            static_cast<uint32_t>((dims.z + 3) / 4));
+    const auto count = uvec3{(dims + group - size3_t{1}) / group};
+    pass.DispatchWorkgroups(count.x, count.y, count.z);
     pass.End();
     ++state.stats.dispatches;
 }
@@ -237,39 +238,50 @@ void dispatchVolume(std::string_view label, std::string_view wgsl,
     state.submit(encoder, label);
 }
 
-std::optional<dvec2> volumeRange(const VolumeWebGPU& input) {
-    const auto& src = input.resource();
+namespace {
+
+ChannelRanges reduceRanges(const Allocation& src) {
     if (src.physical.sampleType != "f32") {
         throw Exception("WebGPU range requires Float32 or UInt8 storage");
     }
-    // Ordered IEEE-754 keys allow unsigned atomics for both signs. Filter
-    // non-finite bit patterns before comparing and ignore the padded channel.
+    const bool layer = src.kind == Kind::Layer;
+    const auto count = layer ? src.format->getComponents() : 1;
+    const size3_t group = layer ? size3_t{8, 8, 1} : size3_t{4, 4, 4};
+    // Both workgroup shapes have 64 invocations. Volume ranges combine all
+    // logical components, while layer normalization needs one pair per channel.
     const std::string code =
         fmt::format(R"(
         const channels = {}u;
+        const pairs = {}u;
         const normalizedBytes = {};
-    )",
-                    src.format->getComponents(),
-                    src.format->getNumericType() == NumericType::UnsignedInteger) +
+        alias Keys = array<u32,pairs>;
+        struct Bounds {{ low: atomic<u32>, high: atomic<u32> }}
+        @group(0) @binding(0) var field: texture_{}<f32>;
+        @group(0) @binding(1) var<storage,read_write> bounds: array<Bounds,pairs>;
+        var<workgroup> lows: array<Keys,64>;
+        var<workgroup> highs: array<Keys,64>;
+        @compute @workgroup_size({},{},{})
+        fn main(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) i: u32) {{
+            let p = id.{};
+        )",
+                    src.format->getComponents(), count,
+                    src.format->getNumericType() == NumericType::UnsignedInteger,
+                    layer ? "2d" : "3d", group.x, group.y, group.z, layer ? "xy" : "xyz") +
         R"(
-        struct Bounds { low: atomic<u32>, high: atomic<u32> }
-        @group(0) @binding(0) var field: texture_3d<f32>;
-        @group(0) @binding(1) var<storage,read_write> bounds: Bounds;
-        var<workgroup> lows: array<u32,64>;
-        var<workgroup> highs: array<u32,64>;
-        @compute @workgroup_size(4,4,4)
-        fn main(@builtin(global_invocation_id) p: vec3u, @builtin(local_invocation_index) i: u32) {
-            var low = 0xffffffffu;
-            var high = 0u;
+            var low: Keys;
+            var high: Keys;
+            for (var c = 0u; c < pairs; c++) { low[c] = 0xffffffffu; }
             if (all(p < textureDimensions(field))) {
                 var value = textureLoad(field, p, 0);
                 if (normalizedBytes) { value = round(value * 255.0); }
                 for (var c = 0u; c < channels; c++) {
                     let bits = bitcast<u32>(value[c]);
                     if ((bits & 0x7f800000u) == 0x7f800000u) { continue; }
+                    // Ordered IEEE-754 keys allow unsigned atomics for both signs.
                     let key = select(bits ^ 0x80000000u, ~bits, (bits & 0x80000000u) != 0u);
-                    low = min(low, key);
-                    high = max(high, key);
+                    let k = min(c, pairs - 1u);
+                    low[k] = min(low[k], key);
+                    high[k] = max(high[k], key);
                 }
             }
             lows[i] = low;
@@ -277,45 +289,66 @@ std::optional<dvec2> volumeRange(const VolumeWebGPU& input) {
             for (var n = 32u; n > 0u; n /= 2u) {
                 workgroupBarrier();
                 if (i < n) {
-                    lows[i] = min(lows[i], lows[i+n]);
-                    highs[i] = max(highs[i], highs[i+n]);
+                    for (var c = 0u; c < pairs; c++) {
+                        lows[i][c] = min(lows[i][c], lows[i+n][c]);
+                        highs[i][c] = max(highs[i][c], highs[i+n][c]);
+                    }
                 }
             }
             if (i == 0u) {
-                atomicMin(&bounds.low, lows[0]);
-                atomicMax(&bounds.high, highs[0]);
+                for (var c = 0u; c < pairs; c++) {
+                    atomicMin(&bounds[c].low, lows[0][c]);
+                    atomicMax(&bounds[c].high, highs[0][c]);
+                }
             }
         }
     )";
-    constexpr auto label = "Inviwo volume range";
+    const auto label = layer ? "Inviwo layer ranges" : "Inviwo volume range";
     auto& state = *src.state;
     auto lock = state.acquire();
     auto program = computePipeline(state, label, code);
     state.device.PushErrorScope(wgpu::ErrorFilter::Validation);
     using U = wgpu::BufferUsage;
-    std::array<uint32_t, 2> keys{0xffffffffu, 0u};
-    auto bounds = makeBuffer(state, label, U::Storage | U::CopyDst | U::CopySrc, sizeof(keys));
-    auto staging = makeBuffer(state, label, U::MapRead | U::CopyDst, sizeof(keys));
-    state.queue.WriteBuffer(bounds, 0, keys.data(), sizeof(keys));
+    std::array<std::array<uint32_t, 2>, 4> keys;
+    keys.fill({0xffffffffu, 0u});
+    const auto bytes = count * sizeof(keys[0]);
+    auto bounds = makeBuffer(state, label, U::Storage | U::CopyDst | U::CopySrc, bytes);
+    auto staging = makeBuffer(state, label, U::MapRead | U::CopyDst, bytes);
+    state.queue.WriteBuffer(bounds, 0, keys.data(), bytes);
     std::array<wgpu::BindGroupEntry, 2> entries{};
     entries[0].binding = 0;
     entries[0].textureView = src.texture.CreateView();
     entries[1].binding = 1;
     entries[1].buffer = bounds;
-    entries[1].size = sizeof(keys);
+    entries[1].size = bytes;
     auto encoder = state.device.CreateCommandEncoder();
-    encode(state, encoder, label, program, entries, src.extent);
-    encoder.CopyBufferToBuffer(bounds, 0, staging, 0, sizeof(keys));
+    encode(state, encoder, label, program, entries, src.extent, group);
+    encoder.CopyBufferToBuffer(bounds, 0, staging, 0, bytes);
     state.submit(encoder, label);
-    std::memcpy(keys.data(), state.map(staging, sizeof(keys)), sizeof(keys));
+    std::memcpy(keys.data(), state.map(staging, bytes), bytes);
     staging.Unmap();
     ++state.stats.rangeReadbacks;
-    state.stats.rangeBytes += sizeof(keys);
-    if (keys[0] > keys[1]) return std::nullopt;
+    state.stats.rangeBytes += bytes;
     const auto decode = [](uint32_t key) {
         return std::bit_cast<float>(key & 0x80000000u ? key ^ 0x80000000u : ~key);
     };
-    return dvec2{decode(keys[0]), decode(keys[1])};
+    ChannelRanges result{};
+    for (size_t i = 0; i < count; ++i) {
+        const auto [low, high] = keys[i];
+        if (low <= high) result[i] = dvec2{decode(low), decode(high)};
+    }
+    return result;
+}
+
+}  // namespace
+
+std::optional<dvec2> volumeRange(const VolumeWebGPU& input) {
+    return reduceRanges(input.resource())[0];
+}
+
+ChannelRanges layerRanges(const LayerWebGPU& input) {
+    if (input.getLayerType() != LayerType::Color) throw Exception("Expected a color layer");
+    return reduceRanges(input.resource());
 }
 
 }  // namespace inviwo::webgpu

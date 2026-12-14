@@ -11,6 +11,7 @@ set(HEADER_FILES
     include/inviwo/webgpu/canvasprocessorwebgpu.h
     include/inviwo/webgpu/geometry/meshwebgpu.h
     include/inviwo/webgpu/image/imagewebgpu.h
+    include/inviwo/webgpu/image/layercompute.h
     include/inviwo/webgpu/image/layerwebgpu.h
     include/inviwo/webgpu/rendering/meshdrawerwebgpu.h
     include/inviwo/webgpu/rendering/renderpass.h
@@ -35,7 +36,7 @@ set(SOURCE_FILES
     src/renderpass.cpp
     src/representations.cpp
     src/surface.cpp
-    src/volumecompute.cpp
+    src/texturecompute.cpp
     src/webgpumodule.cpp
     src/webgpuruntime.cpp
 )

@@ -63,6 +63,13 @@ on an image. The group references the current color, depth and picking layers.
 Image copies and resizes stay on the device. `Image::readPixel` can read a
 single texel without downloading the full layer.
 
+[`webgpu::layerRanges`](include/inviwo/webgpu/image/layercompute.h) reduces
+finite UInt8 or Float32 color samples in data units. The result has one
+optional minimum and maximum pair per logical channel. A missing channel or
+one with no finite samples returns an empty optional. This synchronous query
+transfers eight bytes per channel. [`webgpu::volumeRange`](include/inviwo/webgpu/volume/volumecompute.h)
+uses the same reduction with a single pair across all channels.
+
 [`webgpu::render`](include/inviwo/webgpu/rendering/renderpass.h) accepts a
 color target with optional depth and picking attachments. The WGSL entry points
 are `vertex` and `fragment`. Omitting vertex buffers generates a fullscreen

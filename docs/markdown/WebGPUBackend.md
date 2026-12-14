@@ -755,7 +755,7 @@ The test runs separately to keep the headless target independent of GLFW.
 
 ### Phase 3 results
 
-The [compute interface](../../modules/webgpu/src/volumecompute.cpp) generates
+The [compute interface](../../modules/webgpu/src/texturecompute.cpp) generates
 texture declarations, swizzled loads, bounds checks and output writes. It uses
 a per-device pipeline cache keyed by the complete assembled source. A shader
 edit produces a new key. Compilation failures include the WGSL file label and
