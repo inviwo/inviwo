@@ -9,6 +9,13 @@ vector field procedurally. Rotate the camera on the canvas, change the
 transfer function on **Analytic raycaster** or edit **Index** on **Tornado field**
 to change the flow. Use the canvas save property to export a frame.
 
+[Tornado speed and axial slice](data/workspaces/webgpu-tornado-views.inv)
+displays the same field in two views. Drag on the left to orbit the camera.
+Scroll over the right pane to move through the volume. The slice starts at
+plane 48 of 96. Edit **Vertical Split** on **Volume and slice** to change the
+width of each pane. **Voxel resolution** requests a 96 × 96 slice, then
+scales it to the pane before the transfer function colors it.
+
 ## Local build
 
 ```sh
@@ -20,7 +27,7 @@ cmake --build ../builds/web --parallel 3 --target \
 IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web -R 'webgpu$' --output-on-failure
 ```
 
-For the example workspace on macOS, also set `-DIVW_MODULE_WEBGPUQT=ON`
+For the example workspaces on macOS, also set `-DIVW_MODULE_WEBGPUQT=ON`
 and build the `inviwo` target. Keep the module overrides on subsequent
 configurations. The integration tests
 require GLFW and OpenGL, with BaseGL for processor comparisons. Both unit test
@@ -50,7 +57,9 @@ Connect **Vector Magnitude (WebGPU)** to **Analytic Volume Raycaster (WebGPU)**
 and **Background (WebGPU)**. Select a channel, transfer function, sampling rate
 and camera. The raycaster intersects the transformed volume bounds, composites
 premultiplied color and writes first-hit depth. **Volume Slice (WebGPU)** reads
-a single axis-aligned slice. These processors accept UInt8 or Float32 data.
+a single axis-aligned slice. It accepts vertical wheel steps and accumulates
+fractional steps from a trackpad. Disable **Handle Interaction Events** to
+pass those events upstream. These processors accept UInt8 or Float32 data.
 
 **Image Invert (WebGPU)** and **Background (WebGPU)** preserve extra colors,
 depth and picking. **Layer Invert (WebGPU)** operates on a single color layer.
@@ -113,6 +122,20 @@ stores derivatives along X in RG and derivatives along Y in BA. Disable
 Pass** can sharpen the image. **Image Low Pass** applies a Gaussian (sigma
 0–100) or box filter to the first color layer. It returns one color layer with
 fresh depth and picking. A one-pixel kernel leaves the color unchanged.
+
+## Image sizes and layout
+
+| Processor | Behavior |
+|---|---|
+| **Image Resample** | Use the input size, follow downstream resize events or enter a custom resolution. Choose bilinear or bicubic filtering. |
+| **Image Scaling** | Request a smaller or larger image upstream, then scale it to the output size. At 200% a 640 × 320 view requests 320 × 160. **Absolute** fixes the upstream resolution. Disabled and 100% modes pass the input through. |
+| **Image Subset** | Select X and Y pixel ranges. The end of each range is exclusive. Drag with the left mouse button, one finger on a touch screen or two on a trackpad to pan within the source. |
+| **Image Layout** | Connect images in pane order. Use a single view, horizontal or vertical splits, a four-way split, either three-plus-one arrangement or equal rows or columns. Empty panes show grayscale noise. |
+
+These processors sample the first color layer of a UInt8 or Float32 image.
+They copy depth and picking from the same nearest source pixel. Resampling,
+scaling and cropping preserve the source color format. Layout produces RGBA
+UInt8. A full-size crop passes the original image through with all its layers.
 
 ## Mesh rendering
 

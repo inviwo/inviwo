@@ -14,8 +14,9 @@ and exercises synchronous compute in a headless test. The
 uses a direct WebGPU drawer. The optional
 [WebGPUQt module](../../modules/webgpuqt/readme.md) provides
 [native macOS presentation](#phase-5a-results).
-The [first common workflows](#phase-6-common-workflows) include a self-contained
-example and image processing. BaseWebGPU now registers 35 experimental processors.
+The [first common workflows](#phase-6-common-workflows) include two self-contained
+examples, image processing and interactive views. BaseWebGPU now registers
+39 experimental processors.
 The inventory below describes the wider migration. A registration can still
 have a smaller supported feature set than its BaseGL counterpart.
 
@@ -23,6 +24,9 @@ To try the native backend, [build the macOS editor](#build-and-distribution)
 and open [Tornado speed](../../modules/basewebgpu/data/workspaces/webgpu-tornado.inv).
 The example generates its own 96³ vector field. Rotate the camera on the
 canvas or change the transfer function on the analytic raycaster.
+In [Tornado speed and axial slice](../../modules/basewebgpu/data/workspaces/webgpu-tornado-views.inv),
+drag in the left pane to rotate the volume and scroll over the right pane to
+step through the slices.
 
 ## Recommendation
 
@@ -125,8 +129,9 @@ IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web \
     --no-tests=error --output-on-failure --timeout 120
 ```
 
-The Qt tests briefly open windows. Set `IVW_WEBGPU_TORNADO_PNG` to an
-absolute file path to keep the exported frame. The default configuration
+The Qt tests briefly open windows. Set `IVW_WEBGPU_TORNADO_PNG` and
+`IVW_WEBGPU_VIEWS_PNG` to absolute file paths to keep the exported frames.
+The default configuration
 uses editable WGSL files. Set `IVW_CFG_EMBED_SHADERS=ON` at configure time
 to package the shader sources in the module.
 
@@ -974,18 +979,86 @@ These choices differ from BaseGL's image shader for some alpha and signed
 ranges. The direct GL comparison covers the default mode on a full-range
 UInt8 image. Separate numerical tests cover the other modes.
 
-Further work includes resampling, image layouts, additional slice controls,
-illumination, raycasting components and specialized geometry. The sample uses
-explicit WebGPU processor identifiers. No automatic changes are made to GL
-workspaces.
+#### Resampling, scaling and cropping
+
+The [image geometry processors](../../modules/basewebgpu/src/imagegeometry.cpp)
+share a [sampling shader](../../modules/basewebgpu/wgsl/resample.wgsl).
+The source rectangle and destination viewport are separate uniforms. Reading
+the original image directly avoids an extra resize through the image port
+cache if another consumer requests a larger size. Color uses explicit texel
+loads for UInt8 and Float32, including clamp, repeat and mirror. This works
+without a device feature for linear filtering of Float32 textures. Depth and
+picking always come from the same nearest texel. At a tie, integer arithmetic
+selects the higher texel index. This avoids blending picking IDs and keeps
+depth associated with the selected object.
+
+- **Image Resample** uses the first color layer's format, metadata, basis and
+  swizzle. The output follows the input, downstream resize events or a custom
+  resolution. The bicubic filter reproduces BaseGL's output-space B-spline
+  with four bilinear samples. WebGPU also writes depth and picking.
+- **Image Scaling** divides the requested size by the selected factor, rounds
+  down and clamps each axis to at least one pixel. Absolute mode requests a
+  specific size. Changing the factor or disabling scaling sends a new request
+  immediately. Disabled, 100% and matching dimensions pass through the original
+  image. Both sizing processors preserve normalized positions and report the
+  actual input dimensions to upstream pointer handlers.
+- **Image Subset** and its GL counterpart share
+  [range normalization and panning](../../modules/base/src/processors/imagesubsetbase.cpp).
+  The rectangle uses half-open pixel bounds. Dragging clamps the translation
+  so the selected region keeps its size. A full selection passes every layer
+  through. A crop keeps the first color layer, depth and picking. WebGPU
+  translates the color layer's offset by the crop origin in its original basis
+  and scales the two basis columns by the selected fractions of the image.
+
+#### Tiled views and interaction
+
+The [layout processor base](../../modules/base/src/processors/imagelayoutbase.cpp)
+in Base owns all eight layouts, active connections, splitter properties and
+per-view resize requests. [ViewManager](../../modules/base/src/viewmanager.cpp)
+translates mouse, wheel, gesture, touch and picking events. A one-pixel axis
+maps to zero. A drag stays with the pressed view through release. BaseGL
+continues to expose its existing class identifiers and a forwarding header for
+`ViewManager`. Rebuild dependent modules when updating the shared libraries.
+
+WebGPU renders the first color layer of each visible input into an RGBA
+UInt8 image with depth and picking. Each pane uses a bounded viewport and
+scissor. Only the first draw clears the attachments. Moving the divider changes
+dynamic state and uniforms, keeping the pipeline cache valid. A missing input
+gets deterministic grayscale noise with depth one and picking ID zero.
+
+The [two-view workspace](../../modules/basewebgpu/data/workspaces/webgpu-tornado-views.inv)
+shares a single magnitude volume between the analytic raycaster and a
+96 × 96 axial slice. The right branch interpolates intensity before applying
+the color map. A vertical wheel moves along the selected slice axis. Fractional
+steps accumulate and the slice index survives a new field of the same size.
+
+The [geometry tests](../../modules/basewebgpu/tests/unittests/imagegeometry-test.cpp)
+exercise all layout modes, interaction, interpolation, invalid viewports and
+an oblique crop. The BaseGL comparison includes bilinear and bicubic scaling
+from 17 × 9 to 35 × 33 and a 200% Image Scaling pass with a tolerance of one
+UInt8 step. For the 11 × 5 crop and 34 × 9 split it requires identical color
+and picking bytes and a depth error at most 1e-6.
+
+At 1× and 2×, the Qt test compares every pixel of the 768 × 384 export
+before and after reopening. It resizes the canvas to 642 × 320 and checks
+both 321-pixel panes. Moving the divider gives widths of 240 and 402.
+Switching to 200% scaling requests a 201 × 160 slice. The test sends Qt
+mouse events to opposite sides of the boundary, checks source coordinates
+and scrolls from plane 48 to 49 without rerendering the left view. These
+edits require no new render pipelines or full image downloads.
+
+Further work includes overlays, draggable splitters, additional slice
+controls, illumination, raycasting components and specialized geometry.
+Both examples use explicit WebGPU identifiers. Existing GL workspaces keep
+their original processors.
 
 The [desktop test selection](#build-and-distribution) passed ten CTest
-targets on the M1, covering 877 GoogleTest cases including Core, Base and
+targets on the M1, covering 885 GoogleTest cases including Core, Base and
 OpenGL, plus the editor startup test. Running the editor directly with
-`--workspace`, `--snapshot` and `--quit` reproduced the Qt test's tornado
-PNG byte for byte without plugin path overrides. The
-file-backed BaseWebGPU suite ran 27 tests. The embedded build passed the
-other 26 cases and excludes the file observer test.
+`--workspace`, `--snapshot` and `--quit` reproduced the Qt tests' tornado
+PNGs byte for byte without plugin path overrides. The
+file-backed BaseWebGPU suite ran 33 tests. The embedded build passed the
+other 32 cases and excludes the file observer test.
 
 ### Suggested merge order
 
@@ -1062,6 +1135,7 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Pair resampling and upstream size negotiation
-with a two-view workspace. Check source selection, pointer coordinates and
-per-view resize events at both display scales before adding more layouts.
+**Next implementation step.** Implement `SplitImage` and `ImageOverlayGL`
+counterparts. Use the shared view handling for source selection and test
+drag capture, divider picking, clipping and overlay depth against BaseGL.
+Then apply the same interaction tests to row, column and grid layouts.
