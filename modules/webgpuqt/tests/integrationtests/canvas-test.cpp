@@ -99,6 +99,56 @@ bool waitFor(auto&& ready) {
 }
 
 #ifdef IVW_TEST_WEBGPU_EXPORT
+void checkComparison(InviwoApplication& app, CanvasProcessorWebGPU& canvas,
+                     webgpu::Runtime& runtime) {
+    auto* network = app.getProcessorNetwork();
+    auto* compare = network->getProcessorByIdentifier("Compare");
+    auto* slice = network->getProcessorByIdentifier("Slice");
+    auto* ray = network->getProcessorByIdentifier("Raycaster");
+    ASSERT_TRUE(compare && slice && ray);
+    auto& split = *compare->getProperty<FloatProperty>("splitPosition");
+    auto& plane = *slice->getProperty<IntProperty>("sliceZ");
+    auto& rays = dynamic_cast<ImageOutport&>(*ray->getOutport("outport"));
+    const auto original = rays.getData();
+    const auto before = runtime.transferStats();
+    auto* widget = dynamic_cast<CanvasProcessorWidget*>(canvas.getProcessorWidget());
+    ASSERT_NE(widget, nullptr);
+    auto* window = dynamic_cast<QWindow*>(widget->getCanvas());
+    ASSERT_NE(window, nullptr);
+    const auto point = [window](double x, double y) {
+        return QPointF{x * (window->width() - 1), y * (window->height() - 1)};
+    };
+    const auto send = [&](QEvent::Type type, double x, Qt::MouseButtons buttons) {
+        const auto p = point(x, 0.5);
+        const auto button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+        QMouseEvent event{type, p, p, button, buttons, Qt::NoModifier};
+        QApplication::sendEvent(window, &event);
+        app.processFront();
+    };
+    const auto id = canvas.getImage()->readPixel({256, 256}, LayerType::Picking);
+    ASSERT_NE(id, dvec4(0));
+    ASSERT_FLOAT_EQ(split.get(), 0.5f);
+    send(QEvent::MouseMove, 0.5, Qt::NoButton);
+    send(QEvent::MouseButtonPress, 0.5, Qt::LeftButton);
+    send(QEvent::MouseMove, 0.25, Qt::LeftButton);
+    send(QEvent::MouseButtonRelease, 0.25, Qt::NoButton);
+    ASSERT_NEAR(split.get(), 0.25f, 0.001f);
+    ASSERT_TRUE(waitFor([&]() {
+        app.processFront();
+        return canvas.getImage() &&
+               canvas.getImage()->readPixel({128, 256}, LayerType::Picking) == id;
+    }));
+    EXPECT_EQ(canvas.getImage()->readPixel({256, 256}, LayerType::Picking), dvec4(0));
+    const auto p = point(0.84375, 0.84375);
+    QWheelEvent wheel{p, p, {}, {0, -120}, Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false};
+    QApplication::sendEvent(window, &wheel);
+    app.processFront();
+    EXPECT_EQ(plane.get(), 47);
+    EXPECT_EQ(rays.getData(), original);
+    EXPECT_EQ(runtime.transferStats().downloads, before.downloads);
+    EXPECT_EQ(runtime.transferStats().renderPipelines, before.renderPipelines);
+}
+
 void checkViews(InviwoApplication& app, CanvasProcessorWebGPU& canvas, webgpu::Runtime& runtime) {
     auto* network = app.getProcessorNetwork();
     auto* left = network->getProcessorByIdentifier("Raycaster");
@@ -360,12 +410,23 @@ TEST(WebGPUQt, PresentLayersAndResize) {
     EXPECT_EQ(saved->getRepresentation<LayerRAM>()->getAsDVec4({2, 3}), dvec4(255, 0, 0, 255));
     network->clear();
 
-    // Load the shipped workspace, then save and reopen a copy using the core serializer.
+    // Load each shipped workspace, then save and reopen a copy using the core serializer.
     const auto* base = app.getModuleByIdentifier("BaseWebGPU");
     ASSERT_NE(base, nullptr);
     auto* workspace = app.getWorkspaceManager();
-    for (bool views : {false, true}) {
-        const std::string name = views ? "webgpu-tornado-views" : "webgpu-tornado";
+    struct Example {
+        std::string name;
+        const char* outputVariable;
+        size_t processors;
+        size_t connections;
+        size2_t size;
+        void (*interaction)(InviwoApplication&, CanvasProcessorWebGPU&, webgpu::Runtime&);
+    };
+    const Example examples[] = {
+        {"webgpu-tornado", "IVW_WEBGPU_TORNADO_PNG", 5, 4, {512, 512}, nullptr},
+        {"webgpu-tornado-views", "IVW_WEBGPU_VIEWS_PNG", 9, 9, {768, 384}, checkViews},
+        {"webgpu-tornado-compare", "IVW_WEBGPU_COMPARE_PNG", 11, 12, {512, 512}, checkComparison}};
+    for (const auto& [name, variable, processors, connections, size, interaction] : examples) {
         const auto example = base->getPath() / "data/workspaces" / (name + ".inv");
         const auto copy =
             std::filesystem::path{directory.path().toStdString()} / (name + "-copy.inv");
@@ -374,8 +435,8 @@ TEST(WebGPUQt, PresentLayersAndResize) {
             SCOPED_TRACE(path.filename().string());
             const auto initial = runtime.transferStats();
             workspace->load(path);
-            ASSERT_EQ(network->getProcessors().size(), views ? 9 : 5);
-            ASSERT_EQ(network->getConnections().size(), views ? 9 : 4);
+            ASSERT_EQ(network->getProcessors().size(), processors);
+            ASSERT_EQ(network->getConnections().size(), connections);
             auto* tornado =
                 dynamic_cast<CanvasProcessorWebGPU*>(network->getProcessorByIdentifier("Canvas"));
             ASSERT_NE(tornado, nullptr);
@@ -391,17 +452,24 @@ TEST(WebGPUQt, PresentLayersAndResize) {
             ASSERT_NE(field, nullptr);
             EXPECT_EQ(field->getDataFormat(), DataVec3Float32::get());
             EXPECT_EQ(field->getDimensions(), size3_t(96));
-            ASSERT_EQ(result->getDimensions(), views ? size2_t(768, 384) : size2_t(512, 512));
+            ASSERT_EQ(result->getDimensions(), size);
             ASSERT_EQ(result->getDataFormat(), DataVec4UInt8::get());
             EXPECT_GT(runtime.transferStats().dispatches, initial.dispatches);
             EXPECT_EQ(result->readPixel({0, 0}, LayerType::Color), dvec4(7, 11, 23, 255));
             // A successful presentation of only the background must fail this test.
-            const size2_t center{views ? 192u : 256u};
+            const size2_t center{size.y / 2};
             EXPECT_GT(result->readPixel(center, LayerType::Color).r, 32);
             EXPECT_LT(result->readPixel(center, LayerType::Depth).x, 1.0);
-            if (views) {
+            if (interaction == checkViews) {
                 EXPECT_GT(result->readPixel({576, 192}, LayerType::Color).r, 180);
                 EXPECT_EQ(result->readPixel({576, 192}, LayerType::Depth).x, 1.0);
+            } else if (interaction == checkComparison) {
+                const auto gray = result->readPixel({300, 360}, LayerType::Color);
+                EXPECT_GT(gray.r, 32);
+                EXPECT_EQ(gray.r, gray.g);
+                EXPECT_EQ(gray.g, gray.b);
+                EXPECT_GT(result->readPixel({420, 80}, LayerType::Color).r, 180);
+                EXPECT_EQ(result->readPixel({420, 80}, LayerType::Depth).x, 1.0);
             }
             EXPECT_EQ(runtime.transferStats().downloads, initial.downloads);
             if (path == example) {
@@ -411,8 +479,7 @@ TEST(WebGPUQt, PresentLayersAndResize) {
                     {FileExtension{"png", "Portable Network Graphics"}}, Overwrite::No);
                 ASSERT_TRUE(png);
                 reference = PNGLayerReader{}.readData(*png);
-                if (const auto* output =
-                        std::getenv(views ? "IVW_WEBGPU_VIEWS_PNG" : "IVW_WEBGPU_TORNADO_PNG")) {
+                if (const auto* output = std::getenv(variable)) {
                     std::filesystem::copy_file(*png, output,
                                                std::filesystem::copy_options::overwrite_existing);
                 }
@@ -428,7 +495,7 @@ TEST(WebGPUQt, PresentLayersAndResize) {
             const auto bytes = dims.x * dims.y * result->getDataFormat()->getSizeInBytes();
             EXPECT_EQ(std::memcmp(expected, actual, bytes), 0);
             EXPECT_EQ(runtime.transferStats().downloads, initial.downloads + 1);
-            if (views && path == copy) checkViews(app, *tornado, runtime);
+            if (interaction && path == copy) interaction(app, *tornado, runtime);
             network->clear();
         }
     }
