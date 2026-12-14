@@ -31,6 +31,7 @@
 #include <inviwo/basewebgpu/processors/colorprocessors.h>
 #include <inviwo/basewebgpu/processors/imageprocessors.h>
 #include <inviwo/basewebgpu/processors/meshprocessors.h>
+#include <inviwo/basewebgpu/processors/stencilprocessors.h>
 #include <inviwo/basewebgpu/processors/volumeprocessors.h>
 
 namespace inviwo {
@@ -55,6 +56,12 @@ BaseWebGPUModule::BaseWebGPUModule(InviwoApplication* app) : InviwoModule(app, "
     registerProcessor<webgpu::ImageLayer>();
     registerProcessor<webgpu::ImageCompositeProcessor>();
     registerProcessor<webgpu::ImageMixer>();
+    registerProcessor<webgpu::ImageGradient>();
+    registerProcessor<webgpu::LayerGradient>();
+    registerProcessor<webgpu::Jacobian2D>();
+    registerProcessor<webgpu::FindEdges>();
+    registerProcessor<webgpu::ImageHighPass>();
+    registerProcessor<webgpu::ImageLowPass>();
     registerProcessor<webgpu::Background>();
     registerProcessor<webgpu::VolumeSlice>();
     registerProcessor<webgpu::AnalyticVolumeRaycaster>();

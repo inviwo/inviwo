@@ -58,7 +58,6 @@
 #include <gtest/gtest.h>
 #include <warn/pop>
 
-#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -154,7 +153,9 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
     auto& imageSource = dynamic_cast<ImageOutport&>(*owner.getOutport("image"));
     imageSource.setData(image);
     imageSource.setValid();
-    for (const auto* name : {"ImageInvert", "ImageGrayscale", "ImageGamma", "ImageBinary"}) {
+    for (const auto* name :
+         {"ImageInvert", "ImageGrayscale", "ImageGamma", "ImageBinary", "ImageGradient",
+          "Jacobian2D", "FindEdges", "ImageHighPass", "ImageLowPass"}) {
         SCOPED_TRACE(name);
         const auto evaluate = [&](std::string prefix) {
             auto proc = app.getProcessorFactory()->createShared(prefix + name);
@@ -177,11 +178,17 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
         ASSERT_EQ(test->getDimensions(), dims);
         const auto* gl = ref->getColorLayer()->getRepresentation<LayerRAM>();
         const auto* gpu = test->getColorLayer()->getRepresentation<LayerRAM>();
-        const auto tolerance = std::string_view{name} == "ImageBinary" ? 0.0 : 1.0;
+        const auto tolerance = ref->getDataFormat()->getNumericType() == NumericType::Float
+                                   ? 1e-5
+                                   : (std::string_view{name} == "ImageBinary" ? 0.0 : 1.0);
         for (size_t y = 0; y < dims.y; ++y) {
             for (size_t x = 0; x < dims.x; ++x) {
-                const auto diff = glm::abs(gl->getAsDVec4({x, y}) - gpu->getAsDVec4({x, y}));
-                ASSERT_LE(std::max({diff.x, diff.y, diff.z, diff.w}), tolerance) << x << "," << y;
+                const auto expected = gl->getAsDVec4({x, y});
+                const auto actual = gpu->getAsDVec4({x, y});
+                for (size_t c = 0; c < ref->getDataFormat()->getComponents(); ++c) {
+                    ASSERT_NEAR(actual[c], expected[c], tolerance)
+                        << x << "," << y << " component " << c;
+                }
             }
         }
     }

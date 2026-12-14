@@ -94,6 +94,18 @@ difference and hard light. Both inputs must have equal dimensions. The mixer
 keeps the first nonempty picking ID, while the compositor resolves picking by
 depth and opacity.
 
+## Neighborhood filters
+
+**Image Gradient** and **Layer Gradient** compute a two-component Float32
+gradient of a selected channel using the layer's physical basis. **Jacobian2D**
+stores derivatives along X in RG and derivatives along Y in BA. Disable
+**Renormalization** for derivatives per pixel.
+
+**Image Find Edges** mixes edge strength with the source color. **Image High
+Pass** can sharpen the image. **Image Low Pass** applies a Gaussian (sigma
+0–100) or box filter to the first color layer. It returns one color layer with
+fresh depth and picking. A one-pixel kernel leaves the color unchanged.
+
 ## Mesh rendering
 
 **Mesh 2D Renderer (WebGPU)** uses an orthographic frustum. **Mesh Renderer
@@ -103,4 +115,4 @@ Picking (WebGPU)** registers a picking action for one mesh, highlights it on
 hover and moves it on drag. The renderer currently supports RGBA UInt8 and
 Float32 backgrounds, with alpha blending for 2D UInt8 targets.
 
-See the [design and test results](../../docs/markdown/WebGPUBackend.md#phase-5b-results).
+See the [design and test results](../../docs/markdown/WebGPUBackend.md#phase-6-common-workflows).

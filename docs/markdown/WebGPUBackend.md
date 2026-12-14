@@ -15,7 +15,7 @@ uses a direct WebGPU drawer. The optional
 [WebGPUQt module](../../modules/webgpuqt/readme.md) provides
 [native macOS presentation](#phase-5a-results).
 The [first common workflows](#phase-6-common-workflows) include a self-contained
-example and image processing. BaseWebGPU now registers 27 experimental processors.
+example and image processing. BaseWebGPU now registers 33 experimental processors.
 The inventory below describes the wider migration. A registration can still
 have a smaller supported feature set than its BaseGL counterpart.
 
@@ -900,16 +900,32 @@ back ID through. Image Layer displays a selected color, depth or picking layer
 and retains the original depth and picking attachments.
 
 The [BaseGL comparison](../../modules/basewebgpu/tests/integrationtests/basegl-test.cpp)
-runs invert, grayscale, gamma and binary on the same 17 × 9 RGBA input with
-varying alpha. The mask must match exactly. The other operations allow one
-UInt8 step per component. The
+runs invert, grayscale, gamma, binary, gradient, Jacobian, edge detection,
+high pass and low pass on the same 17 × 9 RGBA input with varying alpha.
+The mask must match exactly. The other operations allow one UInt8 step or
+1e-5 for floating point components. The
 [filter tests](../../modules/basewebgpu/tests/unittests/colorprocessors-test.cpp)
 also exercise floating point inputs, layer bypass, channel ordering and the
 depth and picking rules. On the M1, the [Qt test](../../modules/webgpuqt/tests/integrationtests/canvas-test.cpp)
 presented both copies of the workspace at normal and double display scale
 without downloading a full image before export.
 
-Further work includes stencil filters, image layouts, additional slice controls,
+The [neighborhood filters](../../modules/basewebgpu/src/stencilprocessors.cpp)
+share [one WGSL source](../../modules/basewebgpu/wgsl/stencil.wgsl). Explicit
+addressing handles clamp, repeat and mirror for both UInt8 and Float32.
+Image and layer gradients take central differences of normalized samples,
+then multiply by the inverse metric tensor. Jacobian2D preserves BaseGL's
+column order and per-component scaling on rectangular images. Find Edges
+uses the original asymmetric diagonal terms. High Pass samples texel corners
+as in the GL shader. A one-pixel kernel returns the input color to avoid an
+empty average. Low Pass runs two one-dimensional passes and returns one color
+layer with cleared depth and picking. Both passes honor the original wrapping.
+Gaussian sigma is bounded to 100 and a zero-width footprint is an identity.
+The [numerical tests](../../modules/basewebgpu/tests/unittests/stencilprocessors-test.cpp)
+include an oblique grid, a known Jacobian, impulse responses, kernels larger
+than the image and a check for full image downloads.
+
+Further work includes normalization, image layouts, additional slice controls,
 illumination, raycasting components and specialized geometry. The sample uses
 explicit WebGPU processor identifiers. No automatic changes are made to GL
 workspaces.
@@ -989,6 +1005,5 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Extend the common image and layer operations
-to neighborhood filters. Check texel spacing, orientation and border handling
-against numerical references before using them in larger layouts.
+**Next implementation step.** Extend the volume range reduction to per-channel
+layer ranges for normalization. Keep full images on the device.
