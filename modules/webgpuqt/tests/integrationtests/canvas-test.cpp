@@ -79,6 +79,7 @@
 #include <QWindow>
 
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 
 namespace inviwo {
@@ -257,7 +258,9 @@ TEST(WebGPUQt, PresentLayersAndResize) {
     auto* workspace = app.getWorkspaceManager();
     const auto example = base->getPath() / "data/workspaces/webgpu-tornado.inv";
     const auto copy = std::filesystem::path{directory.path().toStdString()} / "copy.inv";
+    std::shared_ptr<Layer> reference;
     for (const auto& path : {example, copy}) {
+        SCOPED_TRACE(path.filename().string());
         const auto initial = runtime.transferStats();
         workspace->load(path);
         ASSERT_EQ(network->getProcessors().size(), 5);
@@ -277,22 +280,37 @@ TEST(WebGPUQt, PresentLayersAndResize) {
         ASSERT_NE(field, nullptr);
         EXPECT_EQ(field->getDataFormat(), DataVec3Float32::get());
         EXPECT_EQ(field->getDimensions(), size3_t(96));
-        EXPECT_EQ(result->getDimensions(), size2_t(512, 512));
+        ASSERT_EQ(result->getDimensions(), size2_t(512, 512));
+        ASSERT_EQ(result->getDataFormat(), DataVec4UInt8::get());
         EXPECT_GT(runtime.transferStats().dispatches, initial.dispatches);
-        EXPECT_EQ(runtime.transferStats().downloads, initial.downloads);
         EXPECT_EQ(result->readPixel({0, 0}, LayerType::Color), dvec4(7, 11, 23, 255));
+        // A successful presentation of only the background must fail this test.
+        EXPECT_GT(result->readPixel({256, 256}, LayerType::Color).r, 32);
+        EXPECT_LT(result->readPixel({256, 256}, LayerType::Depth).x, 1.0);
+        EXPECT_EQ(runtime.transferStats().downloads, initial.downloads);
         if (path == example) {
             workspace->save(copy);
             const auto png = tornado->exportFile(
                 directory.path().toStdString(), "webgpu-tornado",
                 {FileExtension{"png", "Portable Network Graphics"}}, Overwrite::No);
             ASSERT_TRUE(png);
-            EXPECT_GT(std::filesystem::file_size(*png), 4096);
+            reference = PNGLayerReader{}.readData(*png);
             if (const auto* output = std::getenv("IVW_WEBGPU_TORNADO_PNG")) {
                 std::filesystem::copy_file(*png, output,
                                            std::filesystem::copy_options::overwrite_existing);
             }
         }
+        // Compare the decoded export to the original and the re-evaluated saved workspace.
+        // This is the first full readback on the copy. The original reuses the export's RAM.
+        ASSERT_NE(reference, nullptr);
+        ASSERT_EQ(reference->getDimensions(), result->getDimensions());
+        ASSERT_EQ(reference->getDataFormat(), result->getDataFormat());
+        const auto* expected = reference->getRepresentation<LayerRAM>()->getData();
+        const auto* actual = result->getColorLayer()->getRepresentation<LayerRAM>()->getData();
+        const auto dims = result->getDimensions();
+        const auto bytes = dims.x * dims.y * result->getDataFormat()->getSizeInBytes();
+        EXPECT_EQ(std::memcmp(expected, actual, bytes), 0);
+        EXPECT_EQ(runtime.transferStats().downloads, initial.downloads + 1);
         network->clear();
     }
 #endif

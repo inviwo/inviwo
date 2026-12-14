@@ -18,7 +18,8 @@ with `QT_SCALE_FACTOR=2`. When OpenGLQt is available, the same source image also
 goes to an OpenGL canvas. When BaseWebGPU and PNG are available, the tests
 drive a processor network, resize it and export its visible layer. They also
 open the [tornado workspace](../basewebgpu/data/workspaces/webgpu-tornado.inv)
-and verify a saved copy. Set `IVW_WEBGPU_TORNADO_PNG` to an output file path
+and compare every pixel of its PNG export with the rendered original and
+reopened copy. Set `IVW_WEBGPU_TORNADO_PNG` to an output file path
 to retain the rendered example.
 
 The window presents a selected color, depth or picking layer. Mouse events use

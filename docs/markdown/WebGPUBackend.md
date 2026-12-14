@@ -898,7 +898,10 @@ The [tornado example](../../modules/basewebgpu/data/workspaces/webgpu-tornado.in
 links Base's procedural vector field, magnitude, analytic raycaster, background
 and WebGPU canvas. It uses no external data. The Qt test loads the file, checks
 the 96³ vector input, verifies the canvas, exports a frame, saves a copy and
-reopens the copy with the workspace manager.
+reopens the copy with the workspace manager. It checks foreground color and
+first-hit depth at the center. All 512 × 512 RGBA pixels in the decoded PNG
+matched both the original and the re-evaluated saved workspace byte for
+byte at each display scale on the M1.
 
 [`ImageFilter` and `LayerFilter`](../../modules/basewebgpu/src/colorprocessors.cpp)
 share a color transform. Channel masks, comparisons, luminance weights and gamma
@@ -925,8 +928,9 @@ The mask must match exactly. The other operations allow one UInt8 step or
 [filter tests](../../modules/basewebgpu/tests/unittests/colorprocessors-test.cpp)
 also exercise floating point inputs, layer bypass, channel ordering and the
 depth and picking rules. On the M1, the [Qt test](../../modules/webgpuqt/tests/integrationtests/canvas-test.cpp)
-presented both copies of the workspace at normal and double display scale
-without downloading a full image before export.
+presented both copies of the workspace at normal and double display scale.
+There was one full image readback for export of the original and one for
+the explicit pixel comparison after reopening. Presentation used neither.
 
 The [neighborhood filters](../../modules/basewebgpu/src/stencilprocessors.cpp)
 share [one WGSL source](../../modules/basewebgpu/wgsl/stencil.wgsl). Explicit
@@ -964,6 +968,11 @@ Further work includes resampling, image layouts, additional slice controls,
 illumination, raycasting components and specialized geometry. The sample uses
 explicit WebGPU processor identifiers. No automatic changes are made to GL
 workspaces.
+
+The [desktop test selection](#build-and-distribution) passed nine CTest
+targets with 877 tests on the M1, including Core, Base and OpenGL. The
+file-backed BaseWebGPU suite ran 27 tests. The embedded build passed the
+other 26 cases and excludes the file observer test.
 
 ### Suggested merge order
 
