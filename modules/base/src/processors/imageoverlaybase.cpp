@@ -32,6 +32,7 @@
 #include <inviwo/core/interaction/events/event.h>
 #include <inviwo/core/interaction/events/resizeevent.h>
 #include <inviwo/core/interaction/events/touchevent.h>
+#include <inviwo/core/properties/property.h>
 #include <inviwo/core/util/raiiutils.h>
 #include <inviwo/core/util/rendercontext.h>
 
@@ -202,7 +203,8 @@ void ImageOverlayBase::propagateEvent(Event* event, Outport* source) {
     if (event->hasBeenUsed()) return;
 
     if (const auto* resize = event->getAs<ResizeEvent>()) {
-        // Updating the viewport also sends the overlay's own size request.
+        // A canvas replays its size on connection changes. Even an unchanged
+        // inset must forward that request to newly connected processors.
         updateViewports(resize->size(), true);
         inport_.propagateEvent(event);
         return;
@@ -219,10 +221,10 @@ void ImageOverlayBase::propagateEvent(Event* event, Outport* source) {
     if (event->shouldPropagateTo(&inport_, this, source)) inport_.propagateEvent(event);
 }
 
-void ImageOverlayBase::onStatusChange(bool connected) {
+void ImageOverlayBase::onStatusChange(bool forceResize) {
     const auto previousSize = viewManager_[0].size;
     viewManager_.replace(0, overlayProperty_->getViewport());
-    if (overlayPort_.isConnected() && (connected || previousSize != viewManager_[0].size)) {
+    if (overlayPort_.isConnected() && (forceResize || previousSize != viewManager_[0].size)) {
         rendercontext::activateDefault();
         const auto& view = viewManager_[0];
         ResizeEvent e{view.empty() ? size2_t{1} : size2_t{view.size}};
@@ -231,9 +233,15 @@ void ImageOverlayBase::onStatusChange(bool connected) {
 }
 
 void ImageOverlayBase::updateViewports(ivec2 dim, bool force) {
-    if (!force && currentDim_ == dim) return;
-    currentDim_ = dim;
-    overlayProperty_->setViewDimensions(dim);
+    if (currentDim_ != dim) {
+        // Send one size request below instead of another from the property callback.
+        const Property::OnChangeBlocker block{*overlayProperty_};
+        currentDim_ = dim;
+        overlayProperty_->setViewDimensions(dim);
+    } else if (!force) {
+        return;
+    }
+    onStatusChange(force);
 }
 
 }  // namespace inviwo

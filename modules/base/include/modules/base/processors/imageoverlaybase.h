@@ -106,7 +106,7 @@ protected:
     explicit ImageOverlayBase(std::unique_ptr<ImageOverlayProperty> property,
                               OutportDeterminesSize inputSize = OutportDeterminesSize::No);
     void updateViewports(ivec2 dim, bool force = false);
-    void onStatusChange(bool connected = false);
+    void onStatusChange(bool forceResize = false);
 
     ImageInport inport_;
     ImageInport overlayPort_;

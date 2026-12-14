@@ -440,6 +440,14 @@ TEST_F(WebGPUViews, OverlayBorderClippingAndEvents) {
     ASSERT_EQ(config.getViewport(), ivec4(3, 3, 2, 2));
     EXPECT_EQ(main.requested, size2_t(8));
     EXPECT_EQ(inset.requested, size2_t(2));
+    // A canvas replays its current size when a new connection is made farther
+    // upstream. The new branch still needs the inset dimensions.
+    const auto previous = inset.resizeCount;
+    ResizeEvent replay{{8, 8}};
+    out.propagateEvent(&replay, &sink);
+    EXPECT_EQ(inset.resizeCount, previous + 1);
+    EXPECT_EQ(inset.requested, size2_t(2));
+    proc.process();
     const auto requests = inset.resizeCount;
     const auto pixel = [&](size_t x, size_t y, LayerType layer) {
         return out.getData()->readPixel({x, y}, layer);
