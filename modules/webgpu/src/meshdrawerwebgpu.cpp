@@ -79,7 +79,10 @@ void MeshDrawerWebGPU::draw(const MeshWebGPU& mesh, std::span<const Input> input
         for (const auto& [info, indices] : mesh.indices()) issue(info, indices.get());
     }
     if (draw.clear)
-        webgpu::render(target, {.label = draw.label, .shader = {}, .clearColor = draw.clearColor});
+        webgpu::render(target, {.label = draw.label,
+                                .shader = {},
+                                .farthest = draw.farthest,
+                                .clearColor = draw.clearColor});
 }
 
 }  // namespace inviwo

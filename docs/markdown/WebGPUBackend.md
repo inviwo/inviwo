@@ -822,6 +822,25 @@ Picking ID `0xabcdef` matched the core encoding exactly. A second test used the
 ID read from the image to dispatch hover and drag events to a picking action.
 The three tests performed no full image downloads.
 
+**Entry and exit points** draw the proxy twice, keeping the nearest front
+face and farthest back face. A negative model determinant reverses culling.
+Positions come from the proxy mesh and texture coordinates from its color
+attribute, following Base's cube proxy convention. The two outputs use RGBA
+Float32. A fullscreen pass can cap the near plane by unprojecting pixels
+with a back face and no front face. This assumes a closed proxy with data
+coordinates matching volume texture coordinates at the cut.
+
+Both raycasters compose a ray source with the same
+[integrator](../../modules/basewebgpu/wgsl/raycasting.wgsl). The comparison
+test covers 4,096 pixels per view, both handednesses and two near planes.
+Maximum allowed color error is one UInt8 step per channel. Depth differences
+on the M1 stayed below 1e-5 with no clipping. At cut edges the rasterized
+proxy and analytic intersection differed by up to 2.70e-5, so the clipped
+case uses a 3e-5 tolerance. This limit needs checking on additional adapters.
+The first pair of networks built five graphics pipelines. Mirroring required
+two more for the swapped culling modes. Changing only the near plane reused
+all pipelines. These checks cover unlit single-channel rendering.
+
 ### Suggested merge order
 
 Each phase should produce a runnable test or workspace. The numbers express

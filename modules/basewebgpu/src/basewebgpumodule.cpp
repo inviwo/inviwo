@@ -48,6 +48,8 @@ BaseWebGPUModule::BaseWebGPUModule(InviwoApplication* app) : InviwoModule(app, "
     registerProcessor<webgpu::Mesh2DRenderProcessor>();
     registerProcessor<webgpu::MeshRenderProcessor>();
     registerProcessor<webgpu::MeshPicking>();
+    registerProcessor<webgpu::EntryExitPoints>();
+    registerProcessor<webgpu::VolumeRaycaster>();
 }
 
 }  // namespace inviwo

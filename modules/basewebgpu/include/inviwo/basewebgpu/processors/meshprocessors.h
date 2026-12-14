@@ -104,4 +104,22 @@ private:
     ShaderSource shader_;
 };
 
+class IVW_MODULE_BASEWEBGPU_API EntryExitPoints : public RenderProcessor {
+public:
+    explicit EntryExitPoints(InviwoApplication* app);
+    static const ProcessorInfo processorInfo_;
+    const ProcessorInfo& getProcessorInfo() const override;
+    void process() override;
+
+private:
+    MeshInport mesh_{"geometry"};
+    ImageOutport entry_{"entry", DataVec4Float32::get()};
+    ImageOutport exit_{"exit", DataVec4Float32::get()};
+    CameraProperty camera_;
+    CameraTrackball trackball_;
+    BoolProperty cap_{"capNearClipping", "Cap near plane clipping", true};
+    ShaderSource endpoints_;
+    ShaderSource capShader_;
+};
+
 }  // namespace inviwo::webgpu

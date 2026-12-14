@@ -44,6 +44,7 @@
 
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -267,6 +268,73 @@ void MeshPicking::handlePicking(PickingEvent* event) {
     position_.set(position_.get() +
                   vec3{unproject(event->getNDC()) - unproject(event->getPreviousNDC())});
     event->markAsUsed();
+}
+
+const ProcessorInfo EntryExitPoints::processorInfo_{"org.inviwo.webgpu.EntryExitPoints",
+                                                    "Entry Exit Points (WebGPU)", "Mesh Rendering",
+                                                    CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo& EntryExitPoints::getProcessorInfo() const { return processorInfo_; }
+
+EntryExitPoints::EntryExitPoints(InviwoApplication* app)
+    : RenderProcessor{app}
+    , camera_{"camera", "Camera", util::boundingBox(mesh_)}
+    , trackball_{&camera_}
+    , endpoints_{app, *this, "endpoints.wgsl"}
+    , capShader_{app, *this, "cap.wgsl"} {
+    addPort(mesh_);
+    addPort(entry_, "ImagePortGroup1");
+    addPort(exit_, "ImagePortGroup1");
+    addProperties(cap_, camera_, trackball_);
+}
+
+void EntryExitPoints::process() {
+    const auto mesh = mesh_.getData();
+    const auto dims = entry_.getDimensions();
+    if (dims != exit_.getDimensions()) throw Exception("WebGPU entry and exit dimensions differ");
+    const auto& gpu = *mesh->getRepresentation<MeshWebGPU>();
+    const auto model = mesh->getCoordinateTransformer().getDataToWorldMatrix();
+    const bool mirrored = glm::determinant(dmat3{model}) < 0;
+    const auto transform = camera_.projectionMatrix() * camera_.viewMatrix() * model;
+    const auto dataToClip = mat4{transform};
+    const std::array attributes{MeshDrawerWebGPU::Input{BufferType::PositionAttrib, 0},
+                                MeshDrawerWebGPU::Input{BufferType::ColorAttrib, 1}};
+    const auto surface = [&](bool farthest) {
+        auto image = std::make_shared<Image>(dims, DataVec4Float32::get());
+        auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
+        RenderTarget target{dst.editableLayer(LayerType::Color),
+                            &dst.editableLayer(LayerType::Depth)};
+        if (gpu.vertices().empty()) {
+            render(target, {.label = "Empty WebGPU proxy", .shader = {}, .farthest = farthest});
+        } else {
+            MeshDrawerWebGPU::draw(gpu, attributes, target,
+                                   {.label = endpoints_.label(),
+                                    .shader = endpoints_.source(),
+                                    .uniforms = uniforms(dataToClip),
+                                    .cull = farthest != mirrored ? CullMode::Front : CullMode::Back,
+                                    .farthest = farthest});
+        }
+        return image;
+    };
+    auto front = surface(false);
+    auto back = surface(true);
+    if (cap_) {
+        auto capped = std::make_shared<Image>(dims, DataVec4Float32::get());
+        auto& dst = *capped->getEditableRepresentation<ImageWebGPU>();
+        const auto& a = *front->getRepresentation<ImageWebGPU>();
+        const auto& b = *back->getRepresentation<ImageWebGPU>();
+        const std::array textures{&a.layer(LayerType::Color).resource(),
+                                  &a.layer(LayerType::Depth).resource(),
+                                  &b.layer(LayerType::Color).resource()};
+        const auto clipToData = mat4{glm::inverse(transform)};
+        render({dst.editableLayer(LayerType::Color), &dst.editableLayer(LayerType::Depth)},
+               {.label = capShader_.label(),
+                .shader = capShader_.source(),
+                .uniforms = uniforms(clipToData),
+                .textures = textures});
+        front = std::move(capped);
+    }
+    entry_.setData(front);
+    exit_.setData(back);
 }
 
 }  // namespace inviwo::webgpu

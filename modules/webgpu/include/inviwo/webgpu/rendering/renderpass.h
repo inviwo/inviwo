@@ -74,6 +74,7 @@ struct Draw {
     Topology topology = Topology::Triangles;
     CullMode cull = CullMode::None;
     bool depthTest = true;
+    bool farthest = false;
     bool blend = false;
     uint32_t instances = 1;
     bool clear = true;

@@ -78,7 +78,8 @@ wgpu::RenderPipeline pipeline(Device& state, RenderTarget target, const Draw& dr
     std::string key = fmt::format("{}-{}-{}-{}-{}", static_cast<int>(format),
                                   target.depth != nullptr, target.picking != nullptr,
                                   static_cast<int>(draw.topology), draw.indices != nullptr);
-    key += fmt::format("-{}-{}-{}", static_cast<int>(draw.cull), draw.depthTest, draw.blend);
+    key += fmt::format("-{}-{}-{}-{}", static_cast<int>(draw.cull), draw.depthTest, draw.farthest,
+                       draw.blend);
     std::vector<wgpu::VertexAttribute> attrs(draw.attributes.size());
     std::vector<wgpu::VertexBufferLayout> layouts(draw.attributes.size());
     for (size_t i = 0; i < attrs.size(); ++i) {
@@ -140,7 +141,8 @@ wgpu::RenderPipeline pipeline(Device& state, RenderTarget target, const Draw& dr
     if (target.depth) {
         depth.format = wgpu::TextureFormat::Depth32Float;
         depth.depthCompare =
-            draw.depthTest ? wgpu::CompareFunction::LessEqual : wgpu::CompareFunction::Always;
+            draw.farthest ? wgpu::CompareFunction::GreaterEqual : wgpu::CompareFunction::LessEqual;
+        if (!draw.depthTest) depth.depthCompare = wgpu::CompareFunction::Always;
         depth.depthWriteEnabled = draw.depthTest;
         desc.depthStencil = &depth;
     }
@@ -246,7 +248,7 @@ void render(RenderTarget target, const Draw& draw) {
         depth.view = target.depth->resource().texture.CreateView();
         depth.depthLoadOp = load;
         depth.depthStoreOp = wgpu::StoreOp::Store;
-        depth.depthClearValue = 1.0f;
+        depth.depthClearValue = draw.farthest ? 0.0f : 1.0f;
         desc.depthStencilAttachment = &depth;
     }
     auto encoder = state.device.CreateCommandEncoder();

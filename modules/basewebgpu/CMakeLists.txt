@@ -23,11 +23,15 @@ set(WGSL_FILES
     wgsl/analytic.wgsl
     wgsl/background.wgsl
     wgsl/binary.wgsl
+    wgsl/cap.wgsl
     wgsl/color.wgsl
     wgsl/difference.wgsl
+    wgsl/endpoints.wgsl
     wgsl/invert.wgsl
     wgsl/magnitude.wgsl
     wgsl/mesh.wgsl
+    wgsl/proxy.wgsl
+    wgsl/raycasting.wgsl
     wgsl/slice.wgsl
 )
 source_group("WGSL" FILES ${WGSL_FILES})

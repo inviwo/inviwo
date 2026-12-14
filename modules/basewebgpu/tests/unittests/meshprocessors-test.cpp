@@ -35,6 +35,10 @@
 #include <inviwo/core/datastructures/buffer/buffer.h>
 #include <inviwo/core/datastructures/buffer/bufferram.h>
 #include <inviwo/core/datastructures/image/image.h>
+#include <inviwo/core/datastructures/image/layerram.h>
+#include <inviwo/core/datastructures/volume/volume.h>
+#include <inviwo/core/datastructures/volume/volumeram.h>
+#include <modules/base/algorithm/cubeproxygeometry.h>
 #include <inviwo/core/interaction/events/mouseevent.h>
 #include <inviwo/core/interaction/events/pickingevent.h>
 #include <inviwo/core/interaction/pickingmanager.h>
@@ -207,6 +211,90 @@ TEST_F(WebGPUMesh, PickingHoverDragAndWinding) {
     picker.process();
     EXPECT_EQ(port.getData()->readPixel({32, 32}, LayerType::Picking), color);
     EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
+
+TEST_F(WebGPUMesh, ProxyAndAnalyticRaycasters) {
+    auto field = std::make_shared<Volume>(size3_t{15, 13, 9}, DataFloat32::get());
+    field->dataMap.dataRange = {0, 1};
+    auto* data = static_cast<float*>(field->getEditableRepresentation<VolumeRAM>()->getData());
+    for (size_t i = 0; i < 15 * 13 * 9; ++i) {
+        data[i] = 0.1f + 0.8f * static_cast<float>(i % 15) / 14.0f;
+    }
+    VolumeOutport source{"field"};
+    MeshOutport proxy{"proxy"};
+    EntryExitPoints points{app.get()};
+    points.getInport("geometry")->connectTo(&proxy);
+    auto& entry = output(points, "entry");
+    auto& exit = output(points, "exit");
+    VolumeRaycaster standard{app.get()};
+    standard.getInport("entry")->connectTo(&entry);
+    standard.getInport("exit")->connectTo(&exit);
+    AnalyticVolumeRaycaster analytic{app.get()};
+    auto& a = output(analytic, "outport");
+    auto& b = output(standard, "outport");
+    for (auto* ray : std::array<Processor*, 2>{&analytic, &standard}) {
+        ray->getInport("volume")->connectTo(&source);
+        ray->getProperty<TransferFunctionProperty>("transferFunction")
+            ->set(TransferFunction{
+                {{.pos = 0.0, .color = {1, 0, 0, 0.2f}}, {.pos = 1.0, .color = {0, 0, 1, 0.8f}}}});
+    }
+    for (const bool mirrored : {false, true}) {
+        mat3 basis{2.0f};
+        basis[0].x = mirrored ? -1.5f : 1.5f;
+        basis[1].y = 1.25f;
+        field->setBasis(basis);
+        field->setOffset(-0.5f * basis * vec3{1});
+        source.setData(field);
+        source.setValid();
+        proxy.setData(algorithm::createCubeProxyGeometry(field, meshutil::IncludeNormals::No));
+        proxy.setValid();
+        for (const bool clipped : {false, true}) {
+            for (auto* proc : std::array<Processor*, 3>{&points, &standard, &analytic}) {
+                camera(*proc);
+                proc->getProperty<CameraProperty>("camera")->setNearPlaneDist(clipped ? 2.5 : 0.1);
+            }
+            const auto stats = runtime->transferStats();
+            points.process();
+            entry.setValid();
+            exit.setValid();
+            const auto first = entry.getData()->readPixel({32, 32}, LayerType::Color);
+            const auto last = exit.getData()->readPixel({32, 32}, LayerType::Color);
+            EXPECT_EQ(first.a, 1.0);
+            EXPECT_EQ(last.a, 1.0);
+            EXPECT_NEAR(first.z, clipped ? 0.75 : 1, 1e-5);
+            EXPECT_NEAR(last.z, 0, 1e-5);
+            if (clipped) EXPECT_EQ(entry.getData()->readPixel({32, 32}, LayerType::Depth).x, 0.0);
+            standard.process();
+            analytic.process();
+            EXPECT_EQ(runtime->transferStats().downloads, stats.downloads);
+            // Mirroring swaps front and back culling in the two depth pipelines.
+            EXPECT_EQ(runtime->transferStats().renderPipelines, mirrored ? 7 : 5);
+            if (clipped) EXPECT_EQ(runtime->transferStats().renderPipelines, stats.renderPipelines);
+            for (const auto type : {LayerType::Color, LayerType::Depth}) {
+                const auto* ref = a.getData()->getLayer(type)->getRepresentation<LayerRAM>();
+                const auto* test = b.getData()->getLayer(type)->getRepresentation<LayerRAM>();
+                double maxDiff = 0.0;
+                size2_t pos{0};
+                for (size_t y = 0; y < 64; ++y) {
+                    for (size_t x = 0; x < 64; ++x) {
+                        auto d = glm::abs(ref->getAsDVec4({x, y}) - test->getAsDVec4({x, y}));
+                        if (std::max({d.x, d.y, d.z, d.w}) > maxDiff) pos = {x, y};
+                        maxDiff = std::max({maxDiff, d.x, d.y, d.z, d.w});
+                    }
+                }
+                // At the cut edges the proxy interpolates rasterized endpoints,
+                // while the analytic shader intersects the plane per pixel.
+                const double depthTolerance = clipped ? 3e-5 : 1e-5;
+                EXPECT_LE(maxDiff, type == LayerType::Depth ? depthTolerance : 1.0)
+                    << "mirrored=" << mirrored << ", clipped=" << clipped << " at " << pos.x << ","
+                    << pos.y << " expected " << ref->getAsDVec4(pos).x << " have "
+                    << test->getAsDVec4(pos).x;
+            }
+        }
+    }
+    points.getProperty<BoolProperty>("capNearClipping")->set(false);
+    points.process();
+    EXPECT_EQ(entry.getData()->readPixel({32, 32}, LayerType::Color).a, 0.0);
 }
 
 }  // namespace

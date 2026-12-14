@@ -366,17 +366,41 @@ void VolumeSlice::process() {
     outport_.setData(image);
 }
 
-AnalyticVolumeRaycaster::AnalyticVolumeRaycaster(InviwoApplication* app)
+RaycasterBase::RaycasterBase(InviwoApplication* app, std::string_view raySource)
     : RenderProcessor{app}
     , camera_{"camera", "Camera", util::boundingBox(volume_)}
     , trackball_{&camera_}
-    , shader_{app, *this, "analytic.wgsl"} {
-    addPorts(volume_, outport_);
+    , rays_{app, *this, raySource}
+    , shader_{app, *this, "raycasting.wgsl"} {
+    addPort(volume_, "VolumePortGroup");
+    addPort(outport_, "ImagePortGroup1");
     addProperties(channel_, transfer_, sampling_, camera_, trackball_);
     transfer_.onChange([this]() { lookup_.reset(); });
 }
 
-void AnalyticVolumeRaycaster::process() {
+AnalyticVolumeRaycaster::AnalyticVolumeRaycaster(InviwoApplication* app)
+    : RaycasterBase{app, "analytic.wgsl"} {}
+
+void AnalyticVolumeRaycaster::process() { cast(nullptr, nullptr); }
+
+const ProcessorInfo VolumeRaycaster::processorInfo_{"org.inviwo.webgpu.VolumeRaycaster",
+                                                    "Volume Raycaster (WebGPU)", "Volume Rendering",
+                                                    CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo& VolumeRaycaster::getProcessorInfo() const { return processorInfo_; }
+
+VolumeRaycaster::VolumeRaycaster(InviwoApplication* app) : RaycasterBase{app, "proxy.wgsl"} {
+    addPort(entry_, "ImagePortGroup1");
+    addPort(exit_, "ImagePortGroup1");
+}
+
+void VolumeRaycaster::process() {
+    const auto entry = entry_.getData();
+    const auto exit = exit_.getData();
+    if (!entry || !exit) throw Exception("Missing WebGPU entry or exit points");
+    cast(entry.get(), exit.get());
+}
+
+void RaycasterBase::cast(const Image* entry, const Image* exit) {
     const auto input = volume_.getData();
     const auto& field = *input->getRepresentation<VolumeWebGPU>();
     auto image = std::make_shared<Image>(outport_.getDimensions());
@@ -414,12 +438,21 @@ void AnalyticVolumeRaycaster::process() {
                         volumeChannel(*input, channel_.get()),
                         input->getInterpolation() == InterpolationType::Linear ? 1u : 0u,
                         0};
-    const std::array textures{&field.resource(), &lut.resource()};
+    std::vector<const Allocation*> textures{&field.resource(), &lut.resource()};
+    if (entry && exit) {
+        for (const auto* points : {entry, exit}) {
+            if (points->getDimensions() != image->getDimensions() ||
+                points->getDataFormat() != DataVec4Float32::get()) {
+                throw Exception("WebGPU ray endpoints require matching RGBA Float32 images");
+            }
+            textures.push_back(
+                &points->getColorLayer()->getRepresentation<LayerWebGPU>()->resource());
+        }
+    }
+    const auto source = std::string{shader_.source()} + "\n" + std::string{rays_.source()};
+    const auto label = std::string{shader_.label()} + " + " + std::string{rays_.label()};
     render({dst.editableLayer(LayerType::Color), &dst.editableLayer(LayerType::Depth)},
-           {.label = shader_.label(),
-            .shader = shader_.source(),
-            .uniforms = uniforms(params),
-            .textures = textures});
+           {.label = label, .shader = source, .uniforms = uniforms(params), .textures = textures});
     outport_.setData(image);
 }
 

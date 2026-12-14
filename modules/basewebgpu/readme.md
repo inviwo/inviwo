@@ -56,6 +56,13 @@ IVW_WEBGPU_REQUIRE_ADAPTER=1 IVW_WEBGPU_TEST_PNG=../builds/web/webgpu-volume.png
     ../builds/web/bin/inviwo-unittests-basewebgpu --gtest_filter=WebGPUImage.VolumeToImage
 ```
 
+To use a proxy, connect Base's cube proxy geometry to **Entry Exit Points
+(WebGPU)**. Connect its two RGBA Float32 outputs and the original scalar
+volume to **Volume Raycaster (WebGPU)**. Link the camera properties and keep
+the image dimensions equal. Both raycasters use the same sampling and
+compositing code. Proxy near-plane capping assumes a closed mesh with data
+coordinates equal to texture coordinates.
+
 ## Mesh rendering
 
 **Mesh 2D Renderer (WebGPU)** uses an orthographic frustum. **Mesh Renderer

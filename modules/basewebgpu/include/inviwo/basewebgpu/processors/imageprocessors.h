@@ -146,12 +146,10 @@ private:
     ShaderSource shader_;
 };
 
-class IVW_MODULE_BASEWEBGPU_API AnalyticVolumeRaycaster : public RenderProcessor {
-public:
-    explicit AnalyticVolumeRaycaster(InviwoApplication* app);
-    static const ProcessorInfo processorInfo_;
-    const ProcessorInfo& getProcessorInfo() const override;
-    void process() override;
+class IVW_MODULE_BASEWEBGPU_API RaycasterBase : public RenderProcessor {
+protected:
+    RaycasterBase(InviwoApplication* app, std::string_view raySource);
+    void cast(const Image* entry, const Image* exit);
 
 private:
     VolumeInport volume_{"volume"};
@@ -162,7 +160,28 @@ private:
     FloatProperty sampling_{"samplingRate", "Sampling Rate", 1.0f, 0.1f, 8.0f, 0.1f};
     TransferFunctionProperty transfer_{"transferFunction", "Transfer Function"};
     std::shared_ptr<Layer> lookup_;
+    ShaderSource rays_;
     ShaderSource shader_;
+};
+
+class IVW_MODULE_BASEWEBGPU_API AnalyticVolumeRaycaster : public RaycasterBase {
+public:
+    explicit AnalyticVolumeRaycaster(InviwoApplication* app);
+    static const ProcessorInfo processorInfo_;
+    const ProcessorInfo& getProcessorInfo() const override;
+    void process() override;
+};
+
+class IVW_MODULE_BASEWEBGPU_API VolumeRaycaster : public RaycasterBase {
+public:
+    explicit VolumeRaycaster(InviwoApplication* app);
+    static const ProcessorInfo processorInfo_;
+    const ProcessorInfo& getProcessorInfo() const override;
+    void process() override;
+
+private:
+    ImageInport entry_{"entry"};
+    ImageInport exit_{"exit"};
 };
 
 }  // namespace inviwo::webgpu
