@@ -174,6 +174,7 @@
 #include <modules/base/properties/layerinformationproperty.h>
 #include <modules/base/properties/meshinformationproperty.h>
 #include <modules/base/properties/sequencetimerproperty.h>
+#include <modules/base/properties/splitterproperty.h>
 #include <modules/base/properties/stipplingproperty.h>
 #include <modules/base/properties/transformlistproperty.h>
 #include <modules/base/properties/valueaxisproperty.h>
@@ -342,6 +343,7 @@ BaseModule::BaseModule(InviwoApplication* app) : InviwoModule(app, "Base") {
     registerProperty<MeshBufferInformationProperty>();
     registerProperty<MeshInformationProperty>();
     registerProperty<SequenceTimerProperty>();
+    registerProperty<SplitterProperty>();
     registerProperty<StipplingProperty>();
     registerProperty<ValueAxisProperty>();
     registerProperty<VolumeInformationProperty>();

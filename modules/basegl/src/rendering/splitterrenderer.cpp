@@ -36,14 +36,6 @@
 #include <inviwo/core/datastructures/geometry/mesh.h>
 #include <inviwo/core/datastructures/representationconverter.h>
 #include <inviwo/core/datastructures/representationconverterfactory.h>
-#include <inviwo/core/interaction/events/mousebuttons.h>
-#include <inviwo/core/interaction/events/mousecursors.h>
-#include <inviwo/core/interaction/events/mouseevent.h>
-#include <inviwo/core/interaction/events/pickingevent.h>
-#include <inviwo/core/interaction/events/touchevent.h>
-#include <inviwo/core/interaction/events/touchstate.h>
-#include <inviwo/core/interaction/pickingmapper.h>
-#include <inviwo/core/interaction/pickingstate.h>
 #include <inviwo/core/util/glmvec.h>
 #include <modules/basegl/datastructures/splittersettings.h>
 #include <modules/opengl/geometry/meshgl.h>
@@ -75,29 +67,31 @@
 namespace inviwo {
 
 SplitterRenderer::SplitterRenderer(Processor* processor)
-    : processor_(processor)
+    : interaction_{std::make_unique<SplitterInteraction>(processor)}
     , shader_("splitter.vert", "splitter.geom", "splitter.frag")
     , triShader_("splitter.vert", "splittertriangle.geom", "standard.frag")
-    , mesh_(DrawType::Points, ConnectivityType::None)
-    , pickingMapper_(processor_, 1, [&](PickingEvent* e) { handlePickingEvent(e); }) {
+    , mesh_(DrawType::Points, ConnectivityType::None) {
 
     mesh_.addBuffer(Mesh::BufferInfo(BufferType::PositionAttrib),
                     util::makeBuffer(std::vector<vec2>{vec2(0.0f)}));
 }
 
 void SplitterRenderer::setInvalidateAction(InvalidateCallback callback) {
-    invalidate_ = std::move(callback);
+    interaction_->setInvalidateAction(std::move(callback));
 }
 
-void SplitterRenderer::setDragAction(DragCallback callback) { dragAction_ = std::move(callback); }
+void SplitterRenderer::setDragAction(DragCallback callback) {
+    interaction_->setDragAction(std::move(callback));
+}
 
 void SplitterRenderer::render(const SplitterSettings& settings, splitter::Direction direction,
                               std::span<const float> pos, size2_t canvasDims) {
+    interaction_->configure(direction, settings.enabled() ? pos.size() : 0);
     if (!settings.enabled() || pos.empty()) {
         return;
     }
 
-    currentDirection_ = direction;
+    const int hovered = interaction_->hovered();
     const splitter::Style style = settings.getStyle();
 
     const auto [lineWidth, handleWidth, drawHandle,
@@ -149,9 +143,6 @@ void SplitterRenderer::render(const SplitterSettings& settings, splitter::Direct
         shader_.build();
         maxSplittersInShader_ = count;
     }
-    if (pickingMapper_.getSize() < maxSplittersInShader_) {
-        pickingMapper_.resize(maxSplittersInShader_);
-    }
 
     const utilgl::DepthFuncState depthFunc(GL_ALWAYS);
     const utilgl::BlendModeState blending(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -164,7 +155,7 @@ void SplitterRenderer::render(const SplitterSettings& settings, splitter::Direct
     shader_.setUniform("screenDim", canvasDimsf);
     // draw picking buffer
     shader_.setUniform("pickingEnabled", true);
-    shader_.setUniform("pickId", static_cast<uint32_t>(pickingMapper_.getPickingId(0)));
+    shader_.setUniform("pickId", static_cast<uint32_t>(interaction_->mapper().getPickingId(0)));
     shader_.setUniform("lineWidth", settings.getWidth());
     shader_.setUniform("trafo", posToNDC);
     drawer.draw();
@@ -194,10 +185,10 @@ void SplitterRenderer::render(const SplitterSettings& settings, splitter::Direct
     }
     shader_.deactivate();
 
-    if ((hoveredSplitter_ > -1) && (settings.getTriangleSize() > 0) &&
-        (std::cmp_greater(pos.size(), hoveredSplitter_))) {
+    if ((hovered > -1) && (settings.getTriangleSize() > 0) &&
+        (std::cmp_greater(pos.size(), hovered))) {
         triShader_.activate();
-        triShader_.setUniform("position", pos[hoveredSplitter_]);
+        triShader_.setUniform("position", pos[hovered]);
         triShader_.setUniform("trafo", mTri);
         triShader_.setUniform("triangleSize", settings.getTriangleSize());
         triShader_.setUniform("color", settings.getHoverColor());
@@ -208,76 +199,6 @@ void SplitterRenderer::render(const SplitterSettings& settings, splitter::Direct
         }
         drawer.draw();
         triShader_.deactivate();
-    }
-}
-
-void SplitterRenderer::handlePickingEvent(PickingEvent* e) {
-    bool triggerUpdate = false;
-    const int pickId = static_cast<int>(e->getPickedId());
-
-    const auto moveAction = [&](dvec2 screenPos) {
-        if (!dragAction_) return;
-
-        // screenPos in normalized screen coords [0,1]
-        if (currentDirection_ == splitter::Direction::Vertical) {
-            dragAction_(static_cast<float>(screenPos.x), pickId);
-        } else {
-            // invert vertical position
-            screenPos.y = 1.0 - screenPos.y;
-            dragAction_(static_cast<float>(screenPos.y), pickId);
-        }
-    };
-
-    if (auto mouseEvent = e->getEventAs<MouseEvent>()) {
-        const bool leftMouseBtn = (mouseEvent->button() == MouseButton::Left);
-        const bool mousePress = (mouseEvent->state() == MouseState::Press);
-        const bool mouseMove = (mouseEvent->state() == MouseState::Move);
-
-        if (e->getState() == PickingState::Started) {
-            hoveredSplitter_ = pickId;
-
-            const auto cursor = (currentDirection_ == splitter::Direction::Vertical)
-                                    ? MouseCursor::SplitH
-                                    : MouseCursor::SplitV;
-            mouseEvent->setMouseCursor(cursor);
-            triggerUpdate = true;
-        } else if (e->getState() == PickingState::Finished) {
-            // end hover
-            hoveredSplitter_ = -1;
-            mouseEvent->setMouseCursor(MouseCursor::Arrow);
-            triggerUpdate = true;
-        } else if (e->getState() == PickingState::Updated) {
-            if (mouseMove && (mouseEvent->buttonState() & MouseButton::Left) == MouseButton::Left) {
-                moveAction(e->getPosition());
-                triggerUpdate = true;
-                e->markAsUsed();
-            } else if (leftMouseBtn) {
-                if (mousePress) {
-                    triggerUpdate = true;
-                }
-                e->markAsUsed();
-            }
-        }
-    } else if (auto touchEvent = e->getEventAs<TouchEvent>();
-               touchEvent && (touchEvent->touchPoints().size() == 1)) {
-        // allow interaction only for a single touch point
-        const auto& touchPoint = touchEvent->touchPoints().front();
-
-        if (touchPoint.state() == TouchState::Started) {
-            hoveredSplitter_ = pickId;
-            triggerUpdate = true;
-        } else if (touchPoint.state() == TouchState::Finished) {
-            hoveredSplitter_ = -1;
-            triggerUpdate = true;
-        } else if (touchPoint.state() == TouchState::Updated) {
-            moveAction(touchPoint.pos());
-            triggerUpdate = true;
-            e->markAsUsed();
-        }
-    }
-
-    if (triggerUpdate && invalidate_) {
-        invalidate_();
     }
 }
 

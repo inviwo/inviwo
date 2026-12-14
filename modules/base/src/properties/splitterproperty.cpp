@@ -27,7 +27,7 @@
  *
  *********************************************************************************/
 
-#include <modules/basegl/properties/splitterproperty.h>
+#include <modules/base/properties/splitterproperty.h>
 
 #include <inviwo/core/properties/boolcompositeproperty.h>
 #include <inviwo/core/properties/invalidationlevel.h>
@@ -36,7 +36,7 @@
 #include <inviwo/core/properties/propertysemantics.h>
 #include <inviwo/core/util/glmvec.h>
 #include <inviwo/core/util/staticstring.h>
-#include <modules/basegl/datastructures/splittersettings.h>
+#include <modules/base/datastructures/splittersettings.h>
 
 #include <utility>
 

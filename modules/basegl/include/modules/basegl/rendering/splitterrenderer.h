@@ -31,13 +31,14 @@
 #include <modules/basegl/baseglmoduledefine.h>
 
 #include <inviwo/core/datastructures/geometry/mesh.h>
-#include <inviwo/core/interaction/pickingmapper.h>
+#include <modules/base/interaction/splitterinteraction.h>
 #include <inviwo/core/util/glmvec.h>
 #include <modules/basegl/datastructures/splittersettings.h>
 #include <modules/opengl/shader/shader.h>
 
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <span>
 
 namespace inviwo {
@@ -88,20 +89,12 @@ public:
                 std::span<const float> pos, size2_t canvasDims);
 
 private:
-    void handlePickingEvent(PickingEvent* e);
-
-    Processor* processor_;
-    InvalidateCallback invalidate_;
-    DragCallback dragAction_;
-
+    std::unique_ptr<SplitterInteraction> interaction_;
     Shader shader_;
     Shader triShader_;
     Mesh mesh_;
 
-    PickingMapper pickingMapper_;
-    int hoveredSplitter_ = -1;
     size_t maxSplittersInShader_ = 1;
-    splitter::Direction currentDirection_ = splitter::Direction::Vertical;
 };
 
 }  // namespace inviwo

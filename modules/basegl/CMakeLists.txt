@@ -165,7 +165,6 @@ set(SOURCE_FILES
     src/baseglmodule.cpp
     src/datastructures/linedata.cpp
     src/datastructures/meshshadercache.cpp
-    src/datastructures/splittersettings.cpp
     src/datavisualizer/imagebackgroundvisualizer.cpp
     src/datavisualizer/imagevisualizer.cpp
     src/datavisualizer/layervisualizer.cpp
@@ -268,7 +267,6 @@ set(SOURCE_FILES
     src/processors/volumeslicegl.cpp
     src/properties/gizmoproperty.cpp
     src/properties/linesettingsproperty.cpp
-    src/properties/splitterproperty.cpp
     src/rendering/linerenderer.cpp
     src/rendering/splitterrenderer.cpp
     src/shadercomponents/acceleratecomponent.cpp

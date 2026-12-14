@@ -43,6 +43,7 @@ set(HEADER_FILES
     include/modules/base/datastructures/disjointsets.h
     include/modules/base/datastructures/imagereusecache.h
     include/modules/base/datastructures/kdtree.h
+    include/modules/base/datastructures/splittersettings.h
     include/modules/base/datastructures/stipplingdata.h
     include/modules/base/datastructures/volumereusecache.h
     include/modules/base/datavisualizer/imageinformationvisualizer.h
@@ -51,6 +52,7 @@ set(HEADER_FILES
     include/modules/base/datavisualizer/layertoimagevisualizer.h
     include/modules/base/datavisualizer/meshinformationvisualizer.h
     include/modules/base/datavisualizer/volumeinformationvisualizer.h
+    include/modules/base/interaction/splitterinteraction.h
     include/modules/base/io/amirameshreader.h
     include/modules/base/io/amirameshutils.h
     include/modules/base/io/amiravolumereader.h
@@ -169,6 +171,7 @@ set(HEADER_FILES
     include/modules/base/properties/layerinformationproperty.h
     include/modules/base/properties/meshinformationproperty.h
     include/modules/base/properties/sequencetimerproperty.h
+    include/modules/base/properties/splitterproperty.h
     include/modules/base/properties/stipplingproperty.h
     include/modules/base/properties/transformlistproperty.h
     include/modules/base/properties/valueaxisproperty.h
@@ -224,6 +227,7 @@ set(SOURCE_FILES
     src/datavisualizer/layertoimagevisualizer.cpp
     src/datavisualizer/meshinformationvisualizer.cpp
     src/datavisualizer/volumeinformationvisualizer.cpp
+    src/interaction/splitterinteraction.cpp
     src/io/amirameshreader.cpp
     src/io/amirameshutils.cpp
     src/io/amiravolumereader.cpp
@@ -339,6 +343,7 @@ set(SOURCE_FILES
     src/properties/layerinformationproperty.cpp
     src/properties/meshinformationproperty.cpp
     src/properties/sequencetimerproperty.cpp
+    src/properties/splitterproperty.cpp
     src/properties/stipplingproperty.cpp
     src/properties/transformlistproperty.cpp
     src/properties/valueaxisproperty.cpp

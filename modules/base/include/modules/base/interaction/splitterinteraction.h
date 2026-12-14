@@ -26,7 +26,43 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  *********************************************************************************/
+#pragma once
 
-#include <modules/basegl/datastructures/splittersettings.h>
+#include <modules/base/basemoduledefine.h>
+#include <modules/base/datastructures/splittersettings.h>
+#include <inviwo/core/interaction/pickingmapper.h>
 
-namespace inviwo {}
+#include <functional>
+
+namespace inviwo {
+
+class Processor;
+class PickingEvent;
+
+/** Picking IDs, hover and drag interaction for a list of parallel splitters. */
+class IVW_MODULE_BASE_API SplitterInteraction {
+public:
+    using InvalidateCallback = std::function<void()>;
+    using DragCallback = std::function<void(float, int)>;
+
+    explicit SplitterInteraction(Processor* processor);
+    SplitterInteraction(const SplitterInteraction&) = delete;
+    SplitterInteraction& operator=(const SplitterInteraction&) = delete;
+
+    void setInvalidateAction(InvalidateCallback callback);
+    void setDragAction(DragCallback callback);
+    void configure(splitter::Direction direction, size_t count);
+    int hovered() const { return hoveredSplitter_; }
+    const PickingMapper& mapper() const { return pickingMapper_; }
+
+private:
+    void handlePickingEvent(PickingEvent* e);
+
+    InvalidateCallback invalidate_;
+    DragCallback dragAction_;
+    PickingMapper pickingMapper_;
+    int hoveredSplitter_ = -1;
+    splitter::Direction currentDirection_ = splitter::Direction::Vertical;
+};
+
+}  // namespace inviwo

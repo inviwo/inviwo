@@ -28,38 +28,4 @@
  *********************************************************************************/
 #pragma once
 
-#include <modules/basegl/baseglmoduledefine.h>
-
-#include <inviwo/core/util/glmvec.h>
-#include <flags/flags.h>
-
-namespace inviwo {
-
-namespace splitter {
-
-enum class Direction : std::uint8_t { Vertical = 0, Horizontal = 1 << 0 };
-using Directions = flags::flags<Direction>;
-
-enum class Style : std::uint8_t { Handle, Divider, Line, Invisible };
-
-}  // namespace splitter
-
-// This needs to be in the inviwo namespace
-ALLOW_FLAGS_FOR_ENUM(splitter::Direction)
-
-class IVW_MODULE_BASEGL_API SplitterSettings {
-public:
-    SplitterSettings() = default;
-    virtual ~SplitterSettings() = default;
-
-    virtual bool enabled() const = 0;
-    virtual splitter::Style getStyle() const = 0;
-    virtual vec4 getColor() const = 0;
-    virtual vec4 getBackgroundColor() const = 0;
-    virtual vec4 getHoverColor() const = 0;
-    virtual float getLength() const = 0;
-    virtual float getWidth() const = 0;
-    virtual float getTriangleSize() const = 0;
-};
-
-}  // namespace inviwo
+#include <modules/base/datastructures/splittersettings.h>
