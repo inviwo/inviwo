@@ -61,6 +61,7 @@ struct Device {
     wgpu::Queue queue;
     wgpu::Buffer staging;
     std::unordered_map<std::string, wgpu::ComputePipeline> computePipelines;
+    std::unordered_map<std::string, wgpu::RenderPipeline> renderPipelines;
 
     void initialize(Backend backend);
     void processEvents();
@@ -71,5 +72,8 @@ struct Device {
     const std::byte* map(const wgpu::Buffer& buffer, size_t size);
     void dispatch(std::string_view wgsl, std::span<std::byte> data, std::uint32_t workgroups);
 };
+
+wgpu::ComputePipeline computePipeline(Device& state, std::string_view label,
+                                      const std::string& code);
 
 }  // namespace inviwo::webgpu

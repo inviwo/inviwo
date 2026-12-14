@@ -36,4 +36,24 @@ passes through the signed scalar value. UInt8 masks and two-channel byte outputs
 use a packed scratch buffer with 256-byte row alignment, bounded by the device's
 storage binding limit. Unsupported formats or sizes produce an error.
 
-See the [design and test results](../../docs/markdown/WebGPUBackend.md#phase-3-results).
+## Offscreen rendering
+
+Connect **Vector Magnitude (WebGPU)** to **Analytic Volume Raycaster (WebGPU)**
+and **Background (WebGPU)**. Select a channel, transfer function, sampling rate
+and camera. The raycaster intersects the transformed volume bounds, composites
+premultiplied color and writes first-hit depth. **Volume Slice (WebGPU)** reads
+a single axis-aligned slice. These processors accept UInt8 or Float32 data.
+
+**Image Invert (WebGPU)** and **Background (WebGPU)** preserve extra colors,
+depth and picking. **Layer Invert (WebGPU)** operates on a single color layer.
+**Red Green Processor (WebGPU)** and **First Processor (WebGPU)** demonstrate
+clearing multiple outputs and drawing vertex buffers.
+
+With the PNG module enabled, run this test to save the example in the build tree.
+
+```sh
+IVW_WEBGPU_REQUIRE_ADAPTER=1 IVW_WEBGPU_TEST_PNG=../builds/web/webgpu-volume.png \
+    ../builds/web/bin/inviwo-unittests-basewebgpu --gtest_filter=WebGPUImage.VolumeToImage
+```
+
+See the [design and test results](../../docs/markdown/WebGPUBackend.md#phase-4-results).

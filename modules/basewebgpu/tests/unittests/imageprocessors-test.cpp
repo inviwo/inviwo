@@ -1,0 +1,336 @@
+/*********************************************************************************
+ *
+ * Inviwo - Interactive Visualization Workshop
+ *
+ * Copyright (c) 2026 Inviwo Foundation
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ * list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ * this list of conditions and the following disclaimer in the documentation
+ * and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ *********************************************************************************/
+
+#include "webgpufixture.h"
+
+#include <inviwo/basewebgpu/processors/imageprocessors.h>
+#include <inviwo/webgpu/image/imagewebgpu.h>
+#include <inviwo/webgpu/image/layerwebgpu.h>
+#include <inviwo/webgpu/rendering/renderpass.h>
+#include <inviwo/core/datastructures/image/image.h>
+#include <inviwo/core/datastructures/image/layer.h>
+#include <inviwo/core/datastructures/volume/volume.h>
+#include <inviwo/core/datastructures/volume/volumeram.h>
+#include <inviwo/core/io/tempfilehandle.h>
+
+#ifdef IVW_TEST_WEBGPU_PNG
+#include <inviwo/png/pngwriter.h>
+#endif
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <iostream>
+
+namespace inviwo::webgpu {
+
+namespace {
+
+using WebGPUImage = WebGPUFixture;
+
+ImageOutport& output(Processor& proc, std::string_view name = "outport") {
+    return dynamic_cast<ImageOutport&>(*proc.getOutport(name));
+}
+
+TEST_F(WebGPUImage, ClearAndVertexPasses) {
+    RedGreenProcessor clears{app.get()};
+    clears.process();
+    EXPECT_EQ(output(clears, "outportRed").getData()->readPixel({0, 0}, LayerType::Color),
+              dvec4(255, 0, 0, 255));
+    EXPECT_EQ(output(clears, "outportGreen").getData()->readPixel({0, 0}, LayerType::Color),
+              dvec4(0, 255, 0, 255));
+
+    FirstIVWProcessor first{app.get()};
+    output(first).setDimensions({32, 32});
+    first.process();
+    const auto image = output(first).getData();
+    EXPECT_EQ(image->readPixel({1, 30}, LayerType::Color), dvec4(255));
+    EXPECT_EQ(image->readPixel({1, 0}, LayerType::Color), dvec4(0, 255, 0, 255));
+    EXPECT_EQ(image->readPixel({16, 16}, LayerType::Depth).x, 1);
+    EXPECT_EQ(image->readPixel({16, 16}, LayerType::Picking), dvec4(0));
+    const auto stats = runtime->transferStats();
+    first.process();
+    EXPECT_EQ(runtime->transferStats().renderPipelines, stats.renderPipelines);
+    EXPECT_EQ(runtime->transferStats().uploads, stats.uploads);
+}
+
+TEST_F(WebGPUImage, InvertPreservesAuxiliaryLayers) {
+    constexpr size2_t dims{5, 3};
+    auto image = std::make_shared<Image>(dims);
+    image->addColorLayer(std::make_shared<Layer>(dims, DataUInt16::get()));
+    auto& gpu = *image->getEditableRepresentation<ImageWebGPU>();
+    const auto set = [](LayerWebGPU& layer, auto value) {
+        std::array<decltype(value), 15> pixels;
+        pixels.fill(value);
+        layer.upload(std::as_bytes(std::span{pixels}));
+    };
+    set(gpu.editableLayer(LayerType::Color), glm::u8vec4{10, 42, 128, 200});
+    set(gpu.editableLayer(LayerType::Color, 1), uint16_t{5000});
+    set(gpu.editableLayer(LayerType::Depth), 0.375f);
+    set(gpu.editableLayer(LayerType::Picking), glm::u8vec4{1, 2, 3, 255});
+    ImageOutport source{"source"};
+    source.setData(image);
+    source.setValid();
+    ImageInvert invert{app.get()};
+    invert.getInport("inputImage")->connectTo(&source);
+    invert.process();
+    auto& port = output(invert, "outputImage");
+    port.setValid();
+    const auto result = port.getData();
+    ASSERT_EQ(result->getDimensions(), dims);
+    EXPECT_EQ(result->readPixel({4, 2}, LayerType::Color), dvec4(245, 213, 127, 200));
+    Background bg{app.get()};
+    bg.getInport("inport")->connectTo(&port);
+    bg.process();
+    const auto composited = output(bg).getData();
+    for (const auto& test : {result, composited}) {
+        EXPECT_EQ(test->readPixel({4, 2}, LayerType::Color, 1).x, 5000);
+        EXPECT_EQ(test->readPixel({4, 2}, LayerType::Depth).x, 0.375);
+        EXPECT_EQ(test->readPixel({4, 2}, LayerType::Picking), dvec4(1, 2, 3, 255));
+    }
+    EXPECT_EQ(composited->readPixel({4, 2}, LayerType::Color), dvec4(255, 255, 182, 255));
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+
+    LayerOutport layer{"sourceLayer"};
+    layer.setData(std::shared_ptr<Layer>{image, image->getColorLayer()});
+    layer.setValid();
+    LayerInvert filter{app.get()};
+    filter.getInport("inport")->connectTo(&layer);
+    auto& out = dynamic_cast<LayerOutport&>(*filter.getOutport("outport"));
+    filter.process();
+    ASSERT_NE(out.getData(), layer.getData());
+    filter.getProperty<BoolProperty>("enabled")->set(false);
+    filter.process();
+    EXPECT_EQ(out.getData(), layer.getData());
+}
+
+TEST_F(WebGPUImage, BackgroundStyles) {
+    Background bg{app.get()};
+    auto& port = output(bg);
+    port.setDimensions({20, 20});
+    auto* style = bg.getProperty<OptionPropertyInt>("backgroundStyle");
+    for (int i = 0; i < 5; ++i) {
+        style->setSelectedIndex(i);
+        bg.process();
+        auto pixel = [&](size_t x, size_t y) {
+            return port.getData()->readPixel({x, y}, LayerType::Color).r;
+        };
+        if (i == 0) EXPECT_LT(pixel(0, 0), pixel(0, 19));
+        if (i == 1) EXPECT_LT(pixel(0, 0), pixel(19, 0));
+        if (i == 2) EXPECT_GT(pixel(10, 10), pixel(19, 19));
+        if (i == 3) EXPECT_EQ(pixel(0, 0), 255);
+        if (i == 4) EXPECT_NE(pixel(0, 0), pixel(0, 19));
+    }
+    EXPECT_EQ(runtime->transferStats().renderPipelines, 1);
+}
+
+TEST_F(WebGPUImage, SliceAxesAndChannel) {
+    auto field = std::make_shared<Volume>(size3_t{5, 3, 2}, DataVec2UInt8::get());
+    auto* data =
+        static_cast<glm::u8vec2*>(field->getEditableRepresentation<VolumeRAM>()->getData());
+    for (size_t i = 0; i < 30; ++i) data[i] = {0, static_cast<uint8_t>(i + 1)};
+    VolumeOutport source{"field"};
+    source.setData(field);
+    source.setValid();
+    VolumeSlice slice{app.get()};
+    slice.getInport("volume")->connectTo(&source);
+    slice.getProperty<IntProperty>("channel")->set(1);
+    for (int i = 0; i < 3; ++i) {
+        slice.getProperty<OptionPropertyInt>("sliceAxis")->setSelectedIndex(i);
+        slice.getProperty<IntProperty>(std::array{"sliceX", "sliceY", "sliceZ"}[i])->set(1);
+        auto& port = output(slice);
+        const auto dims = field->getDimensions();
+        port.setDimensions({dims[(i + 1) % 3], dims[(i + 2) % 3]});
+        slice.process();
+        const auto result = port.getData();
+        EXPECT_EQ(result->readPixel({0, 0}, LayerType::Color).r, 1);
+        const auto expected = std::array{26, 20, 15}[i];
+        EXPECT_EQ(result->readPixel(result->getDimensions() - size2_t{1}, LayerType::Color).r,
+                  expected);
+    }
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
+
+TEST_F(WebGPUImage, VolumeToImage) {
+    constexpr size_t n = 64;
+    constexpr size2_t viewport{384, 384};
+    auto field = std::make_shared<Volume>(size3_t{n}, DataVec3Float32::get());
+    field->setBasis(mat3{2.0f});
+    field->setOffset(vec3{-1});
+    auto* data = static_cast<vec3*>(field->getEditableRepresentation<VolumeRAM>()->getData());
+    for (size_t z = 0; z < n; ++z) {
+        for (size_t y = 0; y < n; ++y) {
+            for (size_t x = 0; x < n; ++x) {
+                const vec3 p = (vec3{x, y, z} + 0.5f) * (2.0f / n) - 1.0f;
+                const auto ring = glm::length(vec2{p}) - 0.55f;
+                const auto h = p.z + 0.24f * std::sin(p.x * 7.0f);
+                const auto density = std::exp(-20.0f * (ring * ring + h * h));
+                *data++ = vec3{-p.y, p.x, 0.2f} * density;
+            }
+        }
+    }
+
+    VolumeOutport source{"field"};
+    source.setData(field);
+    source.setValid();
+    auto magnitude = app->getProcessorFactory()->createShared("org.inviwo.webgpu.VectorMagnitude");
+    ASSERT_NE(magnitude, nullptr);
+    magnitude->getInport("inputVolume")->connectTo(&source);
+    auto& scalar = dynamic_cast<VolumeOutport&>(*magnitude->getOutport("outputVolume"));
+    AnalyticVolumeRaycaster ray{app.get()};
+    ray.getInport("volume")->connectTo(&scalar);
+    auto& rays = output(ray);
+    rays.setDimensions(viewport);
+    Background bg{app.get()};
+    bg.getInport("inport")->connectTo(&rays);
+    bg.getProperty<FloatVec4Property>("bgColor1")->set({0.04f, 0.07f, 0.13f, 1});
+    auto* camera = ray.getProperty<CameraProperty>("camera");
+    auto* tf = ray.getProperty<TransferFunctionProperty>("transferFunction");
+    tf->set(TransferFunction{{{.pos = 0.0, .color = {0, 0, 0, 0}},
+                              {.pos = 0.1, .color = {0.05f, 0.3f, 1, 0}},
+                              {.pos = 0.4, .color = {0.03f, 0.8f, 1, 0.04f}},
+                              {.pos = 0.7, .color = {1, 0.2f, 0.02f, 0.1f}},
+                              {.pos = 1.0, .color = {1, 0.95f, 0.5f, 0.7f}}}});
+    using Clock = std::chrono::steady_clock;
+    const auto start = Clock::now();
+    magnitude->initializeResources();
+    magnitude->process();
+    scalar.setValid();
+    camera->setLook({0.8, 1.3, 3.0}, {0, 0, 0}, {0, 1, 0});
+    camera->setAspectRatio(1);
+    const auto frame = [&]() {
+        ray.process();
+        rays.setValid();
+        bg.process();
+        const auto image = output(bg).getData();
+        return image->readPixel({0, 0}, LayerType::Color);
+    };
+    EXPECT_EQ(frame(), dvec4(10, 18, 33, 255));
+    const auto ms = [](auto time) {
+        return std::chrono::duration<double, std::milli>(Clock::now() - time).count();
+    };
+    const auto first = ms(start);
+    const auto initial = runtime->transferStats();
+    EXPECT_EQ(initial.downloads, 0);
+    EXPECT_EQ(initial.rangeBytes, 8);
+    EXPECT_EQ(initial.renderPipelines, 2);
+    ASSERT_EQ(output(bg).getData()->getDimensions(), viewport);
+    EXPECT_EQ(output(bg).getData()->readPixel({0, 0}, LayerType::Depth).x, 1.0);
+    EXPECT_LT(output(bg).getData()->readPixel({268, 192}, LayerType::Depth).x, 1.0);
+    EXPECT_EQ(output(bg).getData()->readPixel({268, 192}, LayerType::Picking), dvec4(0));
+    std::array<double, 20> times;
+    for (size_t i = 0; i < times.size(); ++i) {
+        camera->setLook({0.8 + 0.005 * i, 1.3, 3.0}, {0, 0, 0}, {0, 1, 0});
+        const auto t = Clock::now();
+        frame();
+        times[i] = ms(t);
+    }
+    std::ranges::sort(times);
+    const auto warm = runtime->transferStats();
+    EXPECT_EQ(warm.downloads, 0);
+    EXPECT_EQ(warm.uploads, initial.uploads);
+    EXPECT_EQ(warm.renderPipelines, initial.renderPipelines);
+    std::cout << "WebGPU volume and background [ms] first=" << first
+              << " median=" << (times[9] + times[10]) * 0.5 << " p95=" << times[18]
+              << " peakResidentBytes=" << warm.peakResidentBytes << '\n';
+#ifdef IVW_TEST_WEBGPU_PNG
+    const auto image = output(bg).getData();
+    const auto png = PNGLayerWriter{}.writeDataToBuffer(image->getColorLayer(), "png");
+    ASSERT_TRUE(png);
+    ASSERT_GT(png->size(), 1024);
+    EXPECT_EQ((*png)[0], 137);
+    EXPECT_EQ(runtime->transferStats().downloads, 1);
+    EXPECT_EQ(runtime->transferStats().downloadedBytes, viewport.x * viewport.y * 4);
+    if (const auto* path = std::getenv("IVW_WEBGPU_TEST_PNG")) {
+        std::ofstream file{path, std::ios::binary};
+        file.write(reinterpret_cast<const char*>(png->data()),
+                   static_cast<std::streamsize>(png->size()));
+        EXPECT_TRUE(file.good());
+    }
+#endif
+    tf->set(TransferFunction{
+        {{.pos = 0.0, .color = {0, 0, 0, 0}}, {.pos = 1.0, .color = {0, 0, 0, 0}}}});
+    frame();
+    EXPECT_EQ(output(bg).getData()->readPixel({268, 192}, LayerType::Depth).x, 1.0);
+    EXPECT_EQ(runtime->transferStats().uploads, warm.uploads + 1);
+    EXPECT_EQ(runtime->transferStats().renderPipelines, initial.renderPipelines);
+}
+
+#ifdef IVW_TEST_WEBGPU_EXTERNAL
+TEST_F(WebGPUImage, ShaderReloadAndRecovery) {
+    RedGreenProcessor owner{app.get()};
+    util::TempFileHandle file{"inviwo-webgpu-", ".wgsl"};
+    ShaderSource shader{app.get(), owner, file.getFileName().string()};
+    Image image{size2_t{2, 2}};
+    auto& layer = image.getEditableRepresentation<ImageWebGPU>()->editableLayer(LayerType::Color);
+    const auto draw = [&](std::string_view code) {
+        std::rewind(file.getHandle());
+        std::fwrite(code.data(), 1, code.size(), file.getHandle());
+        std::fflush(file.getHandle());
+        shader.fileChanged(file.getFileName());
+        render({layer}, {.label = shader.label(), .shader = shader.source()});
+    };
+    constexpr std::string_view red =
+        "@fragment fn fragment()->@location(0) vec4f {return vec4f(1,0,0,1);}";
+    constexpr std::string_view green =
+        "@fragment fn fragment()->@location(0) vec4f {return vec4f(0,1,0,1);}";
+    draw(red);
+    EXPECT_EQ(image.readPixel({0, 0}, LayerType::Color), dvec4(255, 0, 0, 255));
+    EXPECT_THROW(draw("invalid"), Exception);
+    EXPECT_EQ(image.readPixel({0, 0}, LayerType::Color), dvec4(255, 0, 0, 255));
+    draw(green);
+    EXPECT_EQ(image.readPixel({0, 0}, LayerType::Color), dvec4(0, 255, 0, 255));
+    draw(red);
+    EXPECT_EQ(runtime->transferStats().renderPipelines, 2);
+}
+#endif
+
+TEST_F(WebGPUImage, PaddedRgbBackground) {
+    auto image = std::make_shared<Image>(size2_t{2, 2}, DataVec3UInt8::get());
+    image->getColorLayer()->setSwizzleMask(
+        {ImageChannel::Blue, ImageChannel::Zero, ImageChannel::Red, ImageChannel::Alpha});
+    const std::array<uint8_t, 12> values{12, 34, 56};
+    image->getColorLayer()->getEditableRepresentation<LayerWebGPU>()->upload(
+        std::as_bytes(std::span{values}));
+    ImageOutport source{"source"};
+    source.setData(image);
+    source.setValid();
+    Background bg{app.get()};
+    bg.getInport("inport")->connectTo(&source);
+    bg.process();
+    const auto result = output(bg).getData();
+    EXPECT_EQ(result->readPixel({0, 0}, LayerType::Color), dvec4(56, 0, 12, 255));
+    EXPECT_EQ(result->getColorLayer()->getSwizzleMask(), swizzlemasks::rgba);
+}
+
+}  // namespace
+}  // namespace inviwo::webgpu

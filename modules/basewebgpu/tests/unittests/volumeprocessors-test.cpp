@@ -27,63 +27,24 @@
  *
  *********************************************************************************/
 
-#include <inviwo/basewebgpu/basewebgpumodulesharedlibrary.h>
+#include "webgpufixture.h"
+
 #include <inviwo/basewebgpu/processors/volumeprocessors.h>
-#include <inviwo/webgpu/webgpumodule.h>
-#include <inviwo/webgpu/webgpumodulesharedlibrary.h>
 #include <inviwo/webgpu/volume/volumecompute.h>
 #include <inviwo/webgpu/volume/volumewebgpu.h>
-#include <modules/base/basemodulesharedlibrary.h>
-#include <inviwo/core/common/coremodulesharedlibrary.h>
-#include <inviwo/core/common/inviwoapplication.h>
-#include <inviwo/core/common/inviwomodulefactoryobject.h>
 #include <inviwo/core/datastructures/volume/volume.h>
 #include <inviwo/core/datastructures/volume/volumeram.h>
-#include <inviwo/core/processors/processorfactory.h>
-#include <inviwo/core/util/exception.h>
-#include <inviwo/core/util/logcentral.h>
-
-#include <warn/push>
-#include <warn/ignore/all>
-#include <gtest/gtest.h>
-#include <warn/pop>
 
 #include <algorithm>
 #include <array>
-#include <cstdlib>
 #include <limits>
-#include <memory>
-#include <string_view>
-#include <vector>
 
 namespace inviwo::webgpu {
 
 namespace {
 
-class WebGPUVolume : public ::testing::Test {
+class WebGPUVolume : public WebGPUFixture {
 protected:
-    void SetUp() override {
-        LogCentral::init(&logger);
-        app = std::make_unique<InviwoApplication>("Inviwo-Unittests-BaseWebGPU");
-        app->resizePool(0);
-        std::vector<std::unique_ptr<InviwoModuleFactoryObject>> modules;
-        modules.emplace_back(createInviwoCore());
-        modules.emplace_back(createBaseModule());
-        modules.emplace_back(createWebGPUModule());
-        modules.emplace_back(createBaseWebGPUModule());
-        app->registerModules(std::move(modules));
-        auto* module = dynamic_cast<WebGPUModule*>(app->getModuleByIdentifier("WebGPU"));
-        ASSERT_NE(module, nullptr);
-        runtime = &module->getRuntime();
-        const auto info = runtime->info();
-        const auto* required = std::getenv("IVW_WEBGPU_REQUIRE_ADAPTER");
-        if (info.status == Status::Unavailable &&
-            (!required || std::string_view{required} != "1")) {
-            GTEST_SKIP() << info.message;
-        }
-        ASSERT_EQ(info.status, Status::Ready) << info.message;
-    }
-
     std::shared_ptr<Processor> create(std::string_view identifier, VolumeOutport& input) {
         auto proc = app->getProcessorFactory()->createShared(identifier);
         if (!proc) throw Exception(SourceContext{}, "Missing processor {}", identifier);
@@ -95,10 +56,6 @@ protected:
     VolumeOutport& output(Processor& proc) {
         return dynamic_cast<VolumeOutport&>(*proc.getOutport("outputVolume"));
     }
-
-    LogCentral logger;
-    std::unique_ptr<InviwoApplication> app;
-    Runtime* runtime = nullptr;
 };
 
 TEST_F(WebGPUVolume, MagnitudeToMask) {

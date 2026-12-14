@@ -29,6 +29,9 @@
 
 #include <inviwo/webgpu/buffer/bufferwebgpu.h>
 #include <inviwo/webgpu/image/layerwebgpu.h>
+#include <inviwo/webgpu/image/imagewebgpu.h>
+#include <inviwo/webgpu/rendering/renderpass.h>
+#include <inviwo/core/datastructures/image/image.h>
 #include <inviwo/webgpu/volume/volumewebgpu.h>
 #include <inviwo/webgpu/webgpumodule.h>
 #include <inviwo/webgpu/webgpumodulesharedlibrary.h>
@@ -224,6 +227,45 @@ TEST_F(WebGPUData, DepthPickingAndLayerResize) {
         EXPECT_EQ(std::memcmp(output + i * 4, &input[(i % 6) / 2], 4), 0);
     }
     EXPECT_FALSE(ids->copyRepresentationsTo(gpu));
+}
+
+TEST_F(WebGPUData, ImageAttachmentsAndPixelReads) {
+    Image src{{5, 3}};
+    auto* rep = src.getEditableRepresentation<ImageWebGPU>();
+    auto& color = rep->editableLayer(LayerType::Color);
+    auto& depth = rep->editableLayer(LayerType::Depth);
+    auto& picking = rep->editableLayer(LayerType::Picking);
+    EXPECT_EQ(depth.getLayerType(), LayerType::Depth);
+    EXPECT_EQ(picking.getLayerType(), LayerType::Picking);
+    EXPECT_EQ(src.getDepthLayer()->config().orDefault().reprConfig().type, LayerType::Depth);
+    webgpu::render({color, &depth, &picking},
+                   {.label = "Clear test", .shader = {}, .clearColor = vec4{1, 0, 0, 1}});
+    EXPECT_TRUE(rep->isValid());
+    EXPECT_EQ(src.readPixel({0, 0}, LayerType::Color), dvec4(255, 0, 0, 255));
+    EXPECT_EQ(src.readPixel({2, 1}, LayerType::Depth).x, 1.0);
+    EXPECT_EQ(src.readPixel({1, 1}, LayerType::Picking), dvec4(0));
+    EXPECT_EQ(runtime->transferStats().downloads, 0u);
+    EXPECT_EQ(runtime->transferStats().pixelReadbacks, 3u);
+    auto extra = std::make_shared<Layer>(size2_t{5, 3}, DataUInt16::get());
+    src.addColorLayer(extra);
+    EXPECT_FALSE(rep->isValid());
+    rep = src.getEditableRepresentation<ImageWebGPU>();
+    std::array<uint16_t, 15> labels{};
+    labels[14] = 65534;
+    rep->editableLayer(LayerType::Color, 1).upload(std::as_bytes(std::span{labels}));
+    EXPECT_EQ(src.readPixel({4, 2}, LayerType::Color, 1).x, 65534);
+    auto copy = std::unique_ptr<Image>{src.clone()};
+    EXPECT_EQ(copy->getRepresentation<ImageWebGPU>()->colorCount(), 2u);
+    EXPECT_EQ(copy->readPixel({4, 2}, LayerType::Color, 1).x, 65534);
+    copy->setDimensions({10, 6});
+    src.copyRepresentationsTo(copy.get());
+    EXPECT_EQ(copy->readPixel({9, 5}, LayerType::Color, 1).x, 65534);
+    EXPECT_EQ(copy->readPixel({9, 5}, LayerType::Depth).x, 1);
+    EXPECT_EQ(runtime->transferStats().downloads, 0u);
+    EXPECT_THROW(rep->readPixel({5, 0}, LayerType::Color), Exception);
+    src.getColorLayer()->getEditableRepresentation<LayerRAM>();
+    EXPECT_FALSE(rep->isValid());
+    EXPECT_TRUE(src.getRepresentation<ImageWebGPU>()->isValid());
 }
 
 }  // namespace

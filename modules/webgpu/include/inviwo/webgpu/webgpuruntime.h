@@ -60,6 +60,9 @@ struct TransferStats {
     std::uint64_t dispatches = 0;
     std::uint64_t rangeReadbacks = 0;
     std::uint64_t rangeBytes = 0;
+    std::uint64_t renderPipelines = 0;
+    std::uint64_t renderPasses = 0;
+    std::uint64_t pixelReadbacks = 0;
 };
 
 enum class Backend { Automatic, Metal, Vulkan, D3D12 };

@@ -8,7 +8,9 @@ endif()
 
 set(HEADER_FILES
     include/inviwo/webgpu/buffer/bufferwebgpu.h
+    include/inviwo/webgpu/image/imagewebgpu.h
     include/inviwo/webgpu/image/layerwebgpu.h
+    include/inviwo/webgpu/rendering/renderpass.h
     include/inviwo/webgpu/volume/volumewebgpu.h
     include/inviwo/webgpu/volume/volumecompute.h
     include/inviwo/webgpu/webgpucapabilities.h
@@ -23,6 +25,8 @@ set(SOURCE_FILES
     src/allocation.cpp
     src/blit.cpp
     src/converters.cpp
+    src/imagewebgpu.cpp
+    src/renderpass.cpp
     src/representations.cpp
     src/volumecompute.cpp
     src/webgpumodule.cpp

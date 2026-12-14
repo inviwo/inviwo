@@ -56,6 +56,20 @@ cmake --build ../builds/web --target inviwo-integrationtests-webgpu
 IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web -R 'webgpu$' --output-on-failure
 ```
 
+## Images and rendering
+
+Use `getRepresentation<ImageWebGPU>()` and `getEditableRepresentation<ImageWebGPU>()`
+on an image. The group references the current color, depth and picking layers.
+Image copies and resizes stay on the device. `Image::readPixel` can read a
+single texel without downloading the full layer.
+
+[`webgpu::render`](include/inviwo/webgpu/rendering/renderpass.h) accepts a
+color target with optional depth and picking attachments. The WGSL entry points
+are `vertex` and `fragment`. Omitting vertex buffers generates a fullscreen
+triangle. Bind uniform data at group 0, binding 0, followed by textures from
+binding 1. The runtime caches graphics pipelines per device and reports render
+passes, pipeline builds and pixel queries through `transferStats()`.
+
 ## Runtime contract
 
 The **WebGPU** settings page selects Automatic, Metal, Vulkan or Direct3D 12
@@ -81,4 +95,4 @@ and maps a separate readback buffer. The caller's bytes change only on
 successful completion. Calls are serialized and drive Dawn events on the calling
 thread. Each native wait has a 30-second timeout. Avoid using this path in an
 interactive render loop. The [backend design](../../docs/markdown/WebGPUBackend.md)
-describes the later GPU-resident representations, processors and canvases.
+describes the GPU-resident operations and planned presentation path.

@@ -42,9 +42,8 @@
 
 namespace inviwo::webgpu {
 
-namespace {
-
-wgpu::ComputePipeline pipeline(Device& state, std::string_view label, const std::string& code) {
+wgpu::ComputePipeline computePipeline(Device& state, std::string_view label,
+                                      const std::string& code) {
     auto& cache = state.computePipelines;
     if (const auto it = cache.find(code); it != cache.end()) return it->second;
     state.device.PushErrorScope(wgpu::ErrorFilter::Validation);
@@ -65,6 +64,8 @@ wgpu::ComputePipeline pipeline(Device& state, std::string_view label, const std:
     ++state.stats.computePipelines;
     return result;
 }
+
+namespace {
 
 wgpu::Buffer makeBuffer(Device& state, std::string_view label, wgpu::BufferUsage usage,
                         size_t size) {
@@ -198,7 +199,7 @@ void dispatchVolume(std::string_view label, std::string_view wgsl,
     code += inputDeclaration(input, 0);
     if (second) code += inputDeclaration(*second, 1);
     code += outputDeclaration(dst, last);
-    auto program = pipeline(state, label, code);
+    auto program = computePipeline(state, label, code);
 
     state.device.PushErrorScope(wgpu::ErrorFilter::Validation);
     using U = wgpu::BufferUsage;
@@ -289,7 +290,7 @@ std::optional<dvec2> volumeRange(const VolumeWebGPU& input) {
     constexpr auto label = "Inviwo volume range";
     auto& state = *src.state;
     auto lock = state.acquire();
-    auto program = pipeline(state, label, code);
+    auto program = computePipeline(state, label, code);
     state.device.PushErrorScope(wgpu::ErrorFilter::Validation);
     using U = wgpu::BufferUsage;
     std::array<uint32_t, 2> keys{0xffffffffu, 0u};

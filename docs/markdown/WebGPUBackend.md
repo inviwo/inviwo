@@ -9,8 +9,9 @@ implements the [native foundation](#phase-1-results) and
 the device through [`webgpu::Runtime`](../../modules/webgpu/include/inviwo/webgpu/webgpuruntime.h)
 and exercises synchronous compute in a headless test. The
 [BaseWebGPU module](../../modules/basewebgpu/readme.md) implements
-[volume compute](#phase-3-results). Group representations, graphics and
-presentation remain planned.
+[volume compute](#phase-3-results) and
+[offscreen rendering](#phase-4-results). Mesh drawing and native presentation
+remain planned.
 
 ## Recommendation
 
@@ -768,6 +769,41 @@ Both backends compare raw texture samples with the mapped threshold. This
 matters for floating-point data outside [0, 1]. Packed byte output currently
 requires the entire padded scratch buffer to fit one storage binding. Larger
 outputs and other integer sampling paths need additional variants.
+
+### Phase 4 results
+
+The [image representation](../../modules/webgpu/src/imagewebgpu.cpp) refreshes
+child layers through the core group interface. Copies, resizes and filter
+passthrough of extra color layers, depth and picking stay on the GPU. Preserving
+the layer role in `LayerConfig` is necessary to distinguish a depth attachment
+from an ordinary Float32 color layer. Reading one pixel uses a small staging
+buffer. For depth, a one-invocation compute pass reads the selected texel.
+
+The [render pass](../../modules/webgpu/src/renderpass.cpp) handles clears,
+fullscreen triangles and vertex buffers. Cached pipelines include the WGSL,
+attachment types, vertex layout, topology and indexing mode. The shader reload
+test invokes the file observer callback with a temporary file. It checks a
+failed edit, a corrected shader and reuse of the original pipeline. OS-level
+file notifications still depend on the host.
+
+The [headless network test](../../modules/basewebgpu/tests/unittests/imageprocessors-test.cpp)
+generates a 64³ Float32 vector field, takes its magnitude and renders a
+384 × 384 image using the analytic raycaster and background. It checks depth,
+picking, transfer function edits, camera motion and PNG export when PNG is enabled.
+One M1 run measured 727 ms for the first evaluation including compilation and
+2.58 ms median / 5.81 ms p95 over 20 camera updates. A later run after shader
+compilation measured 15.4 ms first, 2.86 ms median and 5.29 ms p95.
+The wall clock includes a
+blocking pixel read after each frame. These numbers include driver caching effects
+and do not measure GPU execution in isolation. Peak tracked representation storage
+was 10,567,680 bytes, excluding driver memory, pipelines and staging.
+
+Camera updates caused zero uploads, downloads or pipeline compilations. The
+range query returned eight bytes. The PNG writer downloaded 589,824 bytes once.
+The first slice implementation supports axis-aligned grayscale views. The
+raycaster supports one channel, nearest or trilinear volume sampling, a 1,024-entry
+transfer function and front-to-back compositing with first-hit depth. Lighting,
+arbitrary clip planes and interactive slice controls remain future work.
 
 ### Suggested merge order
 

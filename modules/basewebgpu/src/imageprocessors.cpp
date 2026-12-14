@@ -1,0 +1,431 @@
+/*********************************************************************************
+ *
+ * Inviwo - Interactive Visualization Workshop
+ *
+ * Copyright (c) 2026 Inviwo Foundation
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ * list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ * this list of conditions and the following disclaimer in the documentation
+ * and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ *********************************************************************************/
+
+#include <inviwo/basewebgpu/processors/imageprocessors.h>
+#include <inviwo/webgpu/buffer/bufferwebgpu.h>
+#include <inviwo/webgpu/image/imagewebgpu.h>
+#include <inviwo/webgpu/image/layerwebgpu.h>
+#include <inviwo/webgpu/rendering/renderpass.h>
+#include <inviwo/webgpu/volume/volumewebgpu.h>
+#include <inviwo/webgpu/webgpucapabilities.h>
+
+#include <inviwo/core/algorithm/boundingbox.h>
+#include <inviwo/core/common/inviwoapplication.h>
+#include <inviwo/core/datastructures/coordinatetransformer.h>
+#include <inviwo/core/datastructures/image/image.h>
+#include <inviwo/core/datastructures/image/layer.h>
+#include <inviwo/core/datastructures/volume/volume.h>
+#include <inviwo/core/util/exception.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <array>
+#include <span>
+#include <vector>
+
+namespace inviwo::webgpu {
+
+namespace {
+
+template <typename T>
+std::span<const std::byte> uniforms(const T& value) {
+    static_assert(sizeof(T) % 16 == 0);
+    return std::as_bytes(std::span{&value, 1});
+}
+
+RenderTarget attachments(ImageWebGPU& image) {
+    return {image.editableLayer(LayerType::Color), &image.editableLayer(LayerType::Depth),
+            &image.editableLayer(LayerType::Picking)};
+}
+
+void clearImage(ImageWebGPU& image, vec4 color) {
+    render(attachments(image), {.label = "Clear image", .shader = {}, .clearColor = color});
+}
+
+// Create all layers with their original formats. Only the first color layer
+// is replaced by the shader. Other layers stay on the GPU.
+std::shared_ptr<Image> filteredImage(const Image& input, const DataFormatBase* format) {
+    const auto& src = *input.getRepresentation<ImageWebGPU>();
+    std::vector<std::shared_ptr<Layer>> colors;
+    for (size_t i = 0; i < src.colorCount(); ++i) {
+        const auto* layer = input.getColorLayer(i);
+        auto output = std::make_shared<Layer>(
+            *layer, noData,
+            LayerConfig{.formatId = i == 0 ? format->getId() : layer->getDataFormatId()});
+        output->copyMetaDataFrom(*layer);
+        colors.push_back(std::move(output));
+    }
+    for (const auto* layer : {input.getDepthLayer(), input.getPickingLayer()}) {
+        auto output = std::make_shared<Layer>(*layer, noData);
+        output->copyMetaDataFrom(*layer);
+        colors.push_back(std::move(output));
+    }
+    auto output = std::make_shared<Image>(std::move(colors));
+    output->copyMetaDataFrom(input);
+    auto& dst = *output->getEditableRepresentation<ImageWebGPU>();
+    for (size_t i = 1; i < src.colorCount(); ++i) {
+        if (!src.layer(LayerType::Color, i)
+                 .copyRepresentationsTo(&dst.editableLayer(LayerType::Color, i))) {
+            throw Exception("Could not preserve additional WebGPU color layer");
+        }
+    }
+    for (auto type : {LayerType::Depth, LayerType::Picking}) {
+        if (!src.layer(type).copyRepresentationsTo(&dst.editableLayer(type))) {
+            throw Exception("Could not preserve WebGPU depth or picking");
+        }
+    }
+    return output;
+}
+
+void checkSampleFormat(const DataFormatBase& format) {
+    if (format.getRank() > 1 ||
+        !((format.getNumericType() == NumericType::Float && format.getPrecision() == 32) ||
+          (format.getNumericType() == NumericType::UnsignedInteger &&
+           format.getPrecision() == 8))) {
+        throw Exception(SourceContext{}, "WebGPU rendering supports Float32 or UInt8, got {}",
+                        format.getString());
+    }
+}
+
+void invert(ShaderSource& shader, const Layer& input, Layer& output) {
+    checkSampleFormat(*input.getDataFormat());
+    if (input.getLayerType() != LayerType::Color) throw Exception("Expected a color layer");
+    const auto& src = *input.getRepresentation<LayerWebGPU>();
+    auto& dst = *output.getEditableRepresentation<LayerWebGPU>();
+    const std::array textures{&src.resource()};
+    render({dst}, {.label = shader.label(), .shader = shader.source(), .textures = textures});
+}
+
+uint32_t volumeChannel(const Volume& volume, int channel) {
+    checkSampleFormat(*volume.getDataFormat());
+    if (static_cast<size_t>(channel) >= volume.getDataFormat()->getComponents()) {
+        throw Exception("Selected channel is missing from WebGPU volume");
+    }
+    const auto selected = volume.getSwizzleMask()[channel];
+    if (selected == ImageChannel::Alpha && volume.getDataFormat()->getComponents() == 3) {
+        return static_cast<uint32_t>(ImageChannel::One);
+    }
+    return static_cast<uint32_t>(selected);
+}
+
+vec4 samplingMap(const Volume& volume, size2_t viewport) {
+    const auto range = volume.dataMap.dataRange;
+    const auto scale =
+        volume.getDataFormat()->getNumericType() == NumericType::UnsignedInteger ? 255.0 : 1.0;
+    const double inv = range.x == range.y ? 0.0 : 1.0 / (range.y - range.x);
+    return {vec2{viewport}, static_cast<float>(scale * inv), static_cast<float>(-range.x * inv)};
+}
+
+}  // namespace
+
+RenderProcessor::RenderProcessor(InviwoApplication* app) {
+    isReady_.setUpdate([app, inputs = getDefaultIsReadyUpdater(this)]() -> ProcessorStatus {
+        const auto* caps = app->getCapabilitiesByType<WebGPUCapabilities>();
+        if (!caps || caps->info().status != Status::Ready) {
+            return {ProcessorStatus::Error, "WebGPU device unavailable"};
+        }
+        return inputs();
+    });
+}
+
+const ProcessorInfo RedGreenProcessor::processorInfo_{"org.inviwo.webgpu.RedGreenProcessor",
+                                                      "Red Green Processor (WebGPU)", "Various",
+                                                      CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo& RedGreenProcessor::getProcessorInfo() const { return processorInfo_; }
+
+const ProcessorInfo FirstIVWProcessor::processorInfo_{"org.inviwo.webgpu.FirstIVWProcessor",
+                                                      "First Processor (WebGPU)", "Various",
+                                                      CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo& FirstIVWProcessor::getProcessorInfo() const { return processorInfo_; }
+
+const ProcessorInfo LayerInvert::processorInfo_{"org.inviwo.webgpu.LayerInvert",
+                                                "Layer Invert (WebGPU)", "Layer Operation",
+                                                CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo& LayerInvert::getProcessorInfo() const { return processorInfo_; }
+
+const ProcessorInfo ImageInvert::processorInfo_{"org.inviwo.webgpu.ImageInvert",
+                                                "Image Invert (WebGPU)", "Image Operation",
+                                                CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo& ImageInvert::getProcessorInfo() const { return processorInfo_; }
+
+const ProcessorInfo Background::processorInfo_{"org.inviwo.webgpu.Background",
+                                               "Background (WebGPU)", "Image Operation",
+                                               CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo& Background::getProcessorInfo() const { return processorInfo_; }
+
+const ProcessorInfo VolumeSlice::processorInfo_{"org.inviwo.webgpu.VolumeSlice",
+                                                "Volume Slice (WebGPU)", "Volume Rendering",
+                                                CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo& VolumeSlice::getProcessorInfo() const { return processorInfo_; }
+
+const ProcessorInfo AnalyticVolumeRaycaster::processorInfo_{
+    "org.inviwo.webgpu.AnalyticVolumeRaycaster", "Analytic Volume Raycaster (WebGPU)",
+    "Volume Rendering", CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo& AnalyticVolumeRaycaster::getProcessorInfo() const { return processorInfo_; }
+
+RedGreenProcessor::RedGreenProcessor(InviwoApplication* app) : RenderProcessor{app} {
+    addPorts(red_, green_);
+}
+
+void RedGreenProcessor::process() {
+    clearImage(*red_.getEditableData()->getEditableRepresentation<ImageWebGPU>(), {1, 0, 0, 1});
+    clearImage(*green_.getEditableData()->getEditableRepresentation<ImageWebGPU>(), {0, 1, 0, 1});
+}
+
+FirstIVWProcessor::FirstIVWProcessor(InviwoApplication* app)
+    : RenderProcessor{app}
+    , shader_{app, *this, "color.wgsl"}
+    , quad_{util::makeBuffer<vec2>({{-1, -1}, {1, -1}, {-1, 1}, {1, 1}})}
+    , triangle_{util::makeBuffer<vec2>({{0, 1}, {-1, -1}, {1, -1}})} {
+    addPort(outport_);
+    addProperty(color_);
+}
+
+void FirstIVWProcessor::process() {
+    auto* image = outport_.getEditableData()->getEditableRepresentation<ImageWebGPU>();
+    clearImage(*image, vec4{0});
+    auto& dst = image->editableLayer(LayerType::Color);
+    const auto draw = [&](const Buffer<vec2>& vertices, Topology topology, vec4 color) {
+        const std::array attributes{Attribute{vertices.getRepresentation<BufferWebGPU>(), 0}};
+        render({dst}, {.label = shader_.label(),
+                       .shader = shader_.source(),
+                       .uniforms = uniforms(color),
+                       .attributes = attributes,
+                       .topology = topology,
+                       .clear = false});
+    };
+    draw(*quad_, Topology::TriangleStrip, vec4{color_.get(), 1.0f});
+    draw(*triangle_, Topology::Triangles, {0, 1, 0, 1});
+}
+
+LayerInvert::LayerInvert(InviwoApplication* app)
+    : RenderProcessor{app}, shader_{app, *this, "invert.wgsl"} {
+    addPorts(inport_, outport_);
+    addProperty(enabled_);
+}
+
+void LayerInvert::process() {
+    const auto input = inport_.getData();
+    if (!enabled_) {
+        outport_.setData(input);
+        return;
+    }
+    auto result = std::make_shared<Layer>(*input, noData);
+    result->copyMetaDataFrom(*input);
+    invert(shader_, *input, *result);
+    outport_.setData(result);
+}
+
+ImageInvert::ImageInvert(InviwoApplication* app)
+    : RenderProcessor{app}, shader_{app, *this, "invert.wgsl"} {
+    addPorts(inport_, outport_);
+}
+
+void ImageInvert::process() {
+    const auto input = inport_.getData();
+    auto result = filteredImage(*input, input->getDataFormat());
+    invert(shader_, *input->getColorLayer(), *result->getColorLayer());
+    outport_.setData(result);
+}
+
+Background::Background(InviwoApplication* app)
+    : RenderProcessor{app}
+    , style_{"backgroundStyle",
+             "Style",
+             {{"linearGradientVertical", "Linear gradient (Vertical)", 0},
+              {"linearGradientHorizontal", "Linear gradient (Horizontal)", 1},
+              {"linearGradientSpherical", "Linear gradient (Spherical)", 2},
+              {"uniformColor", "Uniform color", 3},
+              {"checkerBoard", "Checkerboard", 4}},
+             3}
+    , color1_{"bgColor1", "Color 1", util::ordinalColor(1.0f, 1.0f, 1.0f, 1.0f)}
+    , color2_{"bgColor2", "Color 2", util::ordinalColor(0.0f, 0.0f, 0.0f, 1.0f)}
+    , checkerSize_{"checkerBoardSize", "Checkerboard Size", ivec2{10}, ivec2{1}, ivec2{256}}
+    , blend_{"blendMode",
+             "Blend mode",
+             {{"backtofront", "Back To Front (Pre-multiplied)", 0},
+              {"alphamixing", "Alpha Compositing", 1}}}
+    , shader_{app, *this, "background.wgsl"}
+    , transparent_{std::make_shared<Layer>(size2_t{1, 1}, DataVec4UInt8::get())} {
+    inport_.setOptional(true);
+    addPorts(inport_, outport_);
+    addProperties(style_, color1_, color2_, checkerSize_, switchColors_, blend_);
+    switchColors_.onChange([this]() {
+        const auto color = color1_.get();
+        color1_.set(color2_.get());
+        color2_.set(color);
+    });
+}
+
+void Background::process() {
+    const auto image = inport_.hasData() ? inport_.getData() : nullptr;
+    if (image) checkSampleFormat(*image->getDataFormat());
+    auto result =
+        image
+            ? filteredImage(*image, DataFormatBase::get(image->getDataFormat()->getNumericType(), 4,
+                                                        image->getDataFormat()->getPrecision()))
+            : std::make_shared<Image>(outport_.getDimensions());
+    result->getColorLayer()->setSwizzleMask(swizzlemasks::rgba);
+    auto& dst = *result->getEditableRepresentation<ImageWebGPU>();
+    if (!image) clearImage(dst, vec4{0});
+    const auto* source = image ? image->getColorLayer() : transparent_.get();
+    const auto& input = *source->getRepresentation<LayerWebGPU>();
+    const std::array textures{&input.resource()};
+    struct alignas(16) Params {
+        vec4 color1;
+        vec4 color2;
+        vec2 viewport;
+        uvec2 cell;
+        uvec4 options;
+        uvec4 channels;
+    };
+    static_assert(sizeof(Params) == 80);
+    uvec4 channels{};
+    const auto swizzle = source->getSwizzleMask();
+    for (size_t i = 0; i < 4; ++i) {
+        // The fourth physical component of a padded RGB texture is unused.
+        channels[i] = static_cast<uint32_t>(swizzle[i] == ImageChannel::Alpha &&
+                                                    source->getDataFormat()->getComponents() == 3
+                                                ? ImageChannel::One
+                                                : swizzle[i]);
+    }
+    const Params params{color1_.get(),
+                        color2_.get(),
+                        vec2{result->getDimensions()},
+                        uvec2{checkerSize_.get()},
+                        uvec4{style_.get(), blend_.get(), image ? 1 : 0, 0},
+                        channels};
+    render({dst.editableLayer(LayerType::Color)}, {.label = shader_.label(),
+                                                   .shader = shader_.source(),
+                                                   .uniforms = uniforms(params),
+                                                   .textures = textures});
+    outport_.setData(result);
+}
+
+VolumeSlice::VolumeSlice(InviwoApplication* app)
+    : RenderProcessor{app}
+    , axis_{"sliceAxis",
+            "Slice along axis",
+            {{"x", "y-z plane", 0}, {"y", "z-x plane", 1}, {"z", "x-y plane", 2}}}
+    , shader_{app, *this, "slice.wgsl"} {
+    addPorts(volume_, outport_);
+    addProperties(axis_, sliceX_, sliceY_, sliceZ_, channel_);
+    volume_.onChange([this]() {
+        if (!volume_.hasData()) return;
+        const auto dims = volume_.getData()->getDimensions();
+        const std::array slices{&sliceX_, &sliceY_, &sliceZ_};
+        for (size_t i = 0; i < 3; ++i) {
+            slices[i]->setMaxValue(static_cast<int>(dims[i]));
+            slices[i]->set(static_cast<int>((dims[i] + 1) / 2));
+        }
+    });
+}
+
+void VolumeSlice::process() {
+    const auto input = volume_.getData();
+    const auto& field = *input->getRepresentation<VolumeWebGPU>();
+    const auto axis = axis_.get();
+    const std::array slices{sliceX_.get(), sliceY_.get(), sliceZ_.get()};
+    const auto index =
+        std::min(static_cast<size_t>(slices[axis]), input->getDimensions()[axis]) - 1;
+    auto image = std::make_shared<Image>(outport_.getDimensions());
+    auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
+    clearImage(dst, vec4{0});
+    struct alignas(16) Params {
+        vec4 map;
+        uvec4 slice;
+    };
+    const Params params{samplingMap(*input, image->getDimensions()),
+                        uvec4{axis, index, volumeChannel(*input, channel_.get()), 0}};
+    const std::array textures{&field.resource()};
+    render({dst.editableLayer(LayerType::Color)}, {.label = shader_.label(),
+                                                   .shader = shader_.source(),
+                                                   .uniforms = uniforms(params),
+                                                   .textures = textures});
+    outport_.setData(image);
+}
+
+AnalyticVolumeRaycaster::AnalyticVolumeRaycaster(InviwoApplication* app)
+    : RenderProcessor{app}
+    , camera_{"camera", "Camera", util::boundingBox(volume_)}
+    , trackball_{&camera_}
+    , shader_{app, *this, "analytic.wgsl"} {
+    addPorts(volume_, outport_);
+    addProperties(channel_, transfer_, sampling_, camera_, trackball_);
+    transfer_.onChange([this]() { lookup_.reset(); });
+}
+
+void AnalyticVolumeRaycaster::process() {
+    const auto input = volume_.getData();
+    const auto& field = *input->getRepresentation<VolumeWebGPU>();
+    auto image = std::make_shared<Image>(outport_.getDimensions());
+    auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
+    if (!lookup_) {
+        constexpr size_t count = 1024;
+        std::array<vec4, count> colors;
+        for (size_t i = 0; i < count; ++i) {
+            colors[i] = transfer_.get().sample(static_cast<double>(i) / (count - 1));
+        }
+        auto lookup = std::make_shared<Layer>(size2_t{count, 1}, DataVec4Float32::get());
+        lookup->getEditableRepresentation<LayerWebGPU>()->upload(std::as_bytes(std::span{colors}));
+        lookup_ = std::move(lookup);
+    }
+    const auto& lut = *lookup_->getRepresentation<LayerWebGPU>();
+    const auto& coordinates = input->getCoordinateTransformer();
+    const auto clipToTexture = coordinates.getWorldToTextureMatrix() * camera_.inverseViewMatrix() *
+                               camera_.inverseProjectionMatrix();
+    const auto textureToClip =
+        camera_.projectionMatrix() * camera_.viewMatrix() * coordinates.getTextureToWorldMatrix();
+    struct alignas(16) Params {
+        mat4 clipToTexture;
+        mat4 textureToClip;
+        vec4 map;
+        float rate;
+        uint32_t channel;
+        uint32_t linear;
+        uint32_t padding;
+    };
+    static_assert(sizeof(Params) == 160);
+    const Params params{mat4{clipToTexture},
+                        mat4{textureToClip},
+                        samplingMap(*input, image->getDimensions()),
+                        sampling_.get(),
+                        volumeChannel(*input, channel_.get()),
+                        input->getInterpolation() == InterpolationType::Linear ? 1u : 0u,
+                        0};
+    const std::array textures{&field.resource(), &lut.resource()};
+    render({dst.editableLayer(LayerType::Color), &dst.editableLayer(LayerType::Depth)},
+           {.label = shader_.label(),
+            .shader = shader_.source(),
+            .uniforms = uniforms(params),
+            .textures = textures});
+    outport_.setData(image);
+}
+
+}  // namespace inviwo::webgpu
