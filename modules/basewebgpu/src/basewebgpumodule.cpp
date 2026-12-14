@@ -28,6 +28,7 @@
  *********************************************************************************/
 
 #include <inviwo/basewebgpu/basewebgpumodule.h>
+#include <inviwo/basewebgpu/processors/colorprocessors.h>
 #include <inviwo/basewebgpu/processors/imageprocessors.h>
 #include <inviwo/basewebgpu/processors/meshprocessors.h>
 #include <inviwo/basewebgpu/processors/volumeprocessors.h>
@@ -42,6 +43,18 @@ BaseWebGPUModule::BaseWebGPUModule(InviwoApplication* app) : InviwoModule(app, "
     registerProcessor<webgpu::FirstIVWProcessor>();
     registerProcessor<webgpu::LayerInvert>();
     registerProcessor<webgpu::ImageInvert>();
+    registerProcessor<webgpu::ImageGrayscale>();
+    registerProcessor<webgpu::LayerGrayscale>();
+    registerProcessor<webgpu::ImageGamma>();
+    registerProcessor<webgpu::ImageBinary>();
+    registerProcessor<webgpu::LayerBinary>();
+    registerProcessor<webgpu::ImageColorMapping>();
+    registerProcessor<webgpu::LayerColorMapping>();
+    registerProcessor<webgpu::ImageChannelSelect>();
+    registerProcessor<webgpu::ImageChannelCombine>();
+    registerProcessor<webgpu::ImageLayer>();
+    registerProcessor<webgpu::ImageCompositeProcessor>();
+    registerProcessor<webgpu::ImageMixer>();
     registerProcessor<webgpu::Background>();
     registerProcessor<webgpu::VolumeSlice>();
     registerProcessor<webgpu::AnalyticVolumeRaycaster>();

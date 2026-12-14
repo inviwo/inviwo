@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<InviwoWorkspace version="3">
+    <InviwoSetup>
+        <Modules>
+            <Module name="Base" version="13">
+                <Processors>
+                    <Processor content="org.inviwo.VolumeCreator" />
+                </Processors>
+            </Module>
+            <Module name="BaseWebGPU" version="0">
+                <Processors>
+                    <Processor content="org.inviwo.webgpu.VectorMagnitude" />
+                    <Processor content="org.inviwo.webgpu.AnalyticVolumeRaycaster" />
+                    <Processor content="org.inviwo.webgpu.Background" />
+                </Processors>
+            </Module>
+            <Module name="WebGPU" version="0">
+                <Processors>
+                    <Processor content="org.inviwo.webgpu.Canvas" />
+                </Processors>
+            </Module>
+        </Modules>
+    </InviwoSetup>
+    <ProcessorNetwork>
+        <ProcessorNetworkVersion content="22" />
+        <Processors>
+            <Processor type="org.inviwo.VolumeCreator" identifier="Tornado" displayName="Tornado field">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.OptionPropertyEnumUChar" identifier="type">
+                        <selectedIdentifier content="tornado" />
+                    </Property>
+                    <Property type="org.inviwo.IntSize3Property" identifier="dims">
+                        <value x="96" y="96" z="96" />
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="-200" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.VectorMagnitude" identifier="Speed" displayName="Flow speed">
+                <PortGroups />
+                <Properties />
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="-100" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.AnalyticVolumeRaycaster" identifier="Raycaster" displayName="Analytic raycaster">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.FloatProperty" identifier="samplingRate">
+                        <value content="1.5" />
+                    </Property>
+                    <Property type="org.inviwo.TransferFunctionProperty" identifier="transferFunction">
+                        <TransferFunction>
+                            <maskMin content="0" />
+                            <maskMax content="1" />
+                            <type content="0" />
+                            <Points>
+                                <Point>
+                                    <pos content="0" />
+                                    <rgba x="0.015" y="0.02" z="0.06" w="0" />
+                                </Point>
+                                <Point>
+                                    <pos content="0.2" />
+                                    <rgba x="0.03" y="0.1" z="0.42" w="0" />
+                                </Point>
+                                <Point>
+                                    <pos content="0.34" />
+                                    <rgba x="0.03" y="0.25" z="0.95" w="0.008" />
+                                </Point>
+                                <Point>
+                                    <pos content="0.48" />
+                                    <rgba x="0.02" y="0.85" z="1" w="0.025" />
+                                </Point>
+                                <Point>
+                                    <pos content="0.56" />
+                                    <rgba x="0.33" y="0.97" z="1" w="0.008" />
+                                </Point>
+                                <Point>
+                                    <pos content="0.63" />
+                                    <rgba x="1" y="0.24" z="0.08" w="0.06" />
+                                </Point>
+                                <Point>
+                                    <pos content="0.82" />
+                                    <rgba x="1" y="0.7" z="0.18" w="0.24" />
+                                </Point>
+                                <Point>
+                                    <pos content="1" />
+                                    <rgba x="1" y="0.98" z="0.88" w="0.85" />
+                                </Point>
+                            </Points>
+                        </TransferFunction>
+                    </Property>
+                    <Property type="org.inviwo.CameraProperty" identifier="camera">
+                        <Camera type="PerspectiveCamera">
+                            <lookFrom x="1.35" y="-1.85" z="0.84" />
+                            <lookTo x="0" y="0" z="0" />
+                            <lookUp x="0" y="0" z="1" />
+                            <near content="0.05" />
+                            <far content="20" />
+                            <aspectRatio content="1" />
+                            <fov content="36" />
+                        </Camera>
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="0" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.Background" identifier="Background" displayName="Background">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.FloatVec4Property" identifier="bgColor1">
+                        <value x="0.027" y="0.043" z="0.09" w="1" />
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="100" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.Canvas" identifier="Canvas" displayName="Tornado speed">
+                <PortGroups />
+                <Properties />
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="200" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                    <MetaDataItem type="org.inviwo.ProcessorWidgetMetaData" key="org.inviwo.ProcessorWidgetMetaData">
+                        <position x="160" y="160" />
+                        <dimensions x="512" y="512" />
+                        <visibility content="1" />
+                        <fullScreen content="0" />
+                        <onTop content="1" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+        </Processors>
+        <Connections>
+            <Connection src="Tornado.volume" dst="Speed.inputVolume" />
+            <Connection src="Speed.outputVolume" dst="Raycaster.volume" />
+            <Connection src="Raycaster.outport" dst="Background.inport" />
+            <Connection src="Background.outport" dst="Canvas.inport" />
+        </Connections>
+        <PropertyLinks />
+    </ProcessorNetwork>
+</InviwoWorkspace>

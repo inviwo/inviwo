@@ -14,6 +14,10 @@ and exercises synchronous compute in a headless test. The
 uses a direct WebGPU drawer. The optional
 [WebGPUQt module](../../modules/webgpuqt/readme.md) provides
 [native macOS presentation](#phase-5a-results).
+The [first common workflows](#phase-6-common-workflows) include a self-contained
+example and image processing. BaseWebGPU now registers 27 experimental processors.
+The inventory below describes the wider migration. A registration can still
+have a smaller supported feature set than its BaseGL counterpart.
 
 ## Recommendation
 
@@ -870,6 +874,46 @@ The first pair of networks built five graphics pipelines. Mirroring required
 two more for the swapped culling modes. Changing only the near plane reused
 all pipelines. These checks cover unlit single-channel rendering.
 
+### Phase 6 common workflows
+
+The [tornado example](../../modules/basewebgpu/data/workspaces/webgpu-tornado.inv)
+links Base's procedural vector field, magnitude, analytic raycaster, background
+and WebGPU canvas. It uses no external data. The Qt test loads the file, checks
+the 96³ vector input, verifies the canvas, exports a frame, saves a copy and
+reopens the copy with the workspace manager.
+
+[`ImageFilter` and `LayerFilter`](../../modules/basewebgpu/src/colorprocessors.cpp)
+share a color transform. Channel masks, comparisons, luminance weights and gamma
+are uniforms. A transfer function edit replaces its lookup texture. The filter
+shader uses a second sampled texture for that lookup. Other operations reuse
+the input at that binding to keep the layout stable. The shader handles UInt8
+and Float32. Image and layer binary output types follow their respective GL
+implementations. Channel combination preserves the first input's auxiliary
+layers, a deliberate difference from BaseGL's cleared output.
+
+The [two-input shader](../../modules/basewebgpu/wgsl/mix.wgsl) writes color,
+depth and picking together. Image Mixer selects one of twelve modes by uniform,
+uses the nearer depth and prefers the first valid picking ID. Image Composite
+chooses the nearer color, with the second input winning ties. Its ID comes from
+the front layer if present. With no front ID, a front alpha below 0.95 lets the
+back ID through. Image Layer displays a selected color, depth or picking layer
+and retains the original depth and picking attachments.
+
+The [BaseGL comparison](../../modules/basewebgpu/tests/integrationtests/basegl-test.cpp)
+runs invert, grayscale, gamma and binary on the same 17 × 9 RGBA input with
+varying alpha. The mask must match exactly. The other operations allow one
+UInt8 step per component. The
+[filter tests](../../modules/basewebgpu/tests/unittests/colorprocessors-test.cpp)
+also exercise floating point inputs, layer bypass, channel ordering and the
+depth and picking rules. On the M1, the [Qt test](../../modules/webgpuqt/tests/integrationtests/canvas-test.cpp)
+presented both copies of the workspace at normal and double display scale
+without downloading a full image before export.
+
+Further work includes stencil filters, image layouts, additional slice controls,
+illumination, raycasting components and specialized geometry. The sample uses
+explicit WebGPU processor identifiers. No automatic changes are made to GL
+workspaces.
+
 ### Suggested merge order
 
 Each phase should produce a runnable test or workspace. The numbers express
@@ -945,5 +989,6 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Build offscreen images on the layer representations
-and preserve depth and picking through the first image processors.
+**Next implementation step.** Extend the common image and layer operations
+to neighborhood filters. Check texel spacing, orientation and border handling
+against numerical references before using them in larger layouts.

@@ -16,7 +16,10 @@ IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web -R 'webgpuqt$' --out
 The two tests briefly open windows on the logged-in desktop. The second runs
 with `QT_SCALE_FACTOR=2`. When OpenGLQt is available, the same source image also
 goes to an OpenGL canvas. When BaseWebGPU and PNG are available, the tests
-drive a processor network, resize it and export its visible layer.
+drive a processor network, resize it and export its visible layer. They also
+open the [tornado workspace](../basewebgpu/data/workspaces/webgpu-tornado.inv)
+and verify a saved copy. Set `IVW_WEBGPU_TORNADO_PNG` to an output file path
+to retain the rendered example.
 
 The window presents a selected color, depth or picking layer. Mouse events use
 Inviwo's bottom-left image coordinates. Interaction reads one depth and one

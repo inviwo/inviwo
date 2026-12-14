@@ -43,7 +43,9 @@
 #include <inviwo/png/pngmodulesharedlibrary.h>
 #include <inviwo/png/pngreader.h>
 #include <inviwo/core/datastructures/image/layerram.h>
+#include <inviwo/core/datastructures/volume/volume.h>
 #include <inviwo/core/io/datawriter.h>
+#include <inviwo/core/network/workspacemanager.h>
 #include <inviwo/core/util/fileextension.h>
 #include <QTemporaryDir>
 #endif
@@ -247,6 +249,52 @@ TEST(WebGPUQt, PresentLayersAndResize) {
     const auto saved = PNGLayerReader{}.readData(*file);
     ASSERT_EQ(saved->getDimensions(), size2_t(256, 192));
     EXPECT_EQ(saved->getRepresentation<LayerRAM>()->getAsDVec4({2, 3}), dvec4(255, 0, 0, 255));
+    network->clear();
+
+    // Load the shipped workspace, then save and reopen a copy using the core serializer.
+    const auto* base = app.getModuleByIdentifier("BaseWebGPU");
+    ASSERT_NE(base, nullptr);
+    auto* workspace = app.getWorkspaceManager();
+    const auto example = base->getPath() / "data/workspaces/webgpu-tornado.inv";
+    const auto copy = std::filesystem::path{directory.path().toStdString()} / "copy.inv";
+    for (const auto& path : {example, copy}) {
+        const auto initial = runtime.transferStats();
+        workspace->load(path);
+        ASSERT_EQ(network->getProcessors().size(), 5);
+        ASSERT_EQ(network->getConnections().size(), 4);
+        auto* tornado =
+            dynamic_cast<CanvasProcessorWebGPU*>(network->getProcessorByIdentifier("Canvas"));
+        ASSERT_NE(tornado, nullptr);
+        ASSERT_TRUE(waitFor([&]() {
+            app.processFront();
+            return tornado->getImage() &&
+                   runtime.transferStats().presentations > initial.presentations;
+        }));
+        const auto result = tornado->getImage();
+        auto* source = network->getProcessorByIdentifier("Tornado");
+        ASSERT_NE(source, nullptr);
+        auto field = dynamic_cast<VolumeOutport&>(*source->getOutport("volume")).getData();
+        ASSERT_NE(field, nullptr);
+        EXPECT_EQ(field->getDataFormat(), DataVec3Float32::get());
+        EXPECT_EQ(field->getDimensions(), size3_t(96));
+        EXPECT_EQ(result->getDimensions(), size2_t(512, 512));
+        EXPECT_GT(runtime.transferStats().dispatches, initial.dispatches);
+        EXPECT_EQ(runtime.transferStats().downloads, initial.downloads);
+        EXPECT_EQ(result->readPixel({0, 0}, LayerType::Color), dvec4(7, 11, 23, 255));
+        if (path == example) {
+            workspace->save(copy);
+            const auto png = tornado->exportFile(
+                directory.path().toStdString(), "webgpu-tornado",
+                {FileExtension{"png", "Portable Network Graphics"}}, Overwrite::No);
+            ASSERT_TRUE(png);
+            EXPECT_GT(std::filesystem::file_size(*png), 4096);
+            if (const auto* output = std::getenv("IVW_WEBGPU_TORNADO_PNG")) {
+                std::filesystem::copy_file(*png, output,
+                                           std::filesystem::copy_options::overwrite_existing);
+            }
+        }
+        network->clear();
+    }
 #endif
     network->clear();
 }

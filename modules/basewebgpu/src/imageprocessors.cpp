@@ -96,8 +96,6 @@ std::shared_ptr<Image> filteredImage(const Image& input, const DataFormatBase* f
     return output;
 }
 
-namespace {
-
 void checkSampleFormat(const DataFormatBase& format) {
     if (format.getRank() > 1 ||
         !((format.getNumericType() == NumericType::Float && format.getPrecision() == 32) ||
@@ -107,6 +105,33 @@ void checkSampleFormat(const DataFormatBase& format) {
                         format.getString());
     }
 }
+
+uvec4 sampleChannels(const Layer& layer) {
+    const auto swizzle = layer.getSwizzleMask();
+    uvec4 result{};
+    for (size_t i = 0; i < 4; ++i) {
+        auto channel = swizzle[i];
+        // RGB textures have a padded fourth component in WebGPU.
+        if (channel == ImageChannel::Alpha && layer.getDataFormat()->getComponents() == 3) {
+            channel = ImageChannel::One;
+        }
+        result[i] = static_cast<uint32_t>(channel);
+    }
+    return result;
+}
+
+std::shared_ptr<Layer> makeLookup(const TransferFunction& transfer) {
+    constexpr size_t count = 1024;
+    std::array<vec4, count> colors;
+    for (size_t i = 0; i < count; ++i) {
+        colors[i] = transfer.sample(static_cast<double>(i) / (count - 1));
+    }
+    auto lookup = std::make_shared<Layer>(size2_t{count, 1}, DataVec4Float32::get());
+    lookup->getEditableRepresentation<LayerWebGPU>()->upload(std::as_bytes(std::span{colors}));
+    return lookup;
+}
+
+namespace {
 
 void invert(ShaderSource& shader, const Layer& input, Layer& output) {
     checkSampleFormat(*input.getDataFormat());
@@ -301,21 +326,12 @@ void Background::process() {
         uvec4 channels;
     };
     static_assert(sizeof(Params) == 80);
-    uvec4 channels{};
-    const auto swizzle = source->getSwizzleMask();
-    for (size_t i = 0; i < 4; ++i) {
-        // The fourth physical component of a padded RGB texture is unused.
-        channels[i] = static_cast<uint32_t>(swizzle[i] == ImageChannel::Alpha &&
-                                                    source->getDataFormat()->getComponents() == 3
-                                                ? ImageChannel::One
-                                                : swizzle[i]);
-    }
     const Params params{color1_.get(),
                         color2_.get(),
                         vec2{result->getDimensions()},
                         uvec2{checkerSize_.get()},
                         uvec4{style_.get(), blend_.get(), image ? 1 : 0, 0},
-                        channels};
+                        sampleChannels(*source)};
     render({dst.editableLayer(LayerType::Color)}, {.label = shader_.label(),
                                                    .shader = shader_.source(),
                                                    .uniforms = uniforms(params),
@@ -405,16 +421,7 @@ void RaycasterBase::cast(const Image* entry, const Image* exit) {
     const auto& field = *input->getRepresentation<VolumeWebGPU>();
     auto image = std::make_shared<Image>(outport_.getDimensions());
     auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
-    if (!lookup_) {
-        constexpr size_t count = 1024;
-        std::array<vec4, count> colors;
-        for (size_t i = 0; i < count; ++i) {
-            colors[i] = transfer_.get().sample(static_cast<double>(i) / (count - 1));
-        }
-        auto lookup = std::make_shared<Layer>(size2_t{count, 1}, DataVec4Float32::get());
-        lookup->getEditableRepresentation<LayerWebGPU>()->upload(std::as_bytes(std::span{colors}));
-        lookup_ = std::move(lookup);
-    }
+    if (!lookup_) lookup_ = makeLookup(transfer_.get());
     const auto& lut = *lookup_->getRepresentation<LayerWebGPU>();
     const auto& coordinates = input->getCoordinateTransformer();
     const auto clipToTexture = coordinates.getWorldToTextureMatrix() * camera_.inverseViewMatrix() *

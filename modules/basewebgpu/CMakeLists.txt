@@ -3,6 +3,7 @@ ivw_module(BaseWebGPU)
 set(HEADER_FILES
     include/inviwo/basewebgpu/basewebgpumodule.h
     include/inviwo/basewebgpu/basewebgpumoduledefine.h
+    include/inviwo/basewebgpu/processors/colorprocessors.h
     include/inviwo/basewebgpu/processors/imageprocessors.h
     include/inviwo/basewebgpu/processors/meshprocessors.h
     include/inviwo/basewebgpu/processors/volumeprocessors.h
@@ -12,6 +13,7 @@ ivw_group("Header Files" ${HEADER_FILES})
 
 set(SOURCE_FILES
     src/basewebgpumodule.cpp
+    src/colorprocessors.cpp
     src/imageprocessors.cpp
     src/meshprocessors.cpp
     src/shadersource.cpp
@@ -25,11 +27,15 @@ set(WGSL_FILES
     wgsl/binary.wgsl
     wgsl/cap.wgsl
     wgsl/color.wgsl
+    wgsl/combine.wgsl
     wgsl/difference.wgsl
     wgsl/endpoints.wgsl
+    wgsl/filter.wgsl
     wgsl/invert.wgsl
+    wgsl/layer.wgsl
     wgsl/magnitude.wgsl
     wgsl/mesh.wgsl
+    wgsl/mix.wgsl
     wgsl/proxy.wgsl
     wgsl/raycasting.wgsl
     wgsl/slice.wgsl
@@ -38,6 +44,7 @@ source_group("WGSL" FILES ${WGSL_FILES})
 
 ivw_add_unittest(
     tests/unittests/basewebgpu-unittest-main.cpp
+    tests/unittests/colorprocessors-test.cpp
     tests/unittests/imageprocessors-test.cpp
     tests/unittests/meshprocessors-test.cpp
     tests/unittests/volumeprocessors-test.cpp

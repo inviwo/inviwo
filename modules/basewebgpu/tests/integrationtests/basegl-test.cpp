@@ -32,6 +32,7 @@
 #include <inviwo/webgpu/webgpumodulesharedlibrary.h>
 #include <inviwo/webgpu/webgpuruntime.h>
 #include <modules/base/basemodulesharedlibrary.h>
+#include <modules/base/processors/imagesource.h>
 #include <modules/basegl/baseglmodulesharedlibrary.h>
 #include <modules/brushingandlinking/brushingandlinkingmodulesharedlibrary.h>
 #include <modules/fontrendering/fontrenderingmodulesharedlibrary.h>
@@ -40,9 +41,14 @@
 #include <inviwo/core/common/coremodulesharedlibrary.h>
 #include <inviwo/core/common/inviwoapplication.h>
 #include <inviwo/core/common/inviwomodulefactoryobject.h>
+#include <inviwo/core/datastructures/image/image.h>
+#include <inviwo/core/datastructures/image/layer.h>
+#include <inviwo/core/datastructures/image/layerram.h>
 #include <inviwo/core/datastructures/volume/volume.h>
 #include <inviwo/core/datastructures/volume/volumeram.h>
 #include <inviwo/core/ports/volumeport.h>
+#include <inviwo/core/ports/imageport.h>
+#include <inviwo/core/properties/ordinalproperty.h>
 #include <inviwo/core/processors/processor.h>
 #include <inviwo/core/processors/processorfactory.h>
 #include <inviwo/core/util/logcentral.h>
@@ -52,6 +58,7 @@
 #include <gtest/gtest.h>
 #include <warn/pop>
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -60,7 +67,7 @@
 
 namespace inviwo {
 
-TEST(BaseWebGPU, CompareVolumeProcessorsWithBaseGL) {
+TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
     LogCentral logger;
     LogCentral::init(&logger);
     InviwoApplication app{"Inviwo-BaseWebGPU-GL"};
@@ -132,6 +139,49 @@ TEST(BaseWebGPU, CompareVolumeProcessorsWithBaseGL) {
                 ASSERT_NEAR(static_cast<const float*>(expected)[i],
                             static_cast<const float*>(actual)[i], 1e-5f)
                     << i;
+            }
+        }
+    }
+    constexpr size2_t dims{17, 9};
+    auto image = std::make_shared<Image>(dims);
+    auto* pixels = static_cast<glm::u8vec4*>(
+        image->getColorLayer()->getEditableRepresentation<LayerRAM>()->getData());
+    for (size_t i = 0; i < dims.x * dims.y; ++i) {
+        pixels[i] = glm::u8vec4{(i * 5) % 256, (i * 7) % 256, (i * 9) % 256, (i * 3) % 256};
+    }
+    // Disconnecting an image port propagates a resize event through its owning processor.
+    ImageSource owner{&app};
+    auto& imageSource = dynamic_cast<ImageOutport&>(*owner.getOutport("image"));
+    imageSource.setData(image);
+    imageSource.setValid();
+    for (const auto* name : {"ImageInvert", "ImageGrayscale", "ImageGamma", "ImageBinary"}) {
+        SCOPED_TRACE(name);
+        const auto evaluate = [&](std::string prefix) {
+            auto proc = app.getProcessorFactory()->createShared(prefix + name);
+            if (!proc) throw Exception(SourceContext{}, "Missing processor {}{}", prefix, name);
+            auto* in = proc->getInport("inputImage");
+            in->connectTo(&imageSource);
+            if (std::string_view{name} == "ImageGamma")
+                proc->getProperty<FloatProperty>("gammaFactor")->set(1.7f);
+            proc->initializeResources();
+            proc->process();
+            const auto result =
+                dynamic_cast<ImageOutport&>(*proc->getOutport("outputImage")).getData();
+            in->disconnectFrom(&imageSource);
+            return result;
+        };
+        auto ref = evaluate("org.inviwo.");
+        auto test = evaluate("org.inviwo.webgpu.");
+        ASSERT_EQ(ref->getDataFormat(), test->getDataFormat());
+        ASSERT_EQ(ref->getDimensions(), dims);
+        ASSERT_EQ(test->getDimensions(), dims);
+        const auto* gl = ref->getColorLayer()->getRepresentation<LayerRAM>();
+        const auto* gpu = test->getColorLayer()->getRepresentation<LayerRAM>();
+        const auto tolerance = std::string_view{name} == "ImageBinary" ? 0.0 : 1.0;
+        for (size_t y = 0; y < dims.y; ++y) {
+            for (size_t x = 0; x < dims.x; ++x) {
+                const auto diff = glm::abs(gl->getAsDVec4({x, y}) - gpu->getAsDVec4({x, y}));
+                ASSERT_LE(std::max({diff.x, diff.y, diff.z, diff.w}), tolerance) << x << "," << y;
             }
         }
     }

@@ -3,6 +3,12 @@
 Compute and rendering processors using the native WebGPU module and standard Inviwo data ports.
 Enable WebGPU and BaseWebGPU together with the optional `webgpu` vcpkg feature.
 
+Open [Tornado speed](data/workspaces/webgpu-tornado.inv) in the editor with
+[WebGPUQt](../webgpuqt/readme.md) enabled on macOS. The example creates the
+vector field procedurally. Rotate the camera on the canvas, change the
+transfer function on **Analytic raycaster** or edit **Index** on **Tornado field**
+to change the flow. Use the canvas save property to export a frame.
+
 ## Local build
 
 ```sh
@@ -14,7 +20,9 @@ cmake --build ../builds/web --parallel 3 --target \
 IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web -R 'webgpu$' --output-on-failure
 ```
 
-Keep both module overrides on subsequent configurations. The integration tests
+For the example workspace on macOS, also set `-DIVW_MODULE_WEBGPUQT=ON`
+and build the `inviwo` target. Keep the module overrides on subsequent
+configurations. The integration tests
 require GLFW and OpenGL, with BaseGL for processor comparisons. Both unit test
 targets run headlessly. Set `IVW_CFG_EMBED_SHADERS=ON` to compile the WGSL files
 into the module. The default file-backed build monitors source edits through
@@ -62,6 +70,29 @@ volume to **Volume Raycaster (WebGPU)**. Link the camera properties and keep
 the image dimensions equal. Both raycasters use the same sampling and
 compositing code. Proxy near-plane capping assumes a closed mesh with data
 coordinates equal to texture coordinates.
+
+## Color filters
+
+The grayscale, binary and color mapping processors accept either a layer or
+an image through separate processor types. Layer filters include an **Enabled**
+bypass. Image filters pass through depth, picking and additional color layers.
+Choose between perceived, relative, average or single-channel luminance.
+**Image Gamma** raises each RGB component to the selected power and keeps alpha.
+
+Binary filters compare the selected channel to the threshold in texture units.
+**Image Binary** writes a UInt8 mask. **Layer Binary** retains the input component
+precision. Mapping normalizes by the layer data range before applying the
+transfer function. **Image Channel Select** produces a scalar layer with
+luminance swizzle. **Image Channel Combine** requires matching image dimensions,
+promotes mixed input precision to Float32 and accepts an optional alpha image.
+It preserves the first input's depth, picking and additional color layers.
+
+**Image Layer** displays a color, depth or picking layer. **Image Composite**
+uses depth to select the front layer and composites it over the back layer.
+**Image Mixer** offers twelve modes including weighted mixing, overlay,
+difference and hard light. Both inputs must have equal dimensions. The mixer
+keeps the first nonempty picking ID, while the compositor resolves picking by
+depth and opacity.
 
 ## Mesh rendering
 
