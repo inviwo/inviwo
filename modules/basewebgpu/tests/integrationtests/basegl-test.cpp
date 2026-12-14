@@ -34,6 +34,8 @@
 #include <modules/base/basemodulesharedlibrary.h>
 #include <modules/base/processors/imagesource.h>
 #include <modules/base/processors/imagelayoutbase.h>
+#include <modules/base/processors/imageoverlaybase.h>
+#include <modules/base/properties/splitterproperty.h>
 #include <modules/basegl/baseglmodulesharedlibrary.h>
 #include <modules/brushingandlinking/brushingandlinkingmodulesharedlibrary.h>
 #include <modules/fontrendering/fontrenderingmodulesharedlibrary.h>
@@ -168,7 +170,7 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
     auto right = std::make_shared<Image>(dims);
     auto* data = static_cast<glm::u8vec4*>(
         right->getColorLayer()->getEditableRepresentation<LayerRAM>()->getData());
-    std::fill_n(data, dims.x * dims.y, glm::u8vec4{6, 12, 72, 255});
+    std::fill_n(data, dims.x * dims.y, glm::u8vec4{6, 12, 72, 128});
     auto* rightDepth = static_cast<float*>(
         right->getDepthLayer()->getEditableRepresentation<LayerRAM>()->getData());
     auto* rightIds = static_cast<glm::u8vec4*>(
@@ -180,26 +182,41 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
     for (const std::string_view testCase :
          {"ImageInvert", "ImageGrayscale", "ImageGamma", "ImageBinary", "ImageGradient",
           "Jacobian2D", "FindEdges", "ImageHighPass", "ImageLowPass", "ImageNormalization",
-          "ImageResample", "ImageResampleBicubic", "ImageScaling", "ImageLayout", "ImageSubset"}) {
+          "ImageResample", "ImageResampleBicubic", "ImageScaling", "ImageLayout", "ImageSubset",
+          "SplitImage", "SplitImageHorizontal", "ImageOverlay", "ImageOverlayReplace"}) {
         SCOPED_TRACE(testCase);
         const auto resampling = testCase.starts_with("ImageResample");
         const auto scaling = testCase == "ImageScaling";
         const auto layout = testCase == "ImageLayout";
         const auto subset = testCase == "ImageSubset";
+        const auto split = testCase.starts_with("SplitImage");
+        const auto overlay = testCase.starts_with("ImageOverlay");
+        const auto resizeOutput = layout || scaling || split || overlay;
         const auto size = resampling ? size2_t{35, 33}
                           : scaling  ? dims * size_t{2}
                           : layout   ? size2_t{34, 9}
                           : subset   ? size2_t{11, 5}
                                      : dims;
         const auto evaluate = [&](std::string prefix) {
-            std::string name{resampling ? "ImageResample" : testCase};
-            if ((layout || subset) && prefix == "org.inviwo.") name += "GL";
+            std::string name{testCase};
+            if (resampling) name = "ImageResample";
+            if (split) name = "SplitImage";
+            if (overlay) name = "ImageOverlay";
+            if ((layout || subset || overlay) && prefix == "org.inviwo.") name += "GL";
             auto proc = app.getProcessorFactory()->createShared(prefix + name);
             if (!proc) throw Exception(SourceContext{}, "Missing processor {}{}", prefix, name);
-            auto* in = proc->getInport(layout ? "multiinport" : scaling ? "inport" : "inputImage");
+            auto* in = proc->getInport(layout         ? "multiinport"
+                                       : split        ? "inputA"
+                                       : resizeOutput ? "inport"
+                                                      : "inputImage");
             auto& out = dynamic_cast<ImageOutport&>(
-                *proc->getOutport((layout || scaling) ? "outport" : "outputImage"));
+                *proc->getOutport(resizeOutput ? "outport" : "outputImage"));
             in->connectTo(&imageSource);
+            Inport* extra = nullptr;
+            if (layout || split || overlay) {
+                extra = layout ? in : proc->getInport(split ? "inputB" : "overlay");
+                extra->connectTo(&secondImage);
+            }
             if (name == "ImageGamma") proc->getProperty<FloatProperty>("gammaFactor")->set(1.7f);
             if (subset) {
                 proc->getProperty<IntSizeTMinMaxProperty>("rangeX")->set({3, 14}, {0, 17}, 1, 1);
@@ -216,12 +233,28 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
                 proc->getProperty<OptionPropertyDouble>("scalingFactor")
                     ->setSelectedIdentifier("two");
             if (layout) {
-                in->connectTo(&secondImage);
                 proc->getProperty<OptionProperty<ImageLayoutBase::Layout>>("layout")
                     ->setSelectedIdentifier("verticalSplit");
             }
+            if (split) {
+                proc->getProperty<SplitterProperty>("handlebarWidget")->setChecked(false);
+                proc->getProperty<FloatProperty>("splitPosition")->set(0.375f);
+                proc->getProperty<OptionProperty<splitter::Direction>>("splitDirection")
+                    ->setSelectedIndex(testCase == "SplitImage" ? 0 : 1);
+            }
+            if (overlay) {
+                // Offset a full-size overlay beyond the right and bottom edges.
+                proc->getProperty<BoolCompositeProperty>("border")->setChecked(false);
+                auto& view = *proc->getProperty<ImageOverlayProperty>("overlay");
+                view.getProperty<FloatVec2Property>("position")->set(vec2{0.75f});
+                view.getProperty<FloatVec2Property>("size")->set(vec2{1.0f});
+                if (testCase == "ImageOverlayReplace") {
+                    view.getProperty<OptionProperty<ImageOverlayProperty::BlendMode>>("blendMode")
+                        ->setSelectedIdentifier("replace");
+                }
+            }
             ImageInport sink{"sink"};
-            if (layout || scaling) {
+            if (resizeOutput) {
                 ResizeEvent resize{size};
                 out.propagateEvent(&resize, &sink);
             }
@@ -229,7 +262,7 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
             proc->process();
             const auto result = out.getData();
             in->disconnectFrom(&imageSource);
-            if (layout) in->disconnectFrom(&secondImage);
+            if (extra) extra->disconnectFrom(&secondImage);
             return result;
         };
         auto ref = evaluate("org.inviwo.");
@@ -237,7 +270,7 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
         ASSERT_EQ(ref->getDataFormat(), test->getDataFormat());
         ASSERT_EQ(ref->getDimensions(), size);
         ASSERT_EQ(test->getDimensions(), size);
-        if (layout || subset) {
+        if (layout || subset || split || overlay) {
             const auto* glIds = ref->getPickingLayer()->getRepresentation<LayerRAM>();
             const auto* gpuIds = test->getPickingLayer()->getRepresentation<LayerRAM>();
             const auto* glDepth = ref->getDepthLayer()->getRepresentation<LayerRAM>();
@@ -252,9 +285,11 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
         }
         const auto* gl = ref->getColorLayer()->getRepresentation<LayerRAM>();
         const auto* gpu = test->getColorLayer()->getRepresentation<LayerRAM>();
+        const bool exact = testCase == "ImageBinary" || layout || subset || split ||
+                           testCase == "ImageOverlayReplace";
         const auto tolerance = ref->getDataFormat()->getNumericType() == NumericType::Float
                                    ? 1e-5
-                                   : (testCase == "ImageBinary" || layout || subset ? 0.0 : 1.0);
+                                   : (exact ? 0.0 : 1.0);
         for (size_t y = 0; y < size.y; ++y) {
             for (size_t x = 0; x < size.x; ++x) {
                 const auto expected = gl->getAsDVec4({x, y});

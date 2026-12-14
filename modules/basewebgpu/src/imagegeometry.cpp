@@ -54,8 +54,19 @@ Filter interpolation(const Image& image) {
                                                                                   : Filter::Nearest;
 }
 
-void drawImage(ShaderSource& shader, const Image& input, ImageWebGPU& dst, uvec4 viewport,
-               Filter filter, bool clear, bool applySwizzle, std::optional<uvec4> region = {}) {
+struct ImageDraw {
+    // Sample relative to the unclipped rectangle even when only part is visible.
+    ivec4 viewport;
+    std::optional<uvec4> clip{};
+    std::optional<uvec4> region{};
+    std::optional<Filter> filter{};
+    bool clear = true;
+    bool swizzle = true;
+    bool blend = false;
+    vec4 border{0};
+};
+
+void drawImage(ShaderSource& shader, const Image& input, ImageWebGPU& dst, const ImageDraw& draw) {
     const auto& layer = *input.getColorLayer();
     checkSampleFormat(*layer.getDataFormat());
     const auto& src = *input.getRepresentation<ImageWebGPU>();
@@ -64,26 +75,30 @@ void drawImage(ShaderSource& shader, const Image& input, ImageWebGPU& dst, uvec4
                               &src.layer(LayerType::Picking).resource()};
     const auto wrap = layer.getWrapping();
     struct alignas(16) Params {
-        uvec4 viewport;
+        ivec4 viewport;
         uvec4 region;
         uvec4 channels;
         uvec2 wrapping;
         Filter mode;
-        uint32_t padding;
+        uint32_t blend;
+        vec4 border;
     };
-    static_assert(sizeof(Params) == 64);
-    const Params params{viewport,
-                        region.value_or(uvec4{0, 0, uvec2{input.getDimensions()}}),
-                        applySwizzle ? sampleChannels(layer) : uvec4{0, 1, 2, 3},
+    static_assert(sizeof(Params) == 80);
+    const Params params{draw.viewport,
+                        draw.region.value_or(uvec4{0, 0, uvec2{input.getDimensions()}}),
+                        draw.swizzle ? sampleChannels(layer) : uvec4{0, 1, 2, 3},
                         {static_cast<uint32_t>(wrap[0]), static_cast<uint32_t>(wrap[1])},
-                        filter,
-                        0};
+                        draw.filter.value_or(interpolation(input)),
+                        draw.blend ? 1u : 0u,
+                        draw.border};
     render(attachments(dst), {.label = shader.label(),
                               .shader = shader.source(),
                               .uniforms = uniforms(params),
                               .textures = textures,
-                              .clear = clear,
-                              .viewport = viewport});
+                              .depth = DepthMode::Replace,
+                              .blend = draw.blend ? BlendMode::SourceAlpha : BlendMode::Disabled,
+                              .clear = draw.clear,
+                              .viewport = draw.clip.value_or(uvec4{draw.viewport})});
 }
 
 std::shared_ptr<Image> resample(ShaderSource& shader, const Image& input, size2_t size,
@@ -108,8 +123,9 @@ std::shared_ptr<Image> resample(ShaderSource& shader, const Image& input, size2_
     }
     auto result = std::make_shared<Image>(layer);
     result->copyMetaDataFrom(input);
-    drawImage(shader, input, *result->getEditableRepresentation<ImageWebGPU>(),
-              uvec4{0, 0, uvec2{size}}, filter, true, false, region);
+    drawImage(
+        shader, input, *result->getEditableRepresentation<ImageWebGPU>(),
+        {.viewport = {0, 0, ivec2{size}}, .region = region, .filter = filter, .swizzle = false});
     return result;
 }
 
@@ -299,7 +315,7 @@ void ImageLayout::process() {
         if (i < ports.size() && ports[i]->isReady()) {
             // Read the original even when another consumer requested a larger image.
             const auto src = static_cast<ImageOutport*>(ports[i])->getData();
-            drawImage(shader_, *src, dst, rect, interpolation(*src), clear, true);
+            drawImage(shader_, *src, dst, {.viewport = ivec4{rect}, .clear = clear});
         } else {
             render(attachments(dst), {.label = noise_.label(),
                                       .shader = noise_.source(),
@@ -307,6 +323,140 @@ void ImageLayout::process() {
                                       .viewport = rect});
         }
         clear = false;
+    }
+    outport_.setData(image);
+}
+
+const ProcessorInfo SplitImage::processorInfo_{
+    "org.inviwo.webgpu.SplitImage",
+    "Split Image (WebGPU)",
+    "Image Operation",
+    CodeState::Experimental,
+    Tag{"WebGPU"},
+    "Compare two aligned images. Drag the divider to reveal more of either input."_help};
+const ProcessorInfo& SplitImage::getProcessorInfo() const { return processorInfo_; }
+
+SplitImage::SplitImage(InviwoApplication* app)
+    : RenderProcessor{app}
+    , direction_{"splitDirection",
+                 "Split Direction",
+                 {{"vertical", "Vertical", splitter::Direction::Vertical},
+                  {"horizontal", "Horizontal", splitter::Direction::Horizontal}}}
+    , shader_{app, *this, "resample.wgsl"}
+    , noise_{app, *this, "emptyview.wgsl"}
+    , splitter_{app, *this, "splitter.wgsl"} {
+    first_.setOptional(true);
+    second_.setOptional(true);
+    addPorts(first_, second_, output_);
+    addProperties(direction_, position_, handle_);
+    interaction_.setInvalidateAction([this]() { invalidate(InvalidationLevel::InvalidOutput); });
+    interaction_.setDragAction([this](float pos, int) { position_.set(pos); });
+}
+
+void SplitImage::process() {
+    const auto size = output_.getDimensions();
+    const uvec2 dims{size};
+    auto image = std::make_shared<Image>(size);
+    auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
+    bool clear = true;
+    const auto pane = [&](const ImageInport& port, uvec4 clip) {
+        if (clip.z == 0 || clip.w == 0) return;
+        if (port.isReady() && port.hasData()) {
+            // Both inputs use the whole output grid. Moving the divider only
+            // changes which part of each image is visible.
+            drawImage(shader_, *port.getData(), dst,
+                      {.viewport = {0, 0, ivec2{dims}}, .clip = clip, .clear = clear});
+        } else {
+            render(attachments(dst), {.label = noise_.label(),
+                                      .shader = noise_.source(),
+                                      .clear = clear,
+                                      .viewport = clip});
+        }
+        clear = false;
+    };
+    const bool horizontal = direction_.get() == splitter::Direction::Horizontal;
+    if (horizontal) {
+        const auto top = static_cast<uint32_t>(position_.get() * dims.y);
+        pane(first_, {0, dims.y - top, dims.x, top});
+        pane(second_, {0, 0, dims.x, dims.y - top});
+    } else {
+        const auto left = static_cast<uint32_t>(position_.get() * dims.x);
+        pane(first_, {0, 0, left, dims.y});
+        pane(second_, {left, 0, dims.x - left, dims.y});
+    }
+
+    interaction_.configure(direction_.get(), handle_.enabled() ? 1 : 0);
+    if (handle_.enabled()) {
+        struct alignas(16) Params {
+            vec4 dimensions;
+            vec4 style;
+            vec4 color;
+            vec4 background;
+            vec4 hover;
+            vec4 picking;
+        };
+        const Params params{{vec2{dims}, position_.get(), horizontal ? 1.f : 0.f},
+                            {handle_.getWidth(), handle_.getLength(),
+                             interaction_.hovered() == 0 ? handle_.getTriangleSize() : 0.f,
+                             static_cast<float>(handle_.getStyle())},
+                            handle_.getColor(),
+                            handle_.getBackgroundColor(),
+                            handle_.getHoverColor(),
+                            {interaction_.mapper().getColor(), 1.f}};
+        render(attachments(dst), {.label = splitter_.label(),
+                                  .shader = splitter_.source(),
+                                  .uniforms = uniforms(params),
+                                  .depth = DepthMode::Replace,
+                                  .blend = BlendMode::SourceOver,
+                                  .clear = false});
+    }
+    output_.setData(image);
+}
+
+const ProcessorInfo ImageOverlay::processorInfo_{
+    "org.inviwo.webgpu.ImageOverlay",
+    "Image Overlay (WebGPU)",
+    "Image Operation",
+    CodeState::Experimental,
+    Tag{"WebGPU"},
+    "Place an optional image over a main view. Enable overlay interaction to forward pointer events."_help};
+const ProcessorInfo& ImageOverlay::getProcessorInfo() const { return processorInfo_; }
+
+ImageOverlay::ImageOverlay(InviwoApplication* app)
+    : ImageOverlayBase{std::make_unique<ImageOverlayProperty>("overlay", "Overlay"),
+                       OutportDeterminesSize::Yes}
+    , shader_{app, *this, "resample.wgsl"} {
+    isReady_.setUpdate(renderReady(app, getDefaultIsReadyUpdater(this)));
+}
+
+void ImageOverlay::process() {
+    const auto main = inport_.getData();
+    if (!enabled_) {
+        outport_.setData(main);
+        return;
+    }
+    const auto size = outport_.getDimensions();
+    const ivec2 dims{size};
+    updateViewports(dims);
+    auto image = std::make_shared<Image>(size);
+    auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
+    drawImage(shader_, *main, dst, {.viewport = {0, 0, dims}});
+    if (overlayPort_.isReady() && overlayPort_.hasData()) {
+        const auto view = overlayProperty_->getViewport();
+        const int border = border_.isChecked() ? borderWidth_.get() : 0;
+        const ivec2 origin{view.x, view.y};
+        const ivec2 extent{view.z, view.w};
+        const auto lo = glm::max(origin - border, ivec2{0});
+        const auto hi = glm::min(origin + extent + border, dims);
+        if (glm::all(glm::greaterThan(hi, lo)) && glm::all(glm::greaterThan(extent, ivec2{0}))) {
+            drawImage(
+                shader_, *overlayPort_.getData(), dst,
+                {.viewport = view,
+                 .clip = uvec4{lo, hi - lo},
+                 .clear = false,
+                 .blend = overlayProperty_->getBlendMode() == ImageOverlayProperty::BlendMode::Over,
+                 .border = borderColor_.get()});
+        }
     }
     outport_.setData(image);
 }

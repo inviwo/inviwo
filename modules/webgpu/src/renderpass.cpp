@@ -79,8 +79,8 @@ wgpu::RenderPipeline renderPipeline(Device& state, wgpu::TextureFormat format, b
                                     bool hasPicking, const Draw& draw) {
     std::string key = fmt::format("{}-{}-{}-{}-{}", static_cast<int>(format), hasDepth, hasPicking,
                                   static_cast<int>(draw.topology), draw.indices != nullptr);
-    key += fmt::format("-{}-{}-{}-{}", static_cast<int>(draw.cull), draw.depthTest, draw.farthest,
-                       draw.blend);
+    key += fmt::format("-{}-{}-{}", static_cast<int>(draw.cull), static_cast<int>(draw.depth),
+                       static_cast<int>(draw.blend));
     std::vector<wgpu::VertexAttribute> attrs(draw.attributes.size());
     std::vector<wgpu::VertexBufferLayout> layouts(draw.attributes.size());
     for (size_t i = 0; i < attrs.size(); ++i) {
@@ -124,10 +124,11 @@ wgpu::RenderPipeline renderPipeline(Device& state, wgpu::TextureFormat format, b
     std::array<wgpu::ColorTargetState, 2> targets{};
     targets[0].format = format;
     wgpu::BlendState blend{};
-    if (draw.blend) {
+    if (draw.blend != BlendMode::Disabled) {
         blend.color.srcFactor = wgpu::BlendFactor::SrcAlpha;
         blend.color.dstFactor = wgpu::BlendFactor::OneMinusSrcAlpha;
-        blend.alpha.srcFactor = wgpu::BlendFactor::One;
+        blend.alpha.srcFactor = draw.blend == BlendMode::SourceAlpha ? wgpu::BlendFactor::SrcAlpha
+                                                                     : wgpu::BlendFactor::One;
         blend.alpha.dstFactor = wgpu::BlendFactor::OneMinusSrcAlpha;
         targets[0].blend = &blend;
     }
@@ -141,10 +142,15 @@ wgpu::RenderPipeline renderPipeline(Device& state, wgpu::TextureFormat format, b
     wgpu::DepthStencilState depth{};
     if (hasDepth) {
         depth.format = wgpu::TextureFormat::Depth32Float;
-        depth.depthCompare =
-            draw.farthest ? wgpu::CompareFunction::GreaterEqual : wgpu::CompareFunction::LessEqual;
-        if (!draw.depthTest) depth.depthCompare = wgpu::CompareFunction::Always;
-        depth.depthWriteEnabled = draw.depthTest;
+        switch (draw.depth) {
+            case DepthMode::Nearest: depth.depthCompare = wgpu::CompareFunction::LessEqual; break;
+            case DepthMode::Farthest:
+                depth.depthCompare = wgpu::CompareFunction::GreaterEqual;
+                break;
+            case DepthMode::Replace:
+            case DepthMode::Disabled: depth.depthCompare = wgpu::CompareFunction::Always; break;
+        }
+        depth.depthWriteEnabled = draw.depth != DepthMode::Disabled;
         desc.depthStencil = &depth;
     }
     auto result = state.device.CreateRenderPipeline(&desc);
@@ -257,7 +263,7 @@ void render(RenderTarget target, const Draw& draw) {
         depth.view = target.depth->resource().texture.CreateView();
         depth.depthLoadOp = load;
         depth.depthStoreOp = wgpu::StoreOp::Store;
-        depth.depthClearValue = draw.farthest ? 0.0f : 1.0f;
+        depth.depthClearValue = draw.depth == DepthMode::Farthest ? 0.0f : 1.0f;
         desc.depthStencilAttachment = &depth;
     }
     auto encoder = state.device.CreateCommandEncoder();

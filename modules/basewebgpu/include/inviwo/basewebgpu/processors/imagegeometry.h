@@ -31,7 +31,10 @@
 
 #include <inviwo/basewebgpu/processors/imageprocessors.h>
 #include <modules/base/processors/imagelayoutbase.h>
+#include <modules/base/processors/imageoverlaybase.h>
 #include <modules/base/processors/imagesubsetbase.h>
+#include <modules/base/interaction/splitterinteraction.h>
+#include <modules/base/properties/splitterproperty.h>
 
 #include <optional>
 
@@ -101,6 +104,41 @@ public:
 private:
     ShaderSource shader_;
     ShaderSource noise_;
+};
+
+class IVW_MODULE_BASEWEBGPU_API SplitImage : public RenderProcessor {
+public:
+    explicit SplitImage(InviwoApplication* app);
+    static const ProcessorInfo processorInfo_;
+    const ProcessorInfo& getProcessorInfo() const override;
+    void process() override;
+
+private:
+    ImageInport first_{"inputA", true};
+    ImageInport second_{"inputB", true};
+    ImageOutport output_{"outport"};
+    OptionProperty<splitter::Direction> direction_;
+    FloatProperty position_{"splitPosition",
+                            "Split Position",
+                            0.5f,
+                            {0.f, ConstraintBehavior::Immutable},
+                            {1.f, ConstraintBehavior::Immutable}};
+    SplitterProperty handle_{"handlebarWidget", "Handle Bar", true, splitter::Style::Handle};
+    SplitterInteraction interaction_{this};
+    ShaderSource shader_;
+    ShaderSource noise_;
+    ShaderSource splitter_;
+};
+
+class IVW_MODULE_BASEWEBGPU_API ImageOverlay : public ImageOverlayBase {
+public:
+    explicit ImageOverlay(InviwoApplication* app);
+    static const ProcessorInfo processorInfo_;
+    const ProcessorInfo& getProcessorInfo() const override;
+    void process() override;
+
+private:
+    ShaderSource shader_;
 };
 
 }  // namespace inviwo::webgpu

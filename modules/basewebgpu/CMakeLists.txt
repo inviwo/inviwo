@@ -48,6 +48,7 @@ set(WGSL_FILES
     wgsl/raycasting.wgsl
     wgsl/resample.wgsl
     wgsl/slice.wgsl
+    wgsl/splitter.wgsl
     wgsl/stencil.wgsl
 )
 source_group("WGSL" FILES ${WGSL_FILES})

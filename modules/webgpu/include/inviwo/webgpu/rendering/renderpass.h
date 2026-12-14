@@ -47,6 +47,10 @@ struct Allocation;
 
 enum class Topology { Triangles, TriangleStrip, Points, Lines, LineStrip };
 enum class CullMode { None, Front, Back };
+// Replace writes the fragment depth unconditionally. Disabled leaves depth intact.
+enum class DepthMode { Nearest, Farthest, Replace, Disabled };
+// SourceAlpha uses the source alpha factor for all four components, as in ImageOverlayGL.
+enum class BlendMode { Disabled, SourceOver, SourceAlpha };
 
 struct RenderTarget {
     LayerWebGPU& color;
@@ -74,9 +78,8 @@ struct Draw {
     const BufferWebGPU* indices = nullptr;
     Topology topology = Topology::Triangles;
     CullMode cull = CullMode::None;
-    bool depthTest = true;
-    bool farthest = false;
-    bool blend = false;
+    DepthMode depth = DepthMode::Nearest;
+    BlendMode blend = BlendMode::Disabled;
     uint32_t instances = 1;
     bool clear = true;
     vec4 clearColor{0.0f};

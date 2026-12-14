@@ -81,7 +81,7 @@ void MeshDrawerWebGPU::draw(const MeshWebGPU& mesh, std::span<const Input> input
     if (draw.clear)
         webgpu::render(target, {.label = draw.label,
                                 .shader = {},
-                                .farthest = draw.farthest,
+                                .depth = draw.depth,
                                 .clearColor = draw.clearColor});
 }
 

@@ -36,8 +36,11 @@
 #include <inviwo/core/datastructures/image/image.h>
 #include <inviwo/core/datastructures/image/layer.h>
 #include <inviwo/core/interaction/events/mouseevent.h>
+#include <inviwo/core/interaction/events/pickingevent.h>
 #include <inviwo/core/interaction/events/resizeevent.h>
 #include <inviwo/core/interaction/events/touchevent.h>
+#include <inviwo/core/interaction/pickingaction.h>
+#include <inviwo/core/interaction/pickingmanager.h>
 
 #include <array>
 #include <limits>
@@ -57,11 +60,14 @@ public:
     }
     void process() override {}
     void propagateEvent(Event* event, Outport*) override {
-        if (const auto* e = event->getAs<ResizeEvent>()) requested = e->size();
+        if (const auto* e = event->getAs<ResizeEvent>()) {
+            requested = e->size();
+            ++resizeCount;
+        }
         if (const auto* e = event->getAs<MouseEvent>()) {
             canvas = e->canvasSize();
             pos = e->pos();
-            event->markAsUsed();
+            if (consume) event->markAsUsed();
         }
     }
 
@@ -86,8 +92,10 @@ public:
     }
     ImageOutport port{"image", false};
     size2_t requested{0};
+    int resizeCount = 0;
     uvec2 canvas{0};
     dvec2 pos{0};
+    bool consume = true;
 };
 
 using WebGPUViews = WebGPUFixture;
@@ -307,6 +315,191 @@ TEST_F(WebGPUViews, Layout) {
     EXPECT_EQ(out.getData()->readPixel({5, 1}, LayerType::Picking), dvec4(0));
     EXPECT_EQ(out.getData()->readPixel({5, 1}, LayerType::Depth).x, 1.0);
     EXPECT_EQ(out.getData()->readPixel({5, 1}, LayerType::Color).a, 255);
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
+
+TEST_F(WebGPUViews, SplitImagesAndDrag) {
+    Source a, b;
+    a.fill(1)->getColorLayer()->setInterpolation(InterpolationType::Nearest);
+    b.fill(2)->getColorLayer()->setInterpolation(InterpolationType::Nearest);
+    SplitImage split{app.get()};
+    split.getInport("inputA")->connectTo(&a.port);
+    split.getInport("inputB")->connectTo(&b.port);
+    auto& out = dynamic_cast<ImageOutport&>(*split.getOutport("outport"));
+    ImageInport sink{"sink"};
+    ResizeEvent resize{{64, 32}};
+    out.propagateEvent(&resize, &sink);
+    EXPECT_EQ(a.requested, size2_t(64, 32));
+    EXPECT_EQ(b.requested, size2_t(64, 32));
+    auto& handle = *split.getProperty<SplitterProperty>("handlebarWidget");
+    auto& position = *split.getProperty<FloatProperty>("splitPosition");
+    auto& dir = *split.getProperty<OptionProperty<splitter::Direction>>("splitDirection");
+    position.set(0.75f);
+    split.process();
+    const auto stats = runtime->transferStats();
+    const auto idAt = [&](size_t x, size_t y) {
+        return out.getData()->readPixel({x, y}, LayerType::Picking);
+    };
+    // Both halves sample the full grid, including at a noncentral split.
+    EXPECT_EQ(idAt(30, 10), dvec4(1, 0, 3, 255));
+    EXPECT_EQ(idAt(60, 10), dvec4(2, 1, 3, 255));
+    const auto picked = idAt(48, 16);
+    const auto id = PickingManager::colorToIndex(uvec3{picked});
+    ASSERT_NE(id, 0);
+    const auto* action = PickingManager::getPtr()->getPickingActionFromIndex(id);
+    ASSERT_NE(action, nullptr);
+    EXPECT_EQ(out.getData()->readPixel({48, 16}, LayerType::Depth).x, 0.5);
+    const auto send = [&](InteractionEvent& input, PickingState state) {
+        PickingEvent event{action,
+                           &input,
+                           state,
+                           PickingPressState::Move,
+                           PickingPressItem::Primary,
+                           PickingHoverState::Move,
+                           PickingPressItem::Primary,
+                           id,
+                           id,
+                           id,
+                           id,
+                           {0, 0, 0},
+                           {0, 0, 0}};
+        split.propagateEvent(&event, &out);
+        return event.hasBeenUsed();
+    };
+    MouseEvent drag{MouseButton::Left,          MouseState::Move, MouseButton::Left,
+                    KeyModifiers{flags::empty}, {0.25, 0.5},      {64, 32}};
+    send(drag, PickingState::Started);
+    EXPECT_TRUE(send(drag, PickingState::Updated));
+    EXPECT_EQ(position.get(), 0.25f);
+    split.process();
+    EXPECT_EQ(idAt(16, 16), picked);
+    EXPECT_EQ(out.getData()->readPixel({34, 16}, LayerType::Color).r, 255);
+    send(drag, PickingState::Finished);
+    dir.setSelectedIdentifier("horizontal");
+    handle.style_.setSelectedValue(splitter::Style::Divider);
+    split.process();
+    EXPECT_EQ(idAt(32, 24), picked);
+    TouchDevice device;
+    TouchEvent touch{
+        {TouchPoint{1, TouchState::Updated, {0.5, 0.25}, {0.5, 0.75}, {0.5, 0.75}, {64, 32}, 1}},
+        &device,
+        KeyModifiers{flags::empty}};
+    EXPECT_TRUE(send(touch, PickingState::Updated));
+    EXPECT_EQ(position.get(), 0.75f);
+    handle.style_.setSelectedValue(splitter::Style::Line);
+    split.process();
+    EXPECT_EQ(idAt(32, 8), picked);
+    handle.style_.setSelectedValue(splitter::Style::Invisible);
+    split.process();
+    EXPECT_EQ(idAt(32, 8), picked);
+    EXPECT_EQ(out.getData()->readPixel({32, 8}, LayerType::Color).b, 1);
+    handle.setChecked(false);
+    split.process();
+    EXPECT_EQ(idAt(32, 7), dvec4(2, 1, 3, 255));
+    EXPECT_EQ(idAt(32, 8), dvec4(1, 1, 3, 255));
+    EXPECT_EQ(runtime->transferStats().renderPipelines, stats.renderPipelines);
+    position.set(0.f);
+    split.process();
+    EXPECT_EQ(idAt(0, 31).x, 2);
+    split.getInport("inputB")->disconnectFrom(&b.port);
+    split.process();
+    EXPECT_EQ(idAt(0, 31), dvec4(0));
+    EXPECT_EQ(out.getData()->readPixel({0, 31}, LayerType::Depth).x, 1.0);
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
+
+TEST_F(WebGPUViews, OverlayBorderClippingAndEvents) {
+    Source main, inset;
+    auto image = main.fill(1);
+    auto overlay = inset.fill(8);
+    const std::array<vec4, 4> colors{vec4{1, 0, 0, 0}, vec4{0, 1, 0, 1}, vec4{0, 0, 1, 0.5f},
+                                     vec4{1, 1, 0, 1}};
+    overlay->getColorLayer()->getEditableRepresentation<LayerWebGPU>()->upload(
+        std::as_bytes(std::span{colors}));
+    ImageOverlay proc{app.get()};
+    proc.getInport("inport")->connectTo(&main.port);
+    proc.getInport("overlay")->connectTo(&inset.port);
+    auto& out = dynamic_cast<ImageOutport&>(*proc.getOutport("outport"));
+    ImageInport sink{"sink"};
+    ResizeEvent resize{{8, 8}};
+    out.propagateEvent(&resize, &sink);
+    auto& config = *proc.getProperty<ImageOverlayProperty>("overlay");
+    config.getProperty<FloatVec2Property>("position")->set(vec2{0.5f});
+    config.getProperty<FloatVec2Property>("size")->set(vec2{0.25f});
+    auto& mode = *config.getProperty<OptionProperty<ImageOverlayProperty::BlendMode>>("blendMode");
+    auto& border = *proc.getProperty<BoolCompositeProperty>("border");
+    border.getProperty<IntProperty>("borderWidth")->set(1);
+    proc.process();
+    ASSERT_EQ(config.getViewport(), ivec4(3, 3, 2, 2));
+    EXPECT_EQ(main.requested, size2_t(8));
+    EXPECT_EQ(inset.requested, size2_t(2));
+    const auto requests = inset.resizeCount;
+    const auto pixel = [&](size_t x, size_t y, LayerType layer) {
+        return out.getData()->readPixel({x, y}, layer);
+    };
+    EXPECT_EQ(pixel(2, 3, LayerType::Color), dvec4(0, 0, 0, 255));
+    EXPECT_EQ(pixel(2, 3, LayerType::Picking), dvec4(0));
+    EXPECT_EQ(pixel(2, 3, LayerType::Depth).r, 1.0);
+    // A fully transparent source leaves all three underlying values untouched.
+    EXPECT_EQ(pixel(3, 3, LayerType::Picking).r, 1);
+    EXPECT_EQ(pixel(3, 3, LayerType::Depth).r, 1.0 / 16);
+    EXPECT_EQ(pixel(4, 3, LayerType::Color), dvec4(0, 255, 0, 255));
+    EXPECT_EQ(pixel(4, 3, LayerType::Picking), dvec4(8, 1, 3, 255));
+    EXPECT_EQ(pixel(4, 3, LayerType::Depth).r, 9.0 / 16);
+    EXPECT_NEAR(pixel(3, 4, LayerType::Color).b, 128, 1);
+    EXPECT_EQ(pixel(3, 4, LayerType::Picking), dvec4(8, 2, 3, 255));
+    mode.setSelectedIdentifier("replace");
+    proc.process();
+    EXPECT_EQ(pixel(3, 3, LayerType::Color), dvec4(255, 0, 0, 0));
+    EXPECT_EQ(pixel(3, 3, LayerType::Picking).r, 8);
+    EXPECT_EQ(pixel(3, 3, LayerType::Depth).r, 0.5);
+
+    const auto move = [&](dvec2 p) {
+        MouseEvent event{MouseButton::None,          MouseState::Move, MouseButtons{flags::empty},
+                         KeyModifiers{flags::empty}, p / 7.0,          {8, 8}};
+        main.canvas = inset.canvas = uvec2{0};
+        proc.propagateEvent(&event, &out);
+    };
+    move({4, 3});
+    EXPECT_EQ(main.canvas, uvec2(8));
+    EXPECT_EQ(inset.canvas, uvec2(0));
+    proc.getProperty<BoolProperty>("overlayInteraction")->set(true);
+    move({4, 3});
+    EXPECT_EQ(main.canvas, uvec2(0));
+    EXPECT_EQ(inset.pos, dvec2(1, 0));
+    EXPECT_EQ(inset.canvas, uvec2(2));
+    inset.consume = false;
+    move({3, 3});
+    EXPECT_EQ(main.canvas, uvec2(0));
+    proc.getProperty<BoolProperty>("passTroughEvent")->set(true);
+    move({3, 3});
+    EXPECT_EQ(main.canvas, uvec2(8));
+    EXPECT_EQ(inset.canvas, uvec2(2));
+    border.setChecked(false);
+    config.getProperty<FloatVec2Property>("position")->set({0.f, 0.f});
+    proc.process();
+    ASSERT_EQ(config.getViewport(), ivec4(-1, 7, 2, 2));
+    EXPECT_EQ(inset.resizeCount, requests);
+    EXPECT_EQ(pixel(0, 7, LayerType::Color), dvec4(0, 255, 0, 255));
+    EXPECT_EQ(pixel(0, 7, LayerType::Picking), dvec4(8, 1, 3, 255));
+    EXPECT_EQ(pixel(1, 7, LayerType::Picking).r, 1);
+    move({0, 7});
+    EXPECT_EQ(inset.pos, dvec2(1, 0));
+    using Positioning = OptionProperty<ImageOverlayProperty::Positioning>;
+    config.getProperty<Positioning>("positioningMode")->setSelectedIdentifier("absolute");
+    config.getProperty<Positioning>("sizeMode")->setSelectedIdentifier("absolute");
+    config.getProperty<IntVec2Property>("absoluteSize")->set({4, 2});
+    config.getProperty<IntVec2Property>("absolutePos")->set({30, 30});
+    EXPECT_EQ(inset.requested, size2_t(4, 2));
+    proc.process();
+    EXPECT_EQ(pixel(0, 7, LayerType::Picking).r, 1);
+    proc.getProperty<BoolProperty>("enabled")->set(false);
+    proc.process();
+    EXPECT_EQ(out.getData(), image);
+    proc.getProperty<BoolProperty>("enabled")->set(true);
+    proc.process();
+    EXPECT_EQ(out.getDimensions(), size2_t(8));
+    EXPECT_EQ(image->getDimensions(), size2_t(2));
     EXPECT_EQ(runtime->transferStats().downloads, 0);
 }
 

@@ -1,10 +1,11 @@
 struct Params {
-    viewport: vec4u,
+    viewport: vec4i,
     region: vec4u,
     channels: vec4u,
     wrapping: vec2u,
     mode: u32,
-    padding: u32,
+    blend: u32,
+    border: vec4f,
 }
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var image: texture_2d<f32>;
@@ -50,15 +51,20 @@ fn bicubic(p: vec2f) -> vec4f {
 }
 
 @fragment fn fragment(@builtin(position) pos: vec4f) -> Result {
-    let p = vec2u(pos.xy) - params.viewport.xy;
+    let offset = vec2i(pos.xy) - params.viewport.xy;
+    if (any(offset < vec2i(0)) || any(offset >= params.viewport.zw)) {
+        return Result(params.border, vec4f(0), 1.0);
+    }
+    let p = vec2u(offset);
+    let size = vec2u(params.viewport.zw);
     // Address IDs and depth at the same nearest texel. Never interpolate IDs.
     let n = params.region.zw;
-    let q = params.region.xy + ((2u * p + vec2u(1)) * n) / (2u * params.viewport.zw);
+    let q = params.region.xy + ((2u * p + vec2u(1)) * n) / (2u * size);
     let center = vec2f(p) + vec2f(0.5);
     var v: vec4f;
     if (params.mode == 2u) {
         v = bicubic(center);
-    } else if (params.mode == 0u || all(n == params.viewport.zw)) {
+    } else if (params.mode == 0u || all(n == size)) {
         v = textureLoad(image, q, 0);
     } else {
         v = bilinear(center);
@@ -66,5 +72,6 @@ fn bicubic(p: vec2f) -> vec4f {
     let values = array(v.r, v.g, v.b, v.a, 0.0, 1.0);
     let ch = params.channels;
     let color = vec4f(values[ch.r], values[ch.g], values[ch.b], values[ch.a]);
+    if (params.blend != 0u && color.a == 0.0) { discard; }
     return Result(color, textureLoad(ids, q, 0), textureLoad(depths, q, 0));
 }

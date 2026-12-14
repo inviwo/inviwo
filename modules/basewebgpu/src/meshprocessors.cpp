@@ -128,8 +128,8 @@ void drawMesh(ShaderSource& shader, Image& image, const Mesh& mesh, const dmat4&
                             .shader = source,
                             .uniforms = uniforms(params),
                             .cull = style.cull,
-                            .depthTest = style.depth,
-                            .blend = style.blend,
+                            .depth = style.depth ? DepthMode::Nearest : DepthMode::Disabled,
+                            .blend = style.blend ? BlendMode::SourceOver : BlendMode::Disabled,
                             .clear = false});
 }
 
@@ -303,15 +303,16 @@ void EntryExitPoints::process() {
         auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
         RenderTarget target{dst.editableLayer(LayerType::Color),
                             &dst.editableLayer(LayerType::Depth)};
+        const auto depth = farthest ? DepthMode::Farthest : DepthMode::Nearest;
         if (gpu.vertices().empty()) {
-            render(target, {.label = "Empty WebGPU proxy", .shader = {}, .farthest = farthest});
+            render(target, {.label = "Empty WebGPU proxy", .shader = {}, .depth = depth});
         } else {
             MeshDrawerWebGPU::draw(gpu, attributes, target,
                                    {.label = endpoints_.label(),
                                     .shader = endpoints_.source(),
                                     .uniforms = uniforms(dataToClip),
                                     .cull = farthest != mirrored ? CullMode::Front : CullMode::Back,
-                                    .farthest = farthest});
+                                    .depth = depth});
         }
         return image;
     };
