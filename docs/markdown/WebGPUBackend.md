@@ -14,9 +14,9 @@ and exercises synchronous compute in a headless test. The
 uses a direct WebGPU drawer. The optional
 [WebGPUQt module](../../modules/webgpuqt/readme.md) provides
 [native macOS presentation](#phase-5a-results).
-The [first common workflows](#phase-6-common-workflows) include two self-contained
+The [first common workflows](#phase-6-common-workflows) include three self-contained
 examples, image processing and interactive views. BaseWebGPU now registers
-39 experimental processors.
+41 experimental processors.
 The inventory below describes the wider migration. A registration can still
 have a smaller supported feature set than its BaseGL counterpart.
 
@@ -26,7 +26,8 @@ The example generates its own 96³ vector field. Rotate the camera on the
 canvas or change the transfer function on the analytic raycaster.
 In [Tornado speed and axial slice](../../modules/basewebgpu/data/workspaces/webgpu-tornado-views.inv),
 drag in the left pane to rotate the volume and scroll over the right pane to
-step through the slices.
+step through the slices. In [Tornado comparison](../../modules/basewebgpu/data/workspaces/webgpu-tornado-compare.inv),
+drag the divider to compare color and grayscale, then scroll inside the inset.
 
 ## Recommendation
 
@@ -129,8 +130,9 @@ IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web \
     --no-tests=error --output-on-failure --timeout 120
 ```
 
-The Qt tests briefly open windows. Set `IVW_WEBGPU_TORNADO_PNG` and
-`IVW_WEBGPU_VIEWS_PNG` to absolute file paths to keep the exported frames.
+The Qt tests briefly open windows. Set `IVW_WEBGPU_TORNADO_PNG`,
+`IVW_WEBGPU_VIEWS_PNG` and `IVW_WEBGPU_COMPARE_PNG` to absolute file paths
+to keep the exported frames.
 The default configuration
 uses editable WGSL files. Set `IVW_CFG_EMBED_SHADERS=ON` at configure time
 to package the shader sources in the module.
@@ -1016,7 +1018,11 @@ The [layout processor base](../../modules/base/src/processors/imagelayoutbase.cp
 in Base owns all eight layouts, active connections, splitter properties and
 per-view resize requests. [ViewManager](../../modules/base/src/viewmanager.cpp)
 translates mouse, wheel, gesture, touch and picking events. A one-pixel axis
-maps to zero. A drag stays with the pressed view through release. BaseGL
+maps to zero. A drag stays with the pressed view through release. A canceled
+gesture releases its view. Touch contacts are routed individually so a
+finger over an inset can move independently of one on the main image.
+The [routing tests](../../modules/base/tests/unittests/viewmanager-test.cpp)
+include the last pixel of a view and two simultaneous touches. BaseGL
 continues to expose its existing class identifiers and a forwarding header for
 `ViewManager`. Rebuild dependent modules when updating the shared libraries.
 
@@ -1047,18 +1053,80 @@ mouse events to opposite sides of the boundary, checks source coordinates
 and scrolls from plane 48 to 49 without rerendering the left view. These
 edits require no new render pipelines or full image downloads.
 
-Further work includes overlays, draggable splitters, additional slice
-controls, illumination, raycasting components and specialized geometry.
-Both examples use explicit WebGPU identifiers. Existing GL workspaces keep
-their original processors.
+#### Split comparison and overlays
+
+**Split Image** requests the full canvas size from both inputs. Clipping the
+two draws at the divider keeps corresponding pixels aligned. A vertical split
+reveals the first input from the left. A horizontal split reveals it from
+the top. An empty input uses the same noise pass as Image Layout.
+
+Base owns the [splitter property](../../modules/base/include/modules/base/properties/splitterproperty.h)
+and [interaction](../../modules/base/src/interaction/splitterinteraction.cpp).
+The property retains its original class identifier. BaseGL keeps forwarding
+headers. A single WebGPU [fragment shader](../../modules/basewebgpu/wgsl/splitter.wgsl)
+computes the antialiased line, round-ended handle, hover arrows and picking
+area in pixels. An invisible handle still receives picks. Disabling the
+widget removes the picking area. Mouse and touch both use normalized drag
+positions. The GL comparison checks the exposed image pixels in both
+orientations with the handle disabled. The WebGPU tests check the handle
+styles, ID and dragging separately. The editor comparison below includes
+two visible handles.
+
+**Image Overlay** shares the [viewport and routing code](../../modules/base/src/processors/imageoverlaybase.cpp)
+with BaseGL. The processor has one main image and one optional overlay.
+Position and size can each be relative or absolute. The anchor uses
+coordinates from −1 to 1. The property converts the top-left position into
+an image rectangle with a bottom-left origin. Source sampling uses this
+original rectangle even when the viewport clips it. Moving the overlay
+without changing its extent reuses the upstream image. When an upstream
+connection changes, the canvas repeats its size request. Forward the inset
+size even if it is unchanged so newly connected processors receive it.
+Skipping this step left the entry and exit images at 1 × 1 in the lower
+inset of `imageoverlaymulti`.
+
+Replace writes overlay color, depth and picking even for a transparent
+pixel. Blend discards a fully transparent overlay pixel. Otherwise it uses
+BaseGL's source alpha factor on all four color components and replaces depth
+and picking. Borders have depth one and picking ID zero. The [render pass](../../modules/webgpu/include/inviwo/webgpu/rendering/renderpass.h)
+uses explicit depth and blend modes in the pipeline key. Picking IDs bypass
+color blending. WebGPU consumers of the experimental `Draw` API should use
+`DepthMode` and `BlendMode` in place of its previous boolean flags.
+
+The [comparison workspace](../../modules/basewebgpu/data/workspaces/webgpu-tornado-compare.inv)
+branches a single raycast into color and grayscale. It overlays a separate
+slice in the lower right. At both Qt scales, native mouse events move the
+divider from 50% to 25% of the image width. The picking ID follows the
+handle. Scrolling the inset changes plane 48 to 47 while retaining the
+raycast image. Neither edit needs a full image download or a new pipeline.
+
+#### Editor comparisons on macOS
+
+The editor rendered three [BaseGL regression workspaces](../../modules/basegl/tests/regression)
+and temporary copies with the corresponding WebGPU layout processors and
+canvas. The copies retained the upstream processors, including the GL
+raycasters for the overlay example. The comparison used decoded 8-bit RGBA
+values. The last two columns give the largest absolute difference in any channel.
+
+| Workspace | Dimensions | Local GL vs. WebGPU | Saved reference vs. local GL |
+|---|---|---:|---:|
+| [multilayout](../../modules/basegl/tests/regression/multilayout/multilayout.inv) | 286 × 280 | 0 | 0 |
+| [splitimage](../../modules/basegl/tests/regression/splitimage/splitimage.inv) | 256 × 256 | 1 | 1 |
+| [imageoverlaymulti](../../modules/basegl/tests/regression/imageoverlaymulti/imageoverlaymulti.inv) | 512 × 512 | 0 | 3 |
 
 The [desktop test selection](#build-and-distribution) passed ten CTest
-targets on the M1, covering 885 GoogleTest cases including Core, Base and
+targets on the M1, covering 889 GoogleTest cases including Core, Base and
 OpenGL, plus the editor startup test. Running the editor directly with
 `--workspace`, `--snapshot` and `--quit` reproduced the Qt tests' tornado
-PNGs byte for byte without plugin path overrides. The
-file-backed BaseWebGPU suite ran 33 tests. The embedded build passed the
-other 32 cases and excludes the file observer test.
+PNGs byte for byte without plugin path overrides. The file-backed BaseWebGPU
+suite ran 35 tests, including the repeated resize check. An earlier run with
+embedded shaders passed all 34 applicable cases, the Base tests, the BaseGL
+comparison and both Qt display scales. It excluded the file observer test
+and preceded the resize fix.
+
+Further work includes row, column and grid layouts, additional slice controls,
+illumination, raycasting components and specialized geometry. The examples
+use explicit WebGPU identifiers. Existing GL workspaces keep their original
+processors.
 
 ### Suggested merge order
 
@@ -1135,7 +1203,8 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Implement `SplitImage` and `ImageOverlayGL`
-counterparts. Use the shared view handling for source selection and test
-drag capture, divider picking, clipping and overlay depth against BaseGL.
-Then apply the same interaction tests to row, column and grid layouts.
+**Next implementation step.** Separate the CPU input selection and arrangement
+in [columnrowlayout.cpp](../../modules/basegl/src/processors/imageprocessing/columnrowlayout.cpp)
+from GL drawing. Reuse it for row, column and grid layouts. Test resizing,
+sorting, dynamic connections and splitter picking with both image sequences
+and multiple input ports. Keep labels dependent on the planned font support.

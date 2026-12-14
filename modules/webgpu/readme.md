@@ -82,6 +82,12 @@ triangle. Bind uniform data at group 0, binding 0, followed by textures from
 binding 1. The runtime caches graphics pipelines per device and reports render
 passes, pipeline builds and pixel queries through `transferStats()`.
 
+The optional `Draw::viewport` sets the viewport and scissor together in image
+pixels. A clear covers the entire target. Use `clear = false` for later panes.
+`DepthMode` selects nearest, farthest, unconditional replacement or disabled
+depth writes. `BlendMode` selects replacement, source-over or source alpha
+weighting on all color components. Picking IDs always bypass blending.
+
 ## Meshes
 
 `MeshWebGPU` groups the mesh's vertex and index buffers. Call

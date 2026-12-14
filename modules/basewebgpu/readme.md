@@ -16,6 +16,11 @@ plane 48 of 96. Edit **Vertical Split** on **Volume and slice** to change the
 width of each pane. **Voxel resolution** requests a 96 × 96 slice, then
 scales it to the pane before the transfer function colors it.
 
+Open [Tornado comparison](data/workspaces/webgpu-tornado-compare.inv)
+to compare color and grayscale at the same camera position. Drag the central
+handle across the volume. Scroll inside the lower-right inset to change its
+slice without moving the camera.
+
 ## Local build
 
 ```sh
@@ -131,11 +136,14 @@ fresh depth and picking. A one-pixel kernel leaves the color unchanged.
 | **Image Scaling** | Request a smaller or larger image upstream, then scale it to the output size. At 200% a 640 × 320 view requests 320 × 160. **Absolute** fixes the upstream resolution. Disabled and 100% modes pass the input through. |
 | **Image Subset** | Select X and Y pixel ranges. The end of each range is exclusive. Drag with the left mouse button, one finger on a touch screen or two on a trackpad to pan within the source. |
 | **Image Layout** | Connect images in pane order. Use a single view, horizontal or vertical splits, a four-way split, either three-plus-one arrangement or equal rows or columns. Empty panes show grayscale noise. |
+| **Split Image** | Compare aligned images at full size. The first input is on the left or top. Select a handle, divider, line or invisible drag area. Disable **Handle Bar** to remove the pickable divider. |
+| **Image Overlay** | Add one inset with an optional border. Set size and position independently in pixels or relative to the main image. **Overlay Interaction** routes pointer events inside the inset to its input. Enable **Pass Events on to Main View** to forward unhandled events. |
 
 These processors sample the first color layer of a UInt8 or Float32 image.
 They copy depth and picking from the same nearest source pixel. Resampling,
-scaling and cropping preserve the source color format. Layout produces RGBA
-UInt8. A full-size crop passes the original image through with all its layers.
+scaling and cropping preserve the source color format. Layout, split and
+overlay rendering produce RGBA UInt8. A full-size crop passes the original
+image through with all its layers.
 
 ## Mesh rendering
 
