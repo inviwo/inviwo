@@ -48,6 +48,7 @@
 #include <modules/qtwidgets/tf/tfeditorisovalue.h>
 #include <modules/qtwidgets/tf/tfeditorprimitive.h>
 #include <modules/qtwidgets/tf/tfpropertyconcept.h>
+#include <modules/qtwidgets/tf/resampletf.h>
 #include <modules/qtwidgets/tf/tfutils.h>
 
 #include <inviwo/core/io/serialization/serializer.h>
@@ -83,6 +84,7 @@
 #include <QTransform>
 #include <QWidget>
 #include <Qt>
+
 #include <fmt/base.h>
 #include <glm/common.hpp>
 #include <glm/vec2.hpp>
@@ -376,6 +378,12 @@ void TFEditor::keyReleaseEvent(QKeyEvent* keyEvent) {
     QGraphicsScene::keyReleaseEvent(keyEvent);
 }
 
+namespace {
+
+
+
+}  // namespace
+
 void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
     const auto pos(e->scenePos());
     auto* const primitiveUnderMouse = getTFPrimitiveItemAt(pos);
@@ -517,6 +525,9 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
         transformMenu->addSeparator();
         const auto* flipPositions = transformMenu->addAction("&Horizontal Flip");
         const auto* interpolateAlpha = transformMenu->addAction("&Interpolate Alpha");
+        transformMenu->addSeparator();
+        auto* resample = transformMenu->addAction("Resample...");
+        auto* editResample = transformMenu->addAction("Edit Resample...");
 
         connect(distributeAlphaEvenly, &QAction::triggered, this, [this]() {
             const NetworkLock lock(concept_->getProperty());
@@ -567,6 +578,33 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
             const NetworkLock lock(concept_->getProperty());
             util::interpolateAlpha(getAllOrSelectedPrimitives());
         });
+
+        if (auto* tfProp = concept_->getTFProperty()) {
+            resample->setEnabled(true);
+            connect(resample, &QAction::triggered, this, [tfProp, e]() {
+                auto resample = new ResampleTF(*tfProp, e->widget());
+                resample->setWindowModality(Qt::WindowModal);
+                resample->setModal(false);
+                resample->setAttribute(Qt::WA_DeleteOnClose);
+                resample->open();
+            });
+
+            if (auto state = ResampleTF::load(*tfProp)) {
+                editResample->setEnabled(true);
+                connect(editResample, &QAction::triggered, this, [e, tfProp, s = *state]() {
+                    auto resample = new ResampleTF(s, *tfProp, e->widget());
+                    resample->setWindowModality(Qt::WindowModal);
+                    resample->setModal(false);
+                    resample->setAttribute(Qt::WA_DeleteOnClose);
+                    resample->open();
+                });
+            } else {
+                editResample->setEnabled(false);
+            }
+        } else {
+            resample->setEnabled(false);
+            editResample->setEnabled(false);
+        }
     }
 
     menu.addSeparator();
@@ -1104,13 +1142,13 @@ bool TFEditor::handleMoveSelection(QKeyEvent* event) {
     QPointF delta;
     switch (k) {
         case Qt::Key_Left:
-        case 'J':           delta = QPointF(-viewDependentOffset().x, 0.0f); break;
+        case 'J': delta = QPointF(-viewDependentOffset().x, 0.0f); break;
         case Qt::Key_Right:
-        case 'L':           delta = QPointF(viewDependentOffset().x, 0.0f); break;
+        case 'L': delta = QPointF(viewDependentOffset().x, 0.0f); break;
         case Qt::Key_Up:
-        case 'I':           delta = QPointF(0.0f, viewDependentOffset().y); break;
+        case 'I': delta = QPointF(0.0f, viewDependentOffset().y); break;
         case Qt::Key_Down:
-        case 'K':           delta = QPointF(0.0f, -viewDependentOffset().y); break;
+        case 'K': delta = QPointF(0.0f, -viewDependentOffset().y); break;
     }
 
     constexpr double stepUpScalingFactor = 5.0;

@@ -157,7 +157,7 @@ InviwoCore::InviwoCore(InviwoApplication* app)
                                      size_t, size2_t, size3_t, size4_t,
                                      float, vec2, vec3, vec4, mat2, mat3, mat4,
                                      double, dvec2, dvec3, dvec4, dmat2, dmat3, dmat4,
-                                     bool, std::string>;
+                                     bool, std::string, std::pmr::string>;
     // clang-format on
     util::for_each_type<MetaDataTypes>{}(
         [&]<typename T>() { registerMetaData(std::make_unique<MetaDataType<T>>()); });
