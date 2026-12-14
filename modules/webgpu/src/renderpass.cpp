@@ -68,7 +68,8 @@ wgpu::VertexFormat vertexFormat(DataFormatId format) {
         case DataFormatId::Vec2Float32: return F::Float32x2;
         case DataFormatId::Vec3Float32: return F::Float32x3;
         case DataFormatId::Vec4Float32: return F::Float32x4;
-        default: throw Exception("WebGPU vertex attributes require Float32 data");
+        case DataFormatId::UInt32:      return F::Uint32;
+        default: throw Exception("WebGPU vertex attributes require Float32 or UInt32 data");
     }
 }
 
@@ -77,6 +78,7 @@ wgpu::RenderPipeline pipeline(Device& state, RenderTarget target, const Draw& dr
     std::string key = fmt::format("{}-{}-{}-{}-{}", static_cast<int>(format),
                                   target.depth != nullptr, target.picking != nullptr,
                                   static_cast<int>(draw.topology), draw.indices != nullptr);
+    key += fmt::format("-{}-{}-{}", static_cast<int>(draw.cull), draw.depthTest, draw.blend);
     std::vector<wgpu::VertexAttribute> attrs(draw.attributes.size());
     std::vector<wgpu::VertexBufferLayout> layouts(draw.attributes.size());
     for (size_t i = 0; i < attrs.size(); ++i) {
@@ -109,12 +111,24 @@ wgpu::RenderPipeline pipeline(Device& state, RenderTarget target, const Draw& dr
     desc.vertex.bufferCount = layouts.size();
     desc.vertex.buffers = layouts.data();
     desc.primitive.topology = topology(draw.topology);
+    // Offscreen vertex shaders negate clip Y to keep Inviwo's bottom row first.
+    desc.primitive.frontFace = wgpu::FrontFace::CW;
+    if (draw.cull == CullMode::Front) desc.primitive.cullMode = wgpu::CullMode::Front;
+    if (draw.cull == CullMode::Back) desc.primitive.cullMode = wgpu::CullMode::Back;
     if (draw.indices &&
         (draw.topology == Topology::TriangleStrip || draw.topology == Topology::LineStrip)) {
         desc.primitive.stripIndexFormat = wgpu::IndexFormat::Uint32;
     }
     std::array<wgpu::ColorTargetState, 2> targets{};
     targets[0].format = format;
+    wgpu::BlendState blend{};
+    if (draw.blend) {
+        blend.color.srcFactor = wgpu::BlendFactor::SrcAlpha;
+        blend.color.dstFactor = wgpu::BlendFactor::OneMinusSrcAlpha;
+        blend.alpha.srcFactor = wgpu::BlendFactor::One;
+        blend.alpha.dstFactor = wgpu::BlendFactor::OneMinusSrcAlpha;
+        targets[0].blend = &blend;
+    }
     targets[1].format = wgpu::TextureFormat::RGBA8Unorm;
     wgpu::FragmentState fragment{};
     fragment.module = module;
@@ -125,8 +139,9 @@ wgpu::RenderPipeline pipeline(Device& state, RenderTarget target, const Draw& dr
     wgpu::DepthStencilState depth{};
     if (target.depth) {
         depth.format = wgpu::TextureFormat::Depth32Float;
-        depth.depthCompare = wgpu::CompareFunction::LessEqual;
-        depth.depthWriteEnabled = true;
+        depth.depthCompare =
+            draw.depthTest ? wgpu::CompareFunction::LessEqual : wgpu::CompareFunction::Always;
+        depth.depthWriteEnabled = draw.depthTest;
         desc.depthStencil = &depth;
     }
     auto result = state.device.CreateRenderPipeline(&desc);
@@ -252,9 +267,9 @@ void render(RenderTarget target, const Draw& draw) {
         }
         if (draw.indices) {
             pass.SetIndexBuffer(draw.indices->resource().buffer, wgpu::IndexFormat::Uint32);
-            pass.DrawIndexed(static_cast<uint32_t>(draw.indices->getSize()));
+            pass.DrawIndexed(static_cast<uint32_t>(draw.indices->getSize()), draw.instances);
         } else {
-            pass.Draw(static_cast<uint32_t>(count));
+            pass.Draw(static_cast<uint32_t>(count), draw.instances);
         }
     }
     pass.End();

@@ -4,6 +4,7 @@ set(HEADER_FILES
     include/inviwo/basewebgpu/basewebgpumodule.h
     include/inviwo/basewebgpu/basewebgpumoduledefine.h
     include/inviwo/basewebgpu/processors/imageprocessors.h
+    include/inviwo/basewebgpu/processors/meshprocessors.h
     include/inviwo/basewebgpu/processors/volumeprocessors.h
     include/inviwo/basewebgpu/shadersource.h
 )
@@ -12,6 +13,7 @@ ivw_group("Header Files" ${HEADER_FILES})
 set(SOURCE_FILES
     src/basewebgpumodule.cpp
     src/imageprocessors.cpp
+    src/meshprocessors.cpp
     src/shadersource.cpp
     src/volumeprocessors.cpp
 )
@@ -25,6 +27,7 @@ set(WGSL_FILES
     wgsl/difference.wgsl
     wgsl/invert.wgsl
     wgsl/magnitude.wgsl
+    wgsl/mesh.wgsl
     wgsl/slice.wgsl
 )
 source_group("WGSL" FILES ${WGSL_FILES})
@@ -32,10 +35,12 @@ source_group("WGSL" FILES ${WGSL_FILES})
 ivw_add_unittest(
     tests/unittests/basewebgpu-unittest-main.cpp
     tests/unittests/imageprocessors-test.cpp
+    tests/unittests/meshprocessors-test.cpp
     tests/unittests/volumeprocessors-test.cpp
     tests/unittests/webgpufixture.h
 )
 ivw_create_module(${SOURCE_FILES} ${HEADER_FILES} ${WGSL_FILES})
+target_sources(inviwo-module-basewebgpu PRIVATE src/renderutils.h)
 
 if(TARGET inviwo-unittests-basewebgpu AND IVW_MODULE_PNG)
     target_link_libraries(inviwo-unittests-basewebgpu PRIVATE inviwo::module::png)

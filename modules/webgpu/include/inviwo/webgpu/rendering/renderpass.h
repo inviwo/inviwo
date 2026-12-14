@@ -45,6 +45,7 @@ namespace webgpu {
 struct Allocation;
 
 enum class Topology { Triangles, TriangleStrip, Points, Lines, LineStrip };
+enum class CullMode { None, Front, Back };
 
 struct RenderTarget {
     LayerWebGPU& color;
@@ -60,7 +61,7 @@ struct Attribute {
 /**
  * The fragment entry point is fragment. An empty attribute list generates a
  * fullscreen triangle. Otherwise supply vertex and one tightly packed Float32
- * attribute per vertex buffer. Group 0 binds uniforms at 0 and textures at 1..n.
+ * vector or UInt32 scalar per vertex buffer. Group 0 binds uniforms at 0 and textures at 1..n.
  * Empty shader text performs a clear. All attachments must have the same size.
  */
 struct Draw {
@@ -71,6 +72,10 @@ struct Draw {
     std::span<const Attribute> attributes{};
     const BufferWebGPU* indices = nullptr;
     Topology topology = Topology::Triangles;
+    CullMode cull = CullMode::None;
+    bool depthTest = true;
+    bool blend = false;
+    uint32_t instances = 1;
     bool clear = true;
     vec4 clearColor{0.0f};
 };

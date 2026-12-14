@@ -8,8 +8,10 @@ endif()
 
 set(HEADER_FILES
     include/inviwo/webgpu/buffer/bufferwebgpu.h
+    include/inviwo/webgpu/geometry/meshwebgpu.h
     include/inviwo/webgpu/image/imagewebgpu.h
     include/inviwo/webgpu/image/layerwebgpu.h
+    include/inviwo/webgpu/rendering/meshdrawerwebgpu.h
     include/inviwo/webgpu/rendering/renderpass.h
     include/inviwo/webgpu/volume/volumewebgpu.h
     include/inviwo/webgpu/volume/volumecompute.h
@@ -26,6 +28,8 @@ set(SOURCE_FILES
     src/blit.cpp
     src/converters.cpp
     src/imagewebgpu.cpp
+    src/meshdrawerwebgpu.cpp
+    src/meshwebgpu.cpp
     src/renderpass.cpp
     src/representations.cpp
     src/volumecompute.cpp

@@ -56,4 +56,13 @@ IVW_WEBGPU_REQUIRE_ADAPTER=1 IVW_WEBGPU_TEST_PNG=../builds/web/webgpu-volume.png
     ../builds/web/bin/inviwo-unittests-basewebgpu --gtest_filter=WebGPUImage.VolumeToImage
 ```
 
-See the [design and test results](../../docs/markdown/WebGPUBackend.md#phase-4-results).
+## Mesh rendering
+
+**Mesh 2D Renderer (WebGPU)** uses an orthographic frustum. **Mesh Renderer
+(WebGPU)** uses a camera, depth test and face culling. Both render unlit meshes
+with optional vertex colors, UInt32 picking IDs and a background image. **Mesh
+Picking (WebGPU)** registers a picking action for one mesh, highlights it on
+hover and moves it on drag. The renderer currently supports RGBA UInt8 and
+Float32 backgrounds, with alpha blending for 2D UInt8 targets.
+
+See the [design and test results](../../docs/markdown/WebGPUBackend.md#phase-5b-results).

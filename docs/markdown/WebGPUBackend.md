@@ -10,8 +10,8 @@ the device through [`webgpu::Runtime`](../../modules/webgpu/include/inviwo/webgp
 and exercises synchronous compute in a headless test. The
 [BaseWebGPU module](../../modules/basewebgpu/readme.md) implements
 [volume compute](#phase-3-results) and
-[offscreen rendering](#phase-4-results). Mesh drawing and native presentation
-remain planned.
+[offscreen rendering](#phase-4-results). [Mesh drawing](#phase-5b-results)
+uses a direct WebGPU drawer. Native presentation remains planned.
 
 ## Recommendation
 
@@ -804,6 +804,23 @@ The first slice implementation supports axis-aligned grayscale views. The
 raycaster supports one channel, nearest or trilinear volume sampling, a 1,024-entry
 transfer function and front-to-back compositing with first-hit depth. Lighting,
 arbitrary clip planes and interactive slice controls remain future work.
+
+### Phase 5b results
+
+[`MeshWebGPU`](../../modules/webgpu/src/meshwebgpu.cpp) tracks vertex and index
+buffers and checks both sets against their current owners and descriptors.
+[`MeshDrawerWebGPU`](../../modules/webgpu/src/meshdrawerwebgpu.cpp) is called
+directly. The core mesh drawer is unchanged. The processor maps semantics to
+WGSL locations. It builds variants for optional color and picking attributes.
+Draws use the default mesh topology or each index buffer's own topology.
+The first implementation submits one pass per index buffer.
+
+The [mesh tests](../../modules/basewebgpu/tests/unittests/meshprocessors-test.cpp)
+verified two indexed triangles, editing one index buffer and cloning, an unindexed
+perspective mesh over an existing target, depth occlusion and mirrored winding.
+Picking ID `0xabcdef` matched the core encoding exactly. A second test used the
+ID read from the image to dispatch hover and drag events to a picking action.
+The three tests performed no full image downloads.
 
 ### Suggested merge order
 

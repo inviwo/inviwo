@@ -28,6 +28,7 @@
  *********************************************************************************/
 
 #include <inviwo/basewebgpu/processors/imageprocessors.h>
+#include "renderutils.h"
 #include <inviwo/webgpu/buffer/bufferwebgpu.h>
 #include <inviwo/webgpu/image/imagewebgpu.h>
 #include <inviwo/webgpu/image/layerwebgpu.h>
@@ -50,14 +51,6 @@
 #include <vector>
 
 namespace inviwo::webgpu {
-
-namespace {
-
-template <typename T>
-std::span<const std::byte> uniforms(const T& value) {
-    static_assert(sizeof(T) % 16 == 0);
-    return std::as_bytes(std::span{&value, 1});
-}
 
 RenderTarget attachments(ImageWebGPU& image) {
     return {image.editableLayer(LayerType::Color), &image.editableLayer(LayerType::Depth),
@@ -102,6 +95,8 @@ std::shared_ptr<Image> filteredImage(const Image& input, const DataFormatBase* f
     }
     return output;
 }
+
+namespace {
 
 void checkSampleFormat(const DataFormatBase& format) {
     if (format.getRank() > 1 ||

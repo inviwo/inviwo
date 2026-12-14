@@ -29,6 +29,7 @@
 
 #include <inviwo/basewebgpu/basewebgpumodule.h>
 #include <inviwo/basewebgpu/processors/imageprocessors.h>
+#include <inviwo/basewebgpu/processors/meshprocessors.h>
 #include <inviwo/basewebgpu/processors/volumeprocessors.h>
 
 namespace inviwo {
@@ -44,6 +45,9 @@ BaseWebGPUModule::BaseWebGPUModule(InviwoApplication* app) : InviwoModule(app, "
     registerProcessor<webgpu::Background>();
     registerProcessor<webgpu::VolumeSlice>();
     registerProcessor<webgpu::AnalyticVolumeRaycaster>();
+    registerProcessor<webgpu::Mesh2DRenderProcessor>();
+    registerProcessor<webgpu::MeshRenderProcessor>();
+    registerProcessor<webgpu::MeshPicking>();
 }
 
 }  // namespace inviwo

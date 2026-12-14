@@ -70,6 +70,15 @@ triangle. Bind uniform data at group 0, binding 0, followed by textures from
 binding 1. The runtime caches graphics pipelines per device and reports render
 passes, pipeline builds and pixel queries through `transferStats()`.
 
+## Meshes
+
+`MeshWebGPU` groups the mesh's vertex and index buffers. Call
+[`MeshDrawerWebGPU::draw`](include/inviwo/webgpu/rendering/meshdrawerwebgpu.h)
+directly with the required semantics and their shader locations. The drawer
+supports points, lines, triangles, line strips and triangle strips. It accepts
+Float32 vertex attributes, UInt32 picking IDs and UInt32 indices. Fans, loops,
+adjacency and non-native attribute formats need conversion before drawing.
+
 ## Runtime contract
 
 The **WebGPU** settings page selects Automatic, Metal, Vulkan or Direct3D 12
