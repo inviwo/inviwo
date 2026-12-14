@@ -69,6 +69,7 @@ LayerConfig& LayerConfig::updateFrom(const LayerConfig& config) {
 LayerConfig LayerConfig::orDefault() const {
     return {.dimensions = dimensions.value_or(LayerConfig::defaultDimensions),
             .formatId = formatId.value_or(LayerConfig::defaultFormatId),
+            .type = type.value_or(LayerConfig::defaultType),
             .swizzleMask = swizzleMask.value_or(LayerConfig::defaultSwizzleMask),
             .interpolation = interpolation.value_or(LayerConfig::defaultInterpolation),
             .wrapping = wrapping.value_or(LayerConfig::defaultWrapping),
@@ -86,6 +87,7 @@ LayerConfig LayerConfig::orDefault() const {
 LayerReprConfig LayerConfig::reprConfig() const {
     return {.dimensions = dimensions,
             .formatId = formatId,
+            .type = type,
             .swizzleMask = swizzleMask,
             .interpolation = interpolation,
             .wrapping = wrapping};

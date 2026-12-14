@@ -90,22 +90,22 @@ struct IVW_CORE_API LayerConfig {
     static glm::dmat4 aspectPreservingModelMatrixFromDimensions(size2_t dimensions);
 
     constexpr auto values() {
-        return std::tie(dimensions, formatId, swizzleMask, interpolation, wrapping, xAxis, yAxis,
+        return std::tie(dimensions, formatId, type, swizzleMask, interpolation, wrapping, xAxis, yAxis,
                         valueAxis, dataRange, valueRange, model, world);
     }
     constexpr auto values() const {
-        return std::tie(dimensions, formatId, swizzleMask, interpolation, wrapping, xAxis, yAxis,
+        return std::tie(dimensions, formatId, type, swizzleMask, interpolation, wrapping, xAxis, yAxis,
                         valueAxis, dataRange, valueRange, model, world);
     }
     static constexpr auto defaults() {
-        return std::tuple(defaultDimensions, defaultFormatId, defaultSwizzleMask,
+        return std::tuple(defaultDimensions, defaultFormatId, defaultType, defaultSwizzleMask,
                           defaultInterpolation, defaultWrapping, defaultXAxis, defaultYAxis,
                           defaultValueAxis, defaultDataRange(), defaultValueRange(), defaultModel,
                           defaultWorld);
     }
     static constexpr auto names() {
         return std::to_array<std::string_view>(
-            {"dimensions", "formatId", "swizzleMask", "interpolation", "wrapping", "xAxis", "yAxis",
+            {"dimensions", "formatId", "type", "swizzleMask", "interpolation", "wrapping", "xAxis", "yAxis",
              "valueAxis", "dataRange", "valueRange", "model", "world"});
     }
 };
