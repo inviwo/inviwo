@@ -33,7 +33,6 @@ set(SOURCE_FILES
     src/canvasqopenglwidget.cpp
     src/glslsyntaxhighlight.cpp
     src/hiddencanvasqt.cpp
-    src/interactioneventmapperqt.cpp
     src/openglqtcapabilities.cpp
     src/openglqtmenu.cpp
     src/openglqtmodule.cpp
