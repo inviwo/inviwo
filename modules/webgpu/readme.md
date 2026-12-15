@@ -51,6 +51,15 @@ Texture storage accepts one to four channels of Float32 or signed and unsigned
 requires Vec4UInt8. Unsupported texture types fail without reducing precision.
 Raw buffers preserve the underlying bytes, including 64-bit data.
 
+[`VolumeWebGPU::readVoxel(size3_t pos)`](include/inviwo/webgpu/volume/volumewebgpu.h)
+reads a zero-based voxel without creating a RAM representation. Its `value`
+and `normalized` fields match `VolumeRAM::getAsDVec4` and
+`VolumeRAM::getAsNormalizedDVec4` in storage order, before swizzling or
+data range mapping. Each call waits for one texel. The transfer counters
+`voxelReadbacks` and `voxelBytes` track these queries separately from
+image pixels and full downloads. Byte counts exclude RGB padding and
+buffer alignment.
+
 `Runtime::transferStats()` reports cumulative representation transfers,
 payload bytes, device copies, map operations and allocations. Resident bytes
 include physical RGB padding and exclude driver overhead. One reusable readback

@@ -1163,8 +1163,8 @@ and mouse handler use this mapping. For pixel index `p` on an axis of length
 Reverse the pixel order before this calculation for a flipped axis. Integer
 arithmetic makes the tie at a voxel boundary deterministic. The shader draws
 a hollow square and four arms at the selected voxel center in the same pass.
-Depth and picking stay clear. The marker uses the two in-plane indices, so
-moving it requires no voxel readback or additional pipeline.
+Depth and picking stay clear. The marker uses the two in-plane indices.
+Moving it reuses the pipeline and, with sampling disabled, reads no voxels.
 
 The [device tests](../../modules/basewebgpu/tests/unittests/imageprocessors-test.cpp)
 check all 48 axis, rotation and flip combinations on a 5 × 3 × 2 field of
@@ -1179,6 +1179,43 @@ exports the 576 × 576 grid and compares every pixel after saving and reopening
 the workspace. It resizes the window to 768 × 576, then selects voxels in XY,
 XZ and YZ. All three processors finish at (72, 41, 51). These edits preserve
 the raycast image without building pipelines or downloading entire images.
+
+#### Single-voxel queries
+
+Volume Slice offers **Sampling Query** as an opt-in control because a
+readback waits for the GPU. With picking enabled it follows the linked
+selection, including when the marker is hidden. Otherwise it follows the
+mouse using the same pixel centers, rotation and flips as the shader.
+Only the XY view in the linked example samples the selection, so one
+click in any plane needs just one read.
+
+The read-only outputs give the one-based voxel position, raw channels and
+type-normalized channels. A position of (0, 0, 0) means no sample. These
+outputs are transient. Hovering updates them without invalidating the
+rendered image. The processor caches the last voxel and discards the
+cache when the input changes, even if the next time step reuses the same
+dimensions and selection.
+
+[`VolumeWebGPU::readVoxel`](../../modules/webgpu/src/representations.cpp)
+takes zero-based XYZ coordinates. It uses the same conversions as
+`VolumeRAM` before swizzling, channel selection or display mapping.
+Integers normalize by storage type. Float32 values pass through unchanged.
+The [shared texture readback](../../modules/webgpu/src/allocation.cpp)
+checks bounds before submitting a 1 × 1 × 1 copy and maps a four-byte
+aligned range of the device's staging buffer. It drops the padding channel
+of RGB textures. The `voxelReadbacks` and `voxelBytes` counters record
+queries and logical payload separately from image pixels and full downloads.
+
+The [representation tests](../../modules/webgpu/tests/unittests/representations-test.cpp)
+compare 28 texture formats with a separate RAM reference and reject
+out-of-bounds indices along all three axes. Two mouse moves within one
+RGB UInt8 voxel in the [slice tests](../../modules/basewebgpu/tests/unittests/imageprocessors-test.cpp)
+require one mapping, three logical bytes and no render pass. The three
+linked clicks in the Qt test read 12 bytes of Float32 speed. Advancing
+the time step refreshes the same position once. A subsequent hover
+leaves the selected indices and canvas image unchanged. The test compares
+each value with the length of the original tornado vector without creating
+a RAM representation of the speed volume.
 
 #### Processor regressions
 
@@ -1221,11 +1258,11 @@ and the shared implementation. Both builds differed from the saved reference
 images by 56,621 and 21 pixels respectively. The GL references are unchanged.
 
 The [desktop test selection](#build-and-distribution) passed ten CTest
-targets on the M1, covering 895 GoogleTest cases including Core, Base and
+targets on the M1, covering 898 GoogleTest cases including Core, Base and
 OpenGL, plus the editor startup test. Running the editor directly with
 `--workspace`, `--snapshot` and `--quit` reproduced the Qt tests' tornado
 PNGs byte for byte without plugin path overrides. The file-backed BaseWebGPU
-suite ran 41 tests, including the processor regressions. The Qt test passed
+suite ran 43 tests, including the processor regressions. The Qt test passed
 at device pixel ratios of 1×, 2× and 4×. The earlier embedded shader run
 predated the row, column and grid layouts.
 
@@ -1308,8 +1345,8 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Add optional voxel queries to Volume Slice.
-Reuse its screen-to-voxel mapping and the [image pixel readback](../../modules/webgpu/src/imagewebgpu.cpp)
-staging approach. Report raw and normalized values for the hovered or selected
-voxel, including padded RGB formats. Test a GPU-only volume and verify that
-the query transfers one texel and leaves the full volume on the device.
+**Next implementation step.** Add an optional transfer function and alpha
+offset to Volume Slice using the [BaseGL controls](../../modules/basegl/src/processors/volumeslicegl.cpp)
+as a reference. Keep grayscale as the default. Reuse the WebGPU transfer
+function lookup and keep sample values independent of display mapping.
+Compare the result with BaseGL and add a color case to the slice regression.

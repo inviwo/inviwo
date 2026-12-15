@@ -26,6 +26,9 @@ to explore one voxel in three planes. The upper left shows the raycast.
 The upper right shows XY, the lower left YZ and the lower right XZ. Click
 or drag in a slice to move all three crosshairs. Scroll in a pane to move
 perpendicular to that plane. Drag a divider to give a pane more room.
+Open **Sampling Query** on **X-Y plane** to see the selected voxel and its
+speed. To inspect the XY view with the mouse while keeping the linked
+indices fixed, turn off **Position Selection → Enable Picking** on that plane.
 
 ## Local build
 
@@ -84,6 +87,16 @@ To synchronize slices of the same volume, link **X Volume Position**,
 **Y Volume Position** and **Z Volume Position** between the processors in
 both directions. The three indices start at one. Selecting a voxel updates
 the two in-plane indices. Scrolling changes only the perpendicular index.
+
+**Sampling Query** is off by default. With picking enabled it follows the
+selected indices, even if another slice changes them or the indicator is
+hidden. With picking disabled, move the mouse over the slice to sample it.
+**Voxel Position** shows one-based indices. Three zeros mean no sample.
+**Sample Output** shows the stored channels before display mapping.
+**Normalized Output** uses the data type's range for integers and leaves
+floating-point values unchanged. Unused components are zero. Each new
+voxel requires one synchronous GPU read. Moving within the same voxel
+reuses the value until the input changes.
 
 **Image Invert (WebGPU)** and **Background (WebGPU)** preserve extra colors,
 depth and picking. **Layer Invert (WebGPU)** operates on a single color layer.

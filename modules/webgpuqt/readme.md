@@ -26,7 +26,11 @@ original and reopened copy. The second example checks both sides of the divider,
 resizing, per-view mouse positions and wheel control of the slice. The third
 drags the divider through the Qt window and scrolls the inset. The fourth
 resizes the grid and checks that clicks in all three slice views select the
-same voxel across the linked processors. Set `IVW_WEBGPU_TORNADO_PNG`,
+same voxel across the linked processors. It compares the selected and
+hovered speeds with the length of the original tornado vectors, including
+after a time step. The derived speed volume stays on the GPU.
+
+Set `IVW_WEBGPU_TORNADO_PNG`,
 `IVW_WEBGPU_VIEWS_PNG`, `IVW_WEBGPU_COMPARE_PNG` and `IVW_WEBGPU_SLICES_PNG`
 to separate output file paths to retain the rendered examples.
 
