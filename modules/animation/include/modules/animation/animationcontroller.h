@@ -145,6 +145,7 @@ public:
     OptionPropertyInt playWindowMode;
     DoubleMinMaxProperty playWindow;
     DoubleProperty framesPerSecond;
+    DoubleProperty playbackSpeed;
     OptionProperty<PlaybackMode> playMode;
 
     CompositeProperty renderOptions;
