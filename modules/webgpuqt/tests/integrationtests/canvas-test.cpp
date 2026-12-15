@@ -81,6 +81,7 @@
 #include <QWheelEvent>
 #include <QWindow>
 
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
@@ -168,26 +169,29 @@ void checkViews(InviwoApplication& app, CanvasProcessorWebGPU& canvas, webgpu::R
     EXPECT_EQ(dimensions(scaling), size2_t(384));
 
     const auto warm = runtime.transferStats();
-    // Widget dimensions are in physical pixels. Both display scales can represent
-    // this size exactly, leaving an odd width for each half of the image.
-    widget->setDimensions({642, 320});
+    // Keep an odd width per pane when possible. A 2x display with
+    // QT_SCALE_FACTOR=2 can only represent multiples of four physical pixels.
+    const int width = std::fmod(642.0, window->devicePixelRatio()) == 0.0 ? 642 : 640;
+    widget->setDimensions({width, 320});
     ASSERT_TRUE(waitFor([&]() {
         app.processFront();
-        return canvas.getImage() && canvas.getImage()->getDimensions() == size2_t{642, 320} &&
-               window->width() * window->devicePixelRatio() == 642 &&
+        return canvas.getImage() && canvas.getImage()->getDimensions() == size2_t{width, 320} &&
+               window->width() * window->devicePixelRatio() == width &&
                window->height() * window->devicePixelRatio() == 320 &&
                runtime.transferStats().presentations > warm.presentations;
     }));
-    EXPECT_EQ(dimensions(left), size2_t(321, 320));
-    EXPECT_EQ(dimensions(scaling), size2_t(321, 320));
+    EXPECT_EQ(dimensions(left), size2_t(width / 2, 320));
+    EXPECT_EQ(dimensions(scaling), size2_t(width / 2, 320));
     EXPECT_EQ(dimensions(right), size2_t(96));
     // Move the divider and replace the saved absolute size with relative scaling.
+    const uvec2 sliceSize{(width - 240) / 2, 160};
     layout->getProperty<FloatProperty>("verticalSplitter")->set(0.375f);
     scaling->getProperty<OptionPropertyDouble>("scalingFactor")->setSelectedIdentifier("two");
     ASSERT_TRUE(waitFor([&]() {
         app.processFront();
-        return dimensions(left) == size2_t{240, 320} && dimensions(scaling) == size2_t{402, 320} &&
-               dimensions(right) == size2_t{201, 160} && canvas.getImage();
+        return dimensions(left) == size2_t{240, 320} &&
+               dimensions(scaling) == size2_t{width - 240, 320} &&
+               dimensions(right) == size2_t{sliceSize} && canvas.getImage();
     }));
 
     struct Hit {
@@ -208,7 +212,7 @@ void checkViews(InviwoApplication& app, CanvasProcessorWebGPU& canvas, webgpu::R
             MouseButton::None, MouseState::Move));
     }
     const auto move = [&](QPointF pixel, Processor* source, uvec2 size, dvec2 pos) {
-        const QPointF p{pixel.x() * (window->width() - 1) / 641.0,
+        const QPointF p{pixel.x() * (window->width() - 1) / (width - 1),
                         pixel.y() * (window->height() - 1) / 319.0};
         *hit = {};
         QMouseEvent event{QEvent::MouseMove, p, p, Qt::NoButton, Qt::NoButton, Qt::NoModifier};
@@ -221,8 +225,8 @@ void checkViews(InviwoApplication& app, CanvasProcessorWebGPU& canvas, webgpu::R
     };
     // Top-left Qt coordinates become bottom-left positions in the source image.
     move({239, 70}, left, {240, 320}, {239, 249});
-    move({240, 0}, right, {201, 160}, {0, 159});
-    move({440.5, 159.5}, right, {201, 160}, {100, 79.5});
+    move({240, 0}, right, sliceSize, {0, 159});
+    move({(width + 239) * 0.5, 159.5}, right, sliceSize, {(sliceSize.x - 1) * 0.5, 79.5});
     // Scrolling in the right pane updates the selected plane and leaves the
     // raycaster's image intact. The same slice survives a new time step.
     auto& plane = *right->getProperty<IntProperty>("sliceZ");
