@@ -32,6 +32,7 @@
 #include <inviwo/core/network/processornetwork.h>
 #include <inviwo/core/common/inviwocore.h>
 #include <inviwo/core/common/inviwoapplication.h>
+#include <inviwo/core/common/moduleaction.h>
 #include <inviwo/core/common/modulemanager.h>
 #include <inviwo/core/common/inviwocommondefines.h>
 #include <inviwo/core/util/commandlineparser.h>
@@ -114,6 +115,7 @@
 #include <fmt/chrono.h>
 
 #include <algorithm>
+#include <map>
 #include <memory_resource>
 
 namespace inviwo {
@@ -533,6 +535,7 @@ void InviwoMainWindow::addActions() {  // NOLINT
     menu->addMenu(editMenu_);
     auto* viewMenuItem = menu->addMenu(tr("&View"));
     auto* networkMenuItem = menu->addMenu(tr("&Network"));
+    auto* actionMenuItem = menu->addMenu(tr("&Action"));
     menu->addMenu(toolsMenu_);
     auto* windowMenuItem = menu->addMenu("&Window");
     auto* helpMenuItem = menu->addMenu(tr("&Help"));
@@ -1100,6 +1103,40 @@ void InviwoMainWindow::addActions() {  // NOLINT
         });
     }
 #endif
+
+    // Action menu, populated with Network type ModuleActions registered by modules. Rebuilt every
+    // time the menu is shown since actions can be added and removed while running.
+    {
+        connect(actionMenuItem, &QMenu::aboutToShow, this, [this, actionMenuItem]() {
+            actionMenuItem->clear();
+
+            std::map<std::string, std::vector<std::reference_wrapper<const ModuleAction>>>
+                groupedModuleActions;
+            for (auto& moduleAction : app_->getModuleActions()) {
+                if (moduleAction.type() == ModuleAction::Type::Network &&
+                    !moduleAction.expired()) {
+                    groupedModuleActions[moduleAction.group].push_back(std::ref(moduleAction));
+                }
+            }
+
+            for (const auto& [group, actions] : groupedModuleActions) {
+                auto* submenu = actionMenuItem->addMenu(utilqt::toQString(group));
+                for (const auto& moduleAction : actions) {
+                    auto* action = submenu->addAction(utilqt::toQString(moduleAction.get().name));
+                    action->setDisabled(moduleAction.get().state ==
+                                         ModuleAction::State::Disabled);
+                    connect(action, &QAction::triggered, this,
+                            [this, ma = moduleAction.get()](bool /*checked*/) {
+                                if (auto* network = app_->getProcessorNetwork()) {
+                                    if (auto fun = ma.get<ModuleAction::Type::Network>()) {
+                                        (*fun)(*network);
+                                    }
+                                }
+                            });
+                }
+            }
+        });
+    }
 
     // Windows
     {

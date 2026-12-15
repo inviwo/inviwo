@@ -35,6 +35,7 @@
 #include <inviwo/core/ports/port.h>
 #include <inviwo/core/processors/processor.h>
 #include <inviwo/core/processors/processorwidget.h>
+#include <inviwo/core/network/processornetwork.h>
 
 #include <cstdint>
 #include <string>
@@ -47,10 +48,11 @@ namespace inviwo {
 
 /**
  * A Module can register ModuleAction with the InviwoApplication. These action will the
- * Be added a some places, for example as property widget context menu options.
+ * Be added a some places, for example as property widget context menu options. Network actions
+ * are, for example, shown in an "Action" menu in the menu bar of the Inviwo editor.
  */
 struct IVW_CORE_API ModuleAction {
-    enum class Type : std::uint8_t { Property, Port, Processor, ProcessorWidget };
+    enum class Type : std::uint8_t { Property, Port, Processor, ProcessorWidget, Network };
     enum class State : std::uint8_t { Default = 0, Enabled = 1, Disabled = 2, Custom = 3 };
 
     std::string name;
@@ -59,7 +61,8 @@ struct IVW_CORE_API ModuleAction {
     std::variant<std::weak_ptr<std::function<void(Property&)>>,
                  std::weak_ptr<std::function<void(Port&)>>,
                  std::weak_ptr<std::function<void(Processor&)>>,
-                 std::weak_ptr<std::function<void(ProcessorWidget&)>>>
+                 std::weak_ptr<std::function<void(ProcessorWidget&)>>,
+                 std::weak_ptr<std::function<void(ProcessorNetwork&)>>>
         callback;
 
     constexpr Type type() const { return static_cast<Type>(callback.index()); }
