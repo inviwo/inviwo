@@ -46,8 +46,10 @@
 #include <inviwo/core/datastructures/volume/volume.h>
 #include <inviwo/core/datastructures/volume/volumeram.h>
 #include <inviwo/core/io/datawriter.h>
+#include <inviwo/core/network/networklock.h>
 #include <inviwo/core/network/workspacemanager.h>
 #include <inviwo/core/properties/eventproperty.h>
+#include <inviwo/core/properties/transferfunctionproperty.h>
 #include <inviwo/core/interaction/events/mouseevent.h>
 #include <inviwo/core/util/fileextension.h>
 #include <QTemporaryDir>
@@ -209,6 +211,34 @@ void checkLinkedSlices(InviwoApplication& app, CanvasProcessorWebGPU& canvas,
     EXPECT_EQ(xy->getProperty<IntProperty>("sliceY")->get(), 41);
     EXPECT_EQ(canvas.getImage(), displayed);
     EXPECT_EQ(runtime.transferStats().voxelReadbacks - warm.voxelReadbacks, 5);
+
+    // Recolor just the hovered pane. Check the mapped pixel in the final grid
+    // and make sure the raw sample survives the display change.
+    const auto gray = displayed->readPixel({481, 475}, LayerType::Color);
+    const auto currentRaycast = rays.getData();
+    const auto beforeMapping = runtime.transferStats();
+    {
+        const NetworkLock lock{xy};
+        auto& group = *xy->getProperty<BoolCompositeProperty>("tfGroup");
+        group.getProperty<TransferFunctionProperty>("transferFunction")
+            ->set(TransferFunction{{{.pos = 0.0, .color = {0, 0, 1, 0.25f}},
+                                    {.pos = 1.0, .color = {1, 0, 0, 0.25f}}}});
+        group.getProperty<FloatProperty>("alphaOffset")->set(0.5f);
+        group.setChecked(true);
+    }
+    ASSERT_TRUE(waitFor([&]() {
+        app.processFront();
+        return canvas.getImage() && canvas.getImage() != displayed;
+    }));
+    const auto mapped = canvas.getImage()->readPixel({481, 475}, LayerType::Color);
+    EXPECT_NEAR(mapped.r, gray.r, 1);
+    EXPECT_EQ(mapped.g, 0);
+    EXPECT_NEAR(mapped.b, 255 - gray.r, 1);
+    EXPECT_EQ(mapped.a, 191);
+    checkSample({25, 63, 51});
+    EXPECT_EQ(rays.getData(), currentRaycast);
+    EXPECT_EQ(runtime.transferStats().uploads - beforeMapping.uploads, 1);
+    EXPECT_EQ(runtime.transferStats().voxelReadbacks, beforeMapping.voxelReadbacks);
     EXPECT_EQ(runtime.transferStats().downloads, warm.downloads);
 }
 

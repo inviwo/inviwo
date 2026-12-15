@@ -172,6 +172,9 @@ private:
     BoolProperty showIndicator_{"showIndicator", "Show Position Indicator", true};
     FloatVec4Property indicatorColor_;
     FloatProperty indicatorSize_{"indicatorSize", "Indicator Size", 4.f, 0.f, 100.f, 0.01f};
+    BoolCompositeProperty tfGroup_;
+    TransferFunctionProperty transfer_;
+    FloatProperty alphaOffset_{"alphaOffset", "Alpha Offset", 0.f, 0.f, 1.f, 0.01f};
     BoolCompositeProperty sampleQuery_;
     IntVec3Property samplePosition_;
     FloatVec4Property normalizedSample_;

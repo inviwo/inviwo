@@ -52,10 +52,12 @@
 #include <inviwo/core/ports/volumeport.h>
 #include <inviwo/core/ports/imageport.h>
 #include <inviwo/core/interaction/events/resizeevent.h>
+#include <inviwo/core/properties/boolcompositeproperty.h>
 #include <inviwo/core/properties/boolproperty.h>
 #include <inviwo/core/properties/compositeproperty.h>
 #include <inviwo/core/properties/optionproperty.h>
 #include <inviwo/core/properties/ordinalproperty.h>
+#include <inviwo/core/properties/transferfunctionproperty.h>
 #include <inviwo/core/processors/processor.h>
 #include <inviwo/core/processors/processorfactory.h>
 #include <inviwo/core/util/logcentral.h>
@@ -107,36 +109,50 @@ void compareSlices(InviwoApplication& app) {
         proc.process();
         return dynamic_cast<ImageOutport&>(*proc.getOutport("outport")).getData();
     };
-    for (size_t axis : {2, 1, 0}) {
-        SCOPED_TRACE(axis);
-        for (auto* proc : {gl.get(), gpu.get()}) {
-            proc->getProperty<OptionPropertyInt>("sliceAxis")->setSelectedIndex(axis);
-        }
-        for (size_t turn = 0; turn < 4; ++turn) {
-            SCOPED_TRACE(turn);
-            const bool horizontal = turn & 1;
-            const bool vertical = turn & 2;
-            const auto ref = render(*gl, turn, horizontal, vertical);
-            // GL rotates +Z to the negative slice normal. Its initial axes are
-            // (Z,Y), (X,Z), (-X,Y) versus WebGPU's (Y,Z), (Z,X), (X,Y).
-            const auto image =
-                render(*gpu, (turn + (axis == 2 ? 0 : 1)) % 4, !horizontal, vertical);
-            ASSERT_EQ(ref->getDimensions(), viewport);
-            ASSERT_EQ(image->getDimensions(), viewport);
-            const auto* expected = ref->getColorLayer()->getRepresentation<LayerRAM>();
-            const auto* actual = image->getColorLayer()->getRepresentation<LayerRAM>();
-            for (size_t y = 0; y < viewport.y; ++y) {
-                for (size_t x = 0; x < viewport.x; ++x) {
-                    // BaseGL's default transfer function is a grayscale ramp.
-                    const auto a = expected->getAsDVec4({x, y});
-                    const auto b = actual->getAsDVec4({x, y});
-                    for (int c = 0; c < 4; ++c) {
-                        ASSERT_NEAR(a[c], b[c], 1.0) << x << "," << y << " component " << c;
+    const auto compare = [&]() {
+        for (size_t axis : {2, 1, 0}) {
+            SCOPED_TRACE(axis);
+            for (auto* proc : {gl.get(), gpu.get()}) {
+                proc->getProperty<OptionPropertyInt>("sliceAxis")->setSelectedIndex(axis);
+            }
+            for (size_t turn = 0; turn < 4; ++turn) {
+                SCOPED_TRACE(turn);
+                const bool horizontal = turn & 1;
+                const bool vertical = turn & 2;
+                const auto ref = render(*gl, turn, horizontal, vertical);
+                // GL rotates +Z to the negative slice normal. Its initial axes are
+                // (Z,Y), (X,Z), (-X,Y) versus WebGPU's (Y,Z), (Z,X), (X,Y).
+                const auto image =
+                    render(*gpu, (turn + (axis == 2 ? 0 : 1)) % 4, !horizontal, vertical);
+                ASSERT_EQ(ref->getDimensions(), viewport);
+                ASSERT_EQ(image->getDimensions(), viewport);
+                const auto* expected = ref->getColorLayer()->getRepresentation<LayerRAM>();
+                const auto* actual = image->getColorLayer()->getRepresentation<LayerRAM>();
+                for (size_t y = 0; y < viewport.y; ++y) {
+                    for (size_t x = 0; x < viewport.x; ++x) {
+                        const auto a = expected->getAsDVec4({x, y});
+                        const auto b = actual->getAsDVec4({x, y});
+                        for (int c = 0; c < 4; ++c) {
+                            ASSERT_NEAR(a[c], b[c], 1.0) << x << "," << y << " component " << c;
+                        }
                     }
                 }
             }
         }
+    };
+    // The default BaseGL ramp is equivalent to WebGPU's grayscale mode.
+    compare();
+    SCOPED_TRACE("Transfer function and alpha offset");
+    for (auto* proc : {gl.get(), gpu.get()}) {
+        auto& group = *proc->getProperty<BoolCompositeProperty>("tfGroup");
+        group.setChecked(true);
+        group.getProperty<TransferFunctionProperty>("transferFunction")
+            ->set(TransferFunction{{{.pos = 0.0, .color = {0, 0, 1, 0}},
+                                    {.pos = 0.4, .color = {0, 1, 0.25f, 0.5f}},
+                                    {.pos = 1.0, .color = {1, 0.25f, 0, 1}}}});
+        group.getProperty<FloatProperty>("alphaOffset")->set(0.2f);
     }
+    compare();
 }
 
 }  // namespace

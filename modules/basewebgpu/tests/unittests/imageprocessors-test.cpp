@@ -319,6 +319,88 @@ TEST_F(WebGPUImage, SliceMarkerInResizedRow) {
     EXPECT_EQ(runtime->transferStats().renderPipelines, warm.renderPipelines);
 }
 
+TEST_F(WebGPUImage, SliceTransferFunction) {
+    auto volume = std::make_shared<Volume>(size3_t{3, 2, 2}, DataVec2Float32::get());
+    volume->dataMap.dataRange = {10, 20};
+    std::array<vec2, 12> data;
+    for (size_t i = 0; i < data.size(); ++i) data[i] = {7.f, 5.f + 10.f * (i % 3)};
+    volume->getEditableRepresentation<VolumeWebGPU>()->upload(std::as_bytes(std::span{data}));
+    VolumeOutport source{"field"};
+    source.setData(volume);
+    source.setValid();
+    VolumeSlice slice{app.get()};
+    slice.getInport("volume")->connectTo(&source);
+    slice.getProperty<OptionPropertyInt>("sliceAxis")->setSelectedIdentifier("z");
+    slice.getProperty<IntProperty>("sliceX")->set(2);
+    slice.getProperty<IntProperty>("sliceY")->set(1);
+    slice.getProperty<IntProperty>("sliceZ")->set(1);
+    slice.getProperty<IntProperty>("channel")->set(1);
+    auto& selection = *slice.getProperty<CompositeProperty>("pickGroup");
+    selection.getProperty<BoolProperty>("posPicking")->set(true);
+    selection.getProperty<BoolProperty>("showIndicator")->set(false);
+    auto& query = *slice.getProperty<BoolCompositeProperty>("sampleQuery");
+    query.setChecked(true);
+    auto& group = *slice.getProperty<BoolCompositeProperty>("tfGroup");
+    auto& tf = *group.getProperty<TransferFunctionProperty>("transferFunction");
+    auto& offset = *group.getProperty<FloatProperty>("alphaOffset");
+    EXPECT_FALSE(group.isChecked());
+    tf.set(TransferFunction{
+        {{.pos = 0.0, .color = {0, 0, 1, 0.125f}}, {.pos = 1.0, .color = {1, 0, 0, 0.875f}}}});
+    auto& port = output(slice);
+    port.setDimensions({15, 10});
+    const auto pixel = [&](size_t x) {
+        return port.getData()->readPixel({x, 2}, LayerType::Color);
+    };
+    const auto initial = runtime->transferStats();
+    slice.process();
+    ASSERT_EQ(query.getProperty<IntVec3Property>("samplePosition")->get(), ivec3(2, 1, 1));
+    const auto gray = pixel(7);
+    EXPECT_NEAR(gray.x, 127.5, 0.5);
+    EXPECT_EQ(gray, dvec4(gray.x, gray.x, gray.x, 255));
+    EXPECT_EQ(runtime->transferStats().uploads, initial.uploads);
+
+    group.setChecked(true);
+    slice.process();
+    EXPECT_EQ(pixel(0), dvec4(0, 0, 255, 32));
+    EXPECT_EQ(pixel(14), dvec4(255, 0, 0, 223));
+    const auto mid = pixel(7);
+    EXPECT_NEAR(mid.r, 127.5, 0.5);
+    EXPECT_NEAR(mid.b, 127.5, 0.5);
+    EXPECT_NEAR(mid.a, 127.5, 0.5);
+    const auto warm = runtime->transferStats();
+    EXPECT_EQ(warm.uploads - initial.uploads, 1);
+    EXPECT_EQ(warm.renderPipelines - initial.renderPipelines, 2);
+
+    offset.set(0.25f);
+    slice.process();
+    EXPECT_EQ(pixel(0), dvec4(0, 0, 255, 96));
+    EXPECT_EQ(pixel(7), dvec4(mid.r, 0, mid.b, 191));
+    EXPECT_EQ(pixel(14), dvec4(255, 0, 0, 255));
+    EXPECT_EQ(runtime->transferStats().uploads, warm.uploads);
+
+    tf.set(TransferFunction{{{.pos = 0.5, .color = {0, 1, 0, 0}}}});
+    selection.getProperty<BoolProperty>("showIndicator")->set(true);
+    selection.getProperty<FloatProperty>("indicatorSize")->set(2);
+    selection.getProperty<FloatVec4Property>("indicatorColor")->set({1, 0, 1, 1});
+    slice.process();
+    EXPECT_EQ(pixel(7), dvec4(0, 255, 0, 64));
+    EXPECT_EQ(pixel(9), dvec4(255, 0, 255, 255));
+    EXPECT_EQ(port.getData()->readPixel({9, 2}, LayerType::Depth).x, 1);
+    EXPECT_EQ(port.getData()->readPixel({9, 2}, LayerType::Picking), dvec4(0));
+    group.setChecked(false);
+    slice.process();
+    EXPECT_EQ(pixel(7), gray);
+    group.setChecked(true);
+    slice.process();
+    EXPECT_EQ(pixel(7), dvec4(0, 255, 0, 64));
+    EXPECT_EQ(query.getProperty<FloatVec4Property>("volumeSample")->get(), vec4(7, 15, 0, 0));
+    EXPECT_EQ(runtime->transferStats().voxelReadbacks, 1);
+    EXPECT_EQ(runtime->transferStats().uploads, warm.uploads + 1);
+    EXPECT_EQ(runtime->transferStats().renderPipelines, warm.renderPipelines);
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+    EXPECT_FALSE(volume->hasRepresentation<VolumeRAM>());
+}
+
 TEST_F(WebGPUImage, SliceHoverQuery) {
     auto volume = std::make_shared<Volume>(size3_t{5, 3, 2}, DataVec3UInt8::get());
     volume->dataMap.dataRange = {10, 200};

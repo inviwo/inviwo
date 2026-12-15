@@ -194,12 +194,105 @@
                     </MetaDataItem>
                 </MetaDataMap>
             </Processor>
+            <Processor type="org.inviwo.webgpu.VolumeSlice" identifier="ColorSlice">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.OptionPropertyInt" identifier="sliceAxis">
+                        <selectedIdentifier content="z" />
+                    </Property>
+                    <Property type="org.inviwo.IntProperty" identifier="sliceZ">
+                        <maxvalue content="24" />
+                        <value content="13" />
+                    </Property>
+                    <Property type="org.inviwo.IntProperty" identifier="channel">
+                        <value content="1" />
+                    </Property>
+                    <Property type="org.inviwo.BoolCompositeProperty" identifier="tfGroup">
+                        <Properties>
+                            <Property type="org.inviwo.BoolProperty" identifier="checked">
+                                <value content="1" />
+                            </Property>
+                            <Property type="org.inviwo.TransferFunctionProperty" identifier="transferFunction">
+                                <TransferFunction>
+                                    <type content="0" />
+                                    <Points>
+                                        <Point>
+                                            <pos content="0" />
+                                            <rgba x="0.04" y="0.11" z="0.36" w="0.76" />
+                                        </Point>
+                                        <Point>
+                                            <pos content="0.28" />
+                                            <rgba x="0.035" y="0.52" z="0.73" w="0.60" />
+                                        </Point>
+                                        <Point>
+                                            <pos content="0.5" />
+                                            <rgba x="0.95" y="0.93" z="0.80" w="0.17" />
+                                        </Point>
+                                        <Point>
+                                            <pos content="0.68" />
+                                            <rgba x="0.98" y="0.52" z="0.09" w="0.67" />
+                                        </Point>
+                                        <Point>
+                                            <pos content="1" />
+                                            <rgba x="0.72" y="0.08" z="0.14" w="0.95" />
+                                        </Point>
+                                    </Points>
+                                </TransferFunction>
+                            </Property>
+                            <Property type="org.inviwo.FloatProperty" identifier="alphaOffset">
+                                <value content="0.18" />
+                            </Property>
+                        </Properties>
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="500" y="100" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.Canvas" identifier="Mapped">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.CompositeProperty" identifier="inputSize">
+                        <Properties>
+                            <Property type="org.inviwo.BoolProperty" identifier="enableCustomInputDimensions">
+                                <value content="1" />
+                            </Property>
+                            <Property type="org.inviwo.BoolProperty" identifier="keepAspectRatio">
+                                <value content="0" />
+                            </Property>
+                            <Property type="org.inviwo.IntSize2Property" identifier="customInputDimensions">
+                                <value x="200" y="160" />
+                            </Property>
+                        </Properties>
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="500" y="200" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                    <MetaDataItem type="org.inviwo.ProcessorWidgetMetaData" key="org.inviwo.ProcessorWidgetMetaData">
+                        <position x="850" y="150" />
+                        <dimensions x="400" y="320" />
+                        <visibility content="1" />
+                        <fullScreen content="0" />
+                        <onTop content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
         </Processors>
         <Connections>
             <Connection src="Density.volume" dst="VolumeSlice.volume" />
             <Connection src="VolumeSlice.outport" dst="Result.inport" />
             <Connection src="Flow.volume" dst="RotatedSlice.volume" />
             <Connection src="RotatedSlice.outport" dst="Oriented.inport" />
+            <Connection src="Flow.volume" dst="ColorSlice.volume" />
+            <Connection src="ColorSlice.outport" dst="Mapped.inport" />
         </Connections>
         <PropertyLinks />
     </ProcessorNetwork>

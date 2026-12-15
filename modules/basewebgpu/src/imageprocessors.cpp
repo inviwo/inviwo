@@ -205,7 +205,8 @@ const ProcessorInfo VolumeSlice::processorInfo_{
     CodeState::Experimental,
     Tag{"WebGPU"},
     "Display an axis-aligned slice. Scroll to step through the volume. Enable picking "
-    "to select a voxel with the left mouse button or drag the crosshair."_help};
+    "to select a voxel with the left mouse button or drag the crosshair. Apply a transfer "
+    "function to the selected channel or inspect the stored values with Sampling Query."_help};
 const ProcessorInfo& VolumeSlice::getProcessorInfo() const { return processorInfo_; }
 
 const ProcessorInfo AnalyticVolumeRaycaster::processorInfo_{
@@ -356,6 +357,13 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
                  {"270", "270 deg", 3}}}
     , indicatorColor_{"indicatorColor", "Indicator Color",
                       util::ordinalColor(vec4{1.0f, 0.8f, 0.1f, 0.8f})}
+    , tfGroup_{"tfGroup", "Transfer Function Properties",
+               "Map the selected channel through the transfer function using the volume data "
+               "range. Alpha Offset increases opacity after mapping."_help,
+               false}
+    , transfer_{"transferFunction", "Transfer Function",
+                TransferFunction{
+                    {{.pos = 0.0, .color = {0, 0, 0, 1}}, {.pos = 1.0, .color = {1, 1, 1, 1}}}}}
     , sampleQuery_{"sampleQuery", "Sampling Query",
                    "Inspect the voxel under the mouse or the selected voxel when picking is "
                    "enabled. "
@@ -404,6 +412,7 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
     addPorts(volume_, outport_);
     transform_.addProperties(rotation_, flipHorizontal_, flipVertical_);
     selection_.addProperties(posPicking_, showIndicator_, indicatorColor_, indicatorSize_);
+    tfGroup_.addProperties(transfer_, alphaOffset_);
     sampleQuery_.addProperties(samplePosition_, normalizedSample_, volumeSample_);
     samplePosition_.setSerializationMode(PropertySerializationMode::None);
     normalizedSample_.setSerializationMode(PropertySerializationMode::None);
@@ -412,8 +421,8 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
     wheel_.setCurrentStateAsDefault();
     tracker_.setVisible(false);
     tracker_.setCurrentStateAsDefault();
-    addProperties(axis_, sliceX_, sliceY_, sliceZ_, channel_, transform_, selection_, sampleQuery_,
-                  handleEvents_, wheel_, marker_, tracker_);
+    addProperties(axis_, sliceX_, sliceY_, sliceZ_, channel_, transform_, selection_, tfGroup_,
+                  sampleQuery_, handleEvents_, wheel_, marker_, tracker_);
     const auto updateIndicator = [this]() {
         showIndicator_.setReadOnly(!posPicking_);
         indicatorColor_.setReadOnly(!posPicking_ || !showIndicator_);
@@ -553,19 +562,28 @@ void VolumeSlice::process() {
         vec4 map;
         View view;
         uvec4 voxel;
-        vec4 indicator;
+        vec2 center;
+        float radius;
+        float alphaOffset;
         vec4 color;
     };
     static_assert(sizeof(Params) == 80);
-    const Params params{
-        samplingMap(*input, size), orientation, uvec4{voxel, channel},
-        vec4{center, indicatorSize_.get(), posPicking_ && showIndicator_ ? 1.f : 0.f},
-        indicatorColor_.get()};
-    const std::array textures{&field.resource()};
-    render({dst.editableLayer(LayerType::Color)}, {.label = shader_.label(),
-                                                   .shader = shader_.source(),
-                                                   .uniforms = uniforms(params),
-                                                   .textures = textures});
+    const Params params{samplingMap(*input, size),
+                        orientation,
+                        uvec4{voxel, channel},
+                        center,
+                        indicatorSize_.get(),
+                        alphaOffset_.get(),
+                        posPicking_ && showIndicator_ ? indicatorColor_.get() : vec4{0}};
+    // The grayscale entry point only binds the volume, so it never uploads a lookup table.
+    const auto* lut = tfGroup_ ? transfer_.getRepresentation<LayerWebGPU>() : nullptr;
+    const std::array textures{&field.resource(), lut ? &lut->resource() : nullptr};
+    render({dst.editableLayer(LayerType::Color)},
+           {.label = shader_.label(),
+            .shader = shader_.source(),
+            .uniforms = uniforms(params),
+            .textures = std::span{textures}.first(lut ? 2 : 1),
+            .fragmentEntry = lut ? "mapped" : "fragment"});
     outport_.setData(image);
 }
 
