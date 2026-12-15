@@ -70,6 +70,15 @@ std::array<Wrapping, N> convertWrappingFromGL(const std::array<GLenum, N>& wrapp
 }
 
 /**
+ * @brief Creates an OpenGL sync object with <tt>GL_SYNC_GPU_COMMANDS_COMPLETE</tt> and waits for it
+ * to be signaled on the client side with glClientWaitSync.
+ *
+ * @throws Exception if either glFenceSync failed or an error (GL_WAIT_FAILED) occurred in
+ * glClientWaitSync
+ */
+IVW_MODULE_OPENGL_API void fenceSync();
+
+/**
  * @brief RAII object for texture parameters of a texture bound to a given texture unit
  * @see glTexParameteri
  */
