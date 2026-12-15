@@ -32,6 +32,7 @@
 #include <inviwo/core/util/zip.h>
 #include <inviwo/core/util/exception.h>
 #include <inviwo/core/util/vectoroperations.h>
+#include <inviwo/core/util/raiiutils.h>
 #include <inviwo/core/datastructures/datamapper.h>
 
 #include <algorithm>
@@ -128,6 +129,7 @@ void TFPrimitiveSet::setMode(PrimitiveSetMode mode, const DataMapper& dm) {
     if (mode_ != mode) {
 
         beginBulkUpdate();
+        const util::OnScopeExit endBulk{[this]() { endBulkUpdate(); }};
 
         if (mode == PrimitiveSetMode::Absolute) {
             // Change the mode before updating values.
@@ -206,7 +208,6 @@ void TFPrimitiveSet::setMode(PrimitiveSetMode mode, const DataMapper& dm) {
             mode_ = mode;
             notifyTFModeChanged(*this, mode_);
         }
-        endBulkUpdate();
     }
 }
 
@@ -400,10 +401,10 @@ bool TFPrimitiveSet::remove(std::vector<std::unique_ptr<TFPrimitive>>::iterator 
 
 void TFPrimitiveSet::clear() {
     beginBulkUpdate();
+    const util::OnScopeExit endBulk{[this]() { endBulkUpdate(); }};
     while (!values_.empty()) {
         remove(--values_.end());
     }
-    endBulkUpdate();
 }
 
 void TFPrimitiveSet::setPosition(std::span<TFPrimitive*> primitives, double pos) {
@@ -422,6 +423,7 @@ void TFPrimitiveSet::setPosition(std::span<TFPrimitive*> primitives, double pos)
                                                     [](const auto& p) { return p->getPosition(); });
 
     beginBulkUpdate();
+    const util::OnScopeExit endBulk{[this]() { endBulkUpdate(); }};
     // update upper half, i.e. all elements to the right of pos in ascending order
     for (auto& elem : std::ranges::subrange(partition, sortedSelection.end())) {
         elem->setPosition(pos);
@@ -433,7 +435,6 @@ void TFPrimitiveSet::setPosition(std::span<TFPrimitive*> primitives, double pos)
          std::ranges::subrange(sortedSelection.begin(), partition) | std::views::reverse) {
         elem->setPosition(pos);
     }
-    endBulkUpdate();
 }
 
 void TFPrimitiveSet::onTFPrimitiveChange(const TFPrimitive& p) {
@@ -448,6 +449,7 @@ void TFPrimitiveSet::serialize(Serializer& s) const {
 
 void TFPrimitiveSet::deserialize(Deserializer& d) {
     beginBulkUpdate();
+    const util::OnScopeExit endBulk{[this]() { endBulkUpdate(); }};
     if (d.deserialize("mode", mode_, SerializationTarget::Attribute)) {
         notifyTFModeChanged(*this, mode_);
     }
@@ -468,7 +470,6 @@ void TFPrimitiveSet::deserialize(Deserializer& d) {
                                              std::erase(sorted_, p.get());
                                              notifyTFPrimitiveRemoved(*this, *p);
                                          }});
-    endBulkUpdate();
 }
 
 void TFPrimitiveSet::sort() { std::ranges::stable_sort(sorted_, comparePtr{}); }

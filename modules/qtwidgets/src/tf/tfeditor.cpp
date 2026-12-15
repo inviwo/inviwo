@@ -125,7 +125,7 @@ TFEditor::TFEditor(TFPropertyConcept* tfProperty, QWidget* parent)
     , moveMode_{TFMoveMode::Free}
     , selectNewPrimitives_{false}
     , range_{}
-    , bulkUpdate_{false} {
+    , bulkUpdateDepth_{0} {
 
     setItemIndexMethod(QGraphicsScene::NoIndex);
 
@@ -162,12 +162,12 @@ void TFEditor::onTFPrimitiveAdded(const TFPrimitiveSet& set, TFPrimitive& p) {
     if (dynamic_cast<const TransferFunction*>(&set)) {
         createAndInsertPrimitive<TFEditorControlPoint>(items.points, p, set.getMode(), this,
                                                        selectNewPrimitives_);
-        if (!bulkUpdate_) updateConnections();
+        if (bulkUpdateDepth_ == 0) updateConnections();
     } else if (dynamic_cast<const IsoValueCollection*>(&set)) {
         createAndInsertPrimitive<TFEditorIsovalue>(items.points, p, set.getMode(), this,
                                                    selectNewPrimitives_);
     }
-    if (!bulkUpdate_) updateSceneRect();
+    if (bulkUpdateDepth_ == 0) updateSceneRect();
 }
 void TFEditor::onTFPrimitiveRemoved(const TFPrimitiveSet& set, TFPrimitive& p) {
     // remove point from all groups
@@ -187,7 +187,7 @@ void TFEditor::onTFPrimitiveRemoved(const TFPrimitiveSet& set, TFPrimitive& p) {
     auto& items = it->second;
     std::erase_if(items.points, [&](auto& e) { return &e->getPrimitive() == &p; });
 
-    if (!bulkUpdate_) {
+    if (bulkUpdateDepth_ == 0) {
         if (items.connected) {
             updateConnections();
         }
@@ -207,7 +207,7 @@ void TFEditor::onTFPrimitiveChanged(const TFPrimitiveSet& set, const TFPrimitive
         }
     }
 
-    if (!bulkUpdate_) updateSceneRect();
+    if (bulkUpdateDepth_ == 0) updateSceneRect();
 }
 void TFEditor::onTFModeChanged(const TFPrimitiveSet& set, PrimitiveSetMode mode) {
     const auto it = primitives_.find(&set);
@@ -217,12 +217,12 @@ void TFEditor::onTFModeChanged(const TFPrimitiveSet& set, PrimitiveSetMode mode)
         }
     }
 
-    if (!bulkUpdate_) updateSceneRect();
+    if (bulkUpdateDepth_ == 0) updateSceneRect();
 }
 
-void TFEditor::onTFBeginBulkUpdate(const TFPrimitiveSet&) { bulkUpdate_ = true; }
+void TFEditor::onTFBeginBulkUpdate(const TFPrimitiveSet&) { ++bulkUpdateDepth_; }
 void TFEditor::onTFEndBulkUpdate(const TFPrimitiveSet& set) {
-    bulkUpdate_ = false;
+    if (bulkUpdateDepth_ == 0 || --bulkUpdateDepth_ > 0) return;
 
     const auto it = primitives_.find(&set);
     if (it != primitives_.end() && it->second.connected) {

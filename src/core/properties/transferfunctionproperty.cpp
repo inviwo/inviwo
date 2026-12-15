@@ -33,6 +33,7 @@
 #include <inviwo/core/properties/isotfproperty.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace inviwo {
 
@@ -76,7 +77,8 @@ TransferFunctionProperty::TransferFunctionProperty(std::string_view identifier,
     , lookup_{}
     , data_{std::move(port)}
     , invalidLookup_{true}
-    , bulkUpdate_{false} {
+    , bulkUpdateDepth_{0}
+    , bulkModified_{false} {
 
     tf_.value.addObserver(this);
 }
@@ -110,7 +112,8 @@ TransferFunctionProperty::TransferFunctionProperty(const TransferFunctionPropert
     , lookup_{}
     , data_{rhs.data_}
     , invalidLookup_{true}
-    , bulkUpdate_{false} {
+    , bulkUpdateDepth_{0}
+    , bulkModified_{false} {
 
     tf_.value.addObserver(this);
 }
@@ -253,15 +256,27 @@ void TransferFunctionProperty::set(const IsoTFProperty* p) { set(p->tf_.get()); 
 
 void TransferFunctionProperty::onTFPrimitiveAdded(const TFPrimitiveSet&, TFPrimitive&) {
     invalidLookup_ = true;
-    if (!bulkUpdate_) propertyModified();
+    if (bulkUpdateDepth_ > 0) {
+        bulkModified_ = true;
+    } else {
+        propertyModified();
+    }
 }
 void TransferFunctionProperty::onTFPrimitiveRemoved(const TFPrimitiveSet&, TFPrimitive&) {
     invalidLookup_ = true;
-    if (!bulkUpdate_) propertyModified();
+    if (bulkUpdateDepth_ > 0) {
+        bulkModified_ = true;
+    } else {
+        propertyModified();
+    }
 }
 void TransferFunctionProperty::onTFPrimitiveChanged(const TFPrimitiveSet&, const TFPrimitive&) {
     invalidLookup_ = true;
-    if (!bulkUpdate_) propertyModified();
+    if (bulkUpdateDepth_ > 0) {
+        bulkModified_ = true;
+    } else {
+        propertyModified();
+    }
 }
 void TransferFunctionProperty::onTFModeChanged(const TFPrimitiveSet&, PrimitiveSetMode) {
     invalidLookup_ = true;
@@ -271,12 +286,14 @@ void TransferFunctionProperty::onTFModeChanged(const TFPrimitiveSet&, PrimitiveS
     setInvalidationLevel(level);
 }
 
-void TransferFunctionProperty::onTFBeginBulkUpdate(const TFPrimitiveSet&) {
-    bulkUpdate_ = true;
-}
+void TransferFunctionProperty::onTFBeginBulkUpdate(const TFPrimitiveSet&) { ++bulkUpdateDepth_; }
+
 void TransferFunctionProperty::onTFEndBulkUpdate(const TFPrimitiveSet&) {
-    bulkUpdate_ = false;
-    propertyModified();
+    if (bulkUpdateDepth_ == 0) return;
+    // Only notify once, when the outermost bulk update ends and something actually changed
+    if (--bulkUpdateDepth_ == 0 && std::exchange(bulkModified_, false)) {
+        propertyModified();
+    }
 }
 
 }  // namespace inviwo

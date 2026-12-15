@@ -37,6 +37,7 @@
 #include <inviwo/core/properties/valuewrapper.h>
 #include <inviwo/core/util/fileextension.h>
 #include <inviwo/core/util/transformiterator.h>
+#include <inviwo/core/util/raiiutils.h>
 
 #include <string_view>
 #include <span>
@@ -326,6 +327,7 @@ template <std::input_iterator Iter, std::sentinel_for<Iter> Sentinel>
     requires std::convertible_to<std::iter_reference_t<Iter>, TFPrimitiveData>
 void TFPrimitiveSet::set(Iter sbegin, Sentinel send) {
     beginBulkUpdate();
+    const util::OnScopeExit endBulk{[this]() { endBulkUpdate(); }};
     size_t targetSize = 0;
 
     auto dbegin = values_.begin();
@@ -343,7 +345,6 @@ void TFPrimitiveSet::set(Iter sbegin, Sentinel send) {
     while (values_.size() > targetSize) {
         remove(--values_.end());
     }
-    endBulkUpdate();
 }
 template <std::ranges::input_range R>
     requires std::convertible_to<std::ranges::range_reference_t<R>, TFPrimitiveData>

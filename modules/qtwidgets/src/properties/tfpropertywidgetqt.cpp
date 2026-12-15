@@ -168,17 +168,17 @@ std::unique_ptr<QMenu> TFPropertyWidgetQt::getContextMenu() {
 }
 
 TFPushButton::TFPushButton(TransferFunctionProperty* property, QWidget* parent)
-    : IvwPushButton(parent), property_{property}, bulkUpdate_{false} {
+    : IvwPushButton(parent), property_{property}, bulkUpdateDepth_{0} {
     property->get().addObserver(this);
 }
 
 TFPushButton::TFPushButton(IsoValueProperty* property, QWidget* parent)
-    : IvwPushButton(parent), property_{property}, bulkUpdate_{false} {
+    : IvwPushButton(parent), property_{property}, bulkUpdateDepth_{0} {
     property->get().addObserver(this);
 }
 
 TFPushButton::TFPushButton(IsoTFProperty* property, QWidget* parent)
-    : IvwPushButton(parent), property_{property}, bulkUpdate_{false} {
+    : IvwPushButton(parent), property_{property}, bulkUpdateDepth_{0} {
     property->tf_.get().addObserver(this);
     property->isovalues_.get().addObserver(this);
 }
@@ -191,28 +191,28 @@ void TFPushButton::updateIcon() {
 }
 
 void TFPushButton::onTFPrimitiveAdded(const TFPrimitiveSet&, TFPrimitive&) {
-    if (!bulkUpdate_) {
+    if (bulkUpdateDepth_ == 0) {
         updateIcon();
     }
 }
 void TFPushButton::onTFPrimitiveRemoved(const TFPrimitiveSet&, TFPrimitive&) {
-    if (!bulkUpdate_) {
+    if (bulkUpdateDepth_ == 0) {
         updateIcon();
     }
 }
 void TFPushButton::onTFPrimitiveChanged(const TFPrimitiveSet&, const TFPrimitive&) {
-    if (!bulkUpdate_) {
+    if (bulkUpdateDepth_ == 0) {
         updateIcon();
     }
 }
 void TFPushButton::onTFModeChanged(const TFPrimitiveSet&, PrimitiveSetMode) {
-    if (!bulkUpdate_) {
+    if (bulkUpdateDepth_ == 0) {
         updateIcon();
     }
 }
-void TFPushButton::onTFBeginBulkUpdate(const TFPrimitiveSet&) { bulkUpdate_ = true; }
+void TFPushButton::onTFBeginBulkUpdate(const TFPrimitiveSet&) { ++bulkUpdateDepth_; }
 void TFPushButton::onTFEndBulkUpdate(const TFPrimitiveSet&) {
-    bulkUpdate_ = false;
+    if (bulkUpdateDepth_ == 0 || --bulkUpdateDepth_ > 0) return;
     updateIcon();
 }
 

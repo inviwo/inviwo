@@ -35,9 +35,12 @@
 #include <inviwo/core/datastructures/tfprimitiveset.h>
 #include <inviwo/core/datastructures/transferfunction.h>
 #include <inviwo/core/datastructures/datamapper.h>
+#include <inviwo/core/properties/transferfunctionproperty.h>
+#include <inviwo/core/util/exception.h>
 
 #include <algorithm>
 #include <iostream>
+#include <vector>
 
 namespace inviwo {
 
@@ -121,6 +124,41 @@ TEST(TFSampling, linear) {
     EXPECT_EQ(color1, tf.sample(0.25));
     EXPECT_EQ(glm::mix(color1, color2, 0.5), tf.sample(0.5));
     EXPECT_EQ(color2, tf.sample(1.0));
+}
+
+TEST(TFPropertyBulkUpdate, nestedNotifiesOnce) {
+    TransferFunctionProperty prop{"tf", "TF", TransferFunction{}};
+    int count = 0;
+    prop.onChange([&]() { ++count; });
+
+    prop.get().beginBulkUpdate();
+    prop.get().beginBulkUpdate();
+    prop.get().add(0.5, vec4{1.0f});
+    prop.get().endBulkUpdate();
+    EXPECT_EQ(0, count) << "inner end of nested bulk update must not notify";
+    prop.get().endBulkUpdate();
+    EXPECT_EQ(1, count);
+}
+
+TEST(TFPropertyBulkUpdate, unchangedDoesNotNotify) {
+    TransferFunctionProperty prop{"tf", "TF", TransferFunction{}};
+    int count = 0;
+    prop.onChange([&]() { ++count; });
+
+    prop.get().clear();
+    EXPECT_EQ(0, count) << "clearing an empty TF must not notify";
+}
+
+TEST(TFPropertyBulkUpdate, exceptionEndsBulkUpdate) {
+    TransferFunctionProperty prop{"tf", "TF", TransferFunction{}};
+    int count = 0;
+    prop.onChange([&]() { ++count; });
+
+    const std::vector<TFPrimitiveData> outOfRange{{.pos = 2.0, .color = vec4{1.0f}}};
+    EXPECT_THROW(prop.get().set(outOfRange), RangeException);
+
+    prop.get().add(0.5, vec4{1.0f});
+    EXPECT_EQ(1, count) << "bulk update flag must be reset after an exception";
 }
 
 }  // namespace inviwo

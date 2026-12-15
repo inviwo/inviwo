@@ -153,8 +153,8 @@ struct ValueWrapper<TransferFunction> {
  * A property holding a TransferFunction data structure
  */
 class IVW_CORE_API TransferFunctionProperty final : public Property,
-                                              public TFPrimitiveSetObserver,
-                                              public TFPropertyObservable {
+                                                    public TFPrimitiveSetObserver,
+                                                    public TFPropertyObservable {
 
 public:
     virtual std::string_view getClassIdentifier() const override;
@@ -271,7 +271,8 @@ private:
     TFLookupTable lookup_;
     TFData data_;
     bool invalidLookup_;
-    bool bulkUpdate_;
+    int bulkUpdateDepth_;
+    bool bulkModified_;
 };
 
 }  // namespace inviwo
