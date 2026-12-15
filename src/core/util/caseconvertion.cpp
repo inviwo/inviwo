@@ -70,5 +70,4 @@ std::string camelCaseToHeader(std::string_view s) {
     return res;
 }
 
-
 }  // namespace inviwo

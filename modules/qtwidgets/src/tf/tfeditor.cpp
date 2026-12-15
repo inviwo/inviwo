@@ -222,7 +222,9 @@ void TFEditor::onTFModeChanged(const TFPrimitiveSet& set, PrimitiveSetMode mode)
 
 void TFEditor::onTFBeginBulkUpdate(const TFPrimitiveSet&) { ++bulkUpdateDepth_; }
 void TFEditor::onTFEndBulkUpdate(const TFPrimitiveSet& set) {
-    if (bulkUpdateDepth_ == 0 || --bulkUpdateDepth_ > 0) return;
+    if (bulkUpdateDepth_ == 0) return;
+    --bulkUpdateDepth_;
+    if (bulkUpdateDepth_ > 0) return;
 
     const auto it = primitives_.find(&set);
     if (it != primitives_.end() && it->second.connected) {

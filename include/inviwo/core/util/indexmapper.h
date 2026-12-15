@@ -66,7 +66,8 @@ struct IndexMapper<3, IndexType> {
         return pos.x + pos.y * dimx + pos.z * dimxy;
     }
     constexpr glm::vec<3, IndexType> operator()(const IndexType index) const noexcept {
-        return glm::vec<3, IndexType>((index % dimxy) % dimx, (index % dimxy) / dimx, index / dimxy);
+        return glm::vec<3, IndexType>((index % dimxy) % dimx, (index % dimxy) / dimx,
+                                      index / dimxy);
     }
 
 private:

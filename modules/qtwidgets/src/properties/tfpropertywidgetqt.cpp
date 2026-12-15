@@ -212,7 +212,9 @@ void TFPushButton::onTFModeChanged(const TFPrimitiveSet&, PrimitiveSetMode) {
 }
 void TFPushButton::onTFBeginBulkUpdate(const TFPrimitiveSet&) { ++bulkUpdateDepth_; }
 void TFPushButton::onTFEndBulkUpdate(const TFPrimitiveSet&) {
-    if (bulkUpdateDepth_ == 0 || --bulkUpdateDepth_ > 0) return;
+    if (bulkUpdateDepth_ == 0) return;
+    --bulkUpdateDepth_;
+    if (bulkUpdateDepth_ > 0) return;
     updateIcon();
 }
 

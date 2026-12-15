@@ -120,8 +120,8 @@ protected:
 
     static Document getDefaultPortInfo(const Outport& port, std::string_view portName);
 
-    static Document getDefaultPortInfo(const Outport& port,
-                                       std::string_view dataName, std::string_view portName);
+    static Document getDefaultPortInfo(const Outport& port, std::string_view dataName,
+                                       std::string_view portName);
 
     StateCoordinator<bool> isReady_;
     InvalidationLevel invalidationLevel_;

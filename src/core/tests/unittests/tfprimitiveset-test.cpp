@@ -149,6 +149,7 @@ TEST(TFPropertyBulkUpdate, unchangedDoesNotNotify) {
     EXPECT_EQ(0, count) << "clearing an empty TF must not notify";
 }
 
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 TEST(TFPropertyBulkUpdate, exceptionEndsBulkUpdate) {
     TransferFunctionProperty prop{"tf", "TF", TransferFunction{}};
     int count = 0;

@@ -36,7 +36,6 @@
 #include <inviwo/core/metadata/metadatafactory.h>
 #include <inviwo/core/util/stringconversion.h>
 
-
 #include <utility>
 
 namespace inviwo {

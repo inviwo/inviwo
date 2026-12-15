@@ -92,9 +92,9 @@ struct IVW_CORE_API StrBuffer {
     std::string_view view() const { return {buff.data(), buff.size()}; }
 
     /**
-     * @brief Implicitly conversion to string_view
+     * @brief Implicit conversion to string_view
      */
-    // NOLINTNEXTLINE(misc-explicit-constructor)
+    // NOLINTNEXTLINE(google-explicit-constructor)
     operator std::string_view() const { return {buff.data(), buff.size()}; }
 
     /**

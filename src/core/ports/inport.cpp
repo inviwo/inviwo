@@ -190,7 +190,7 @@ Document Inport::getDefaultPortInfo(const Inport& port, std::string_view portNam
 }
 
 Document Inport::getDefaultPortInfo(const Inport& port, std::string_view dataName,
-                            std::string_view portName) {
+                                    std::string_view portName) {
     StrBuffer name;
     name.append("{} {}", util::htmlEncode(dataName), portName);
     return getDefaultPortInfo(port, name.view());
