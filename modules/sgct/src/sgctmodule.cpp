@@ -29,7 +29,13 @@
 
 #include <inviwo/sgct/sgctmodule.h>
 #include <inviwo/core/common/inviwoapplication.h>
+#include <inviwo/core/common/moduleaction.h>
 #include <inviwo/core/util/logcentral.h>
+#include <inviwo/core/network/processornetwork.h>
+#include <inviwo/core/network/lambdanetworkvisitor.h>
+#include <inviwo/core/properties/cameraproperty.h>
+#include <inviwo/core/properties/optionproperty.h>
+#include <inviwo/core/datastructures/camera/perspectivecamera.h>
 #include <inviwo/sgct/datastructures/sgctcamera.h>
 #include <inviwo/sgct/sgctutil.h>
 #include <inviwo/sgct/io/communication.h>
@@ -136,6 +142,40 @@ SGCTModule::SGCTModule(InviwoApplication* app)
 
     registerCamera<SGCTCamera>(SGCTCamera::classIdentifier);
     registerSettings(&settings);
+
+    setCamerasToSGCTHandle_ =
+        std::make_shared<std::function<void(ProcessorNetwork&)>>([](ProcessorNetwork& net) {
+            LambdaNetworkVisitor visitor{[](Property& p) {
+                if (auto* camera = dynamic_cast<CameraProperty*>(&p)) {
+                    if (camera->get().getClassIdentifier() == PerspectiveCamera::classIdentifier) {
+                        camera->setCamera(SGCTCamera::classIdentifier);
+                    }
+                }
+            }};
+            net.accept(visitor);
+        });
+    app->addModuleAction({.name = "Use SGCT Camera for all Perspective Cameras",
+                          .group = "SGCT",
+                          .state = ModuleAction::State::Enabled,
+                          .callback = setCamerasToSGCTHandle_});
+
+    setUniformBackgroundsHandle_ =
+        std::make_shared<std::function<void(ProcessorNetwork&)>>([](ProcessorNetwork& net) {
+            // Identify the Background processor (basegl module) and its "Uniform color" option
+            // by their stable identifiers to avoid a hard dependency on the BaseGL module.
+            LambdaNetworkVisitor visitor{[](Processor& p) {
+                if (p.getClassIdentifier() == "org.inviwo.Background") {
+                    if (auto* style = p.getProperty<BaseOptionProperty>("backgroundStyle")) {
+                        style->setSelectedIdentifier("uniformColor");
+                    }
+                }
+            }};
+            net.accept(visitor);
+        });
+    app->addModuleAction({.name = "Use Uniform Color for all Backgrounds",
+                          .group = "SGCT",
+                          .state = ModuleAction::State::Enabled,
+                          .callback = setUniformBackgroundsHandle_});
 }
 
 SGCTModule::~SGCTModule() = default;

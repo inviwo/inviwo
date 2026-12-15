@@ -34,11 +34,13 @@
 
 #include <inviwo/sgct/sgctsettings.h>
 
+#include <functional>
 #include <memory>
 
 namespace inviwo {
 
 class SGCTWrapper;
+class ProcessorNetwork;
 
 class IVW_MODULE_SGCT_API SGCTModule : public InviwoModule {
 public:
@@ -55,6 +57,9 @@ private:
     std::unique_ptr<SGCTWrapper> sgctWrapper_;
     TCLAP::ValueArg<std::string> configFileArg_;
     CommandLineArgHolder argHolder_;
+
+    std::shared_ptr<std::function<void(ProcessorNetwork&)>> setCamerasToSGCTHandle_;
+    std::shared_ptr<std::function<void(ProcessorNetwork&)>> setUniformBackgroundsHandle_;
 };
 
 }  // namespace inviwo
