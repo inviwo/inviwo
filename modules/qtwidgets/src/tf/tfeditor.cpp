@@ -378,12 +378,6 @@ void TFEditor::keyReleaseEvent(QKeyEvent* keyEvent) {
     QGraphicsScene::keyReleaseEvent(keyEvent);
 }
 
-namespace {
-
-
-
-}  // namespace
-
 void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
     const auto pos(e->scenePos());
     auto* const primitiveUnderMouse = getTFPrimitiveItemAt(pos);
@@ -582,7 +576,7 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
         if (auto* tfProp = concept_->getTFProperty()) {
             resample->setEnabled(true);
             connect(resample, &QAction::triggered, this, [tfProp, e]() {
-                auto resample = new ResampleTF(*tfProp, e->widget());
+                auto* resample = new ResampleTF(*tfProp, e->widget());
                 resample->setWindowModality(Qt::WindowModal);
                 resample->setModal(false);
                 resample->setAttribute(Qt::WA_DeleteOnClose);
@@ -592,7 +586,7 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
             if (auto state = ResampleTF::load(*tfProp)) {
                 editResample->setEnabled(true);
                 connect(editResample, &QAction::triggered, this, [e, tfProp, s = *state]() {
-                    auto resample = new ResampleTF(s, *tfProp, e->widget());
+                    auto* resample = new ResampleTF(s, *tfProp, e->widget());
                     resample->setWindowModality(Qt::WindowModal);
                     resample->setModal(false);
                     resample->setAttribute(Qt::WA_DeleteOnClose);
@@ -1142,13 +1136,13 @@ bool TFEditor::handleMoveSelection(QKeyEvent* event) {
     QPointF delta;
     switch (k) {
         case Qt::Key_Left:
-        case 'J': delta = QPointF(-viewDependentOffset().x, 0.0f); break;
+        case 'J':           delta = QPointF(-viewDependentOffset().x, 0.0f); break;
         case Qt::Key_Right:
-        case 'L': delta = QPointF(viewDependentOffset().x, 0.0f); break;
+        case 'L':           delta = QPointF(viewDependentOffset().x, 0.0f); break;
         case Qt::Key_Up:
-        case 'I': delta = QPointF(0.0f, viewDependentOffset().y); break;
+        case 'I':           delta = QPointF(0.0f, viewDependentOffset().y); break;
         case Qt::Key_Down:
-        case 'K': delta = QPointF(0.0f, -viewDependentOffset().y); break;
+        case 'K':           delta = QPointF(0.0f, -viewDependentOffset().y); break;
     }
 
     constexpr double stepUpScalingFactor = 5.0;

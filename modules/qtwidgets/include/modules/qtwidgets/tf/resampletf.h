@@ -95,6 +95,8 @@ struct IVW_MODULE_QTWIDGETS_API ResampleTF : QDialog {
     virtual void accept() override;
     virtual void reject() override;
     State state;
+    // Snapshot of the destination when the dialog was opened, restored on reject
+    TransferFunction original;
 
     TransferFunctionProperty& destination;
 
@@ -123,11 +125,11 @@ struct IVW_MODULE_QTWIDGETS_API ResampleTF : QDialog {
 constexpr std::string_view format_as(ResampleTF::Type t) {
     switch (t) {
         using enum ResampleTF::Type;
-        case Interval: return "Interval";
-        case Bands: return "Bands";
-        case BandsShuffle: return "Bands Shuffle";
+        case Interval:         return "Interval";
+        case Bands:            return "Bands";
+        case BandsShuffle:     return "Bands Shuffle";
         case AlternatingBands: return "Alternating Bands";
-        case Comb: return "Comb";
+        case Comb:             return "Comb";
     }
     throw Exception{"Invalid enum value"};
 }

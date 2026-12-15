@@ -152,8 +152,12 @@ struct InviwoDefaults<std::string> {
 template <>
 struct InviwoDefaults<std::pmr::string> {
     static constexpr auto get() {
-        return InviwoDefaultData{StaticString{"PmrString"}, uvec2(1, 1),   std::string{},
-                                 std::string{},          std::string{}, std::string{}};
+        return InviwoDefaultData{StaticString{"PmrString"},
+                                 uvec2(1, 1),
+                                 std::string{},
+                                 std::string{},
+                                 std::string{},
+                                 std::string{}};
     }
 };
 

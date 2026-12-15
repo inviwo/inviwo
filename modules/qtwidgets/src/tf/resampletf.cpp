@@ -45,6 +45,7 @@
 #include <QRadioButton>
 #include <QComboBox>
 
+#include <limits>
 #include <random>
 
 namespace inviwo {
@@ -93,9 +94,10 @@ ResampleTF::ResampleTF(TransferFunctionProperty& destination, QWidget* parent)
                  },
                  destination, parent} {}
 
-ResampleTF::ResampleTF(State state, TransferFunctionProperty& destination, QWidget* parent)
+ResampleTF::ResampleTF(State initial, TransferFunctionProperty& destination, QWidget* parent)
     : QDialog{parent}
-    , state{std::move(state)}
+    , state{std::move(initial)}
+    , original{destination.get()}
     , destination{destination}
     , type{new QComboBox{this}}
     , mode{new QButtonGroup{this}}
@@ -118,18 +120,21 @@ ResampleTF::ResampleTF(State state, TransferFunctionProperty& destination, QWidg
         type->addItem(utilqt::toQString(format_as(t)));
     }
 
-    const auto cb = state.dstMode == PrimitiveSetMode::Relative ? ConstraintBehavior::Immutable
-                                                                : ConstraintBehavior::Ignore;
+    const auto srcCb = state.source.getMode() == PrimitiveSetMode::Relative
+                           ? ConstraintBehavior::Immutable
+                           : ConstraintBehavior::Ignore;
+    const auto dstCb = state.dstMode == PrimitiveSetMode::Relative ? ConstraintBehavior::Immutable
+                                                                   : ConstraintBehavior::Ignore;
 
-    srcStart->setMinValue(0.0, cb);
-    srcStop->setMinValue(0.0, cb);
-    srcStart->setMaxValue(1.0, cb);
-    srcStop->setMaxValue(1.0, cb);
+    srcStart->setMinValue(0.0, srcCb);
+    srcStop->setMinValue(0.0, srcCb);
+    srcStart->setMaxValue(1.0, srcCb);
+    srcStop->setMaxValue(1.0, srcCb);
 
-    dstStart->setMinValue(0.0, cb);
-    dstStop->setMinValue(0.0, cb);
-    dstStart->setMaxValue(1.0, cb);
-    dstStop->setMaxValue(1.0, cb);
+    dstStart->setMinValue(0.0, dstCb);
+    dstStop->setMinValue(0.0, dstCb);
+    dstStart->setMaxValue(1.0, dstCb);
+    dstStop->setMaxValue(1.0, dstCb);
 
     alphaStart->setMinValue(0.0, ConstraintBehavior::Immutable);
     alphaStop->setMinValue(0.0, ConstraintBehavior::Immutable);
@@ -141,6 +146,9 @@ ResampleTF::ResampleTF(State state, TransferFunctionProperty& destination, QWidg
 
     steps->setMinValue(1, ConstraintBehavior::Immutable);
     steps->setMaxValue(30, ConstraintBehavior::Ignore);
+
+    seed->setMinValue(0, ConstraintBehavior::Immutable);
+    seed->setMaxValue(std::numeric_limits<int>::max(), ConstraintBehavior::Ignore);
 
     srcStart->setValue(state.srcRange.x);
     srcStop->setValue(state.srcRange.y);
@@ -175,7 +183,7 @@ ResampleTF::ResampleTF(State state, TransferFunctionProperty& destination, QWidg
         const auto row = layout->rowCount();
         layout->addWidget(new QLabel(utilqt::toQString(label)), row, 0, 1, 1, Qt::AlignRight);
         auto add = [&, col = 1](auto item) mutable {
-            int span = col == count ? 3 - col : 1;
+            const int span = col == count ? 3 - col : 1;
             layout->addWidget(item, row, col++, 1, span);
         };
         (add(items), ...);
@@ -232,8 +240,15 @@ TransferFunction ResampleTF::resample(const State& s) {
     const auto alphaMap = LinearMap::from(dvec2{0.0, static_cast<double>(s.steps)},
                                           s.alphaRange.value_or(dvec2{1.0, 1.0}));
 
-    const auto eps =
-        10.0 * std::abs(dstRange.y - dstRange.x) * std::numeric_limits<double>::epsilon();
+    // Separation between adjacent primitives, expressed in sample-index units (the domain of
+    // dstMap). It has to stay representable both for the indices themselves and for the mapped
+    // destination positions, hence the scaling by the destination magnitude relative to its span.
+    const auto eps = [&]() {
+        const auto span = std::abs(dstRange.y - dstRange.x);
+        const auto magnitude = std::max(std::abs(dstRange.x), std::abs(dstRange.y));
+        const auto scale = span > 0.0 ? std::max(1.0, magnitude / span) : 1.0;
+        return 10.0 * static_cast<double>(s.steps) * scale * std::numeric_limits<double>::epsilon();
+    }();
 
     const auto band = [&](int i, vec4 color) {
         return std::array<TFPrimitiveData, 2>{
@@ -251,7 +266,7 @@ TransferFunction ResampleTF::resample(const State& s) {
             {.pos = dstMap.map(mid + coverage / 2.0 - eps), .color = zero},
         }};
     };
-    const auto peek = [&](int i, vec4 color) {
+    const auto peak = [&](int i, vec4 color) {
         const auto coverage = std::max(s.coverage, 4.0 * eps);
         const auto zero = s.zero.value_or(vec4{vec3{color}, 0.0f});
         const auto mid = static_cast<double>(i) + 0.5;
@@ -272,12 +287,15 @@ TransferFunction ResampleTF::resample(const State& s) {
         switch (s.type) {
             using enum ResampleTF::Type;
             case Interval: {
+                // Single samples evenly spaced over the range, including both endpoints
+                const auto scale = s.steps > 1 ? static_cast<double>(s.steps) / (s.steps - 1) : 0.0;
+                const auto offset = s.steps > 1 ? 0.0 : 0.5;
                 return std::views::iota(0, s.steps) | std::views::transform([&](int v) {
-                           const auto i = static_cast<double>(v) + 0.5;
+                           const auto i = static_cast<double>(v) * scale + offset;
                            const auto color = forceAlpha(i, s.source.sample(srcMap.map(i)));
-                           return band(v, color);
+                           return TFPrimitiveData{.pos = dstMap.map(i), .color = color};
                        }) |
-                       std::views::join | std::ranges::to<std::vector>();
+                       std::ranges::to<std::vector>();
             }
             case Bands: {
                 return std::views::iota(0, s.steps) | std::views::transform([&](int v) {
@@ -315,11 +333,12 @@ TransferFunction ResampleTF::resample(const State& s) {
                 return std::views::iota(0, s.steps) | std::views::transform([&](int v) {
                            const auto i = static_cast<double>(v) + 0.5;
                            const auto color = forceAlpha(i, s.source.sample(srcMap.map(i)));
-                           return peek(v, color);
+                           return peak(v, color);
                        }) |
                        std::views::join | std::ranges::to<std::vector>();
             }
         }
+        throw Exception{"Invalid resample type"};
     }();
 
     return TransferFunction{points, s.dstMode};
@@ -342,7 +361,7 @@ void ResampleTF::process() {
 }
 
 auto ResampleTF::load(const TransferFunctionProperty& tf) -> std::optional<State> {
-    if (auto* meta = tf.getMetaData<MetaDataType<std::pmr::string>>("ResampleState")) {
+    if (const auto* meta = tf.getMetaData<MetaDataType<std::pmr::string>>("ResampleState")) {
         Deserializer deserializer(meta->get(), std::filesystem::path{}, "ResampleState");
         State state{};
         state.deserialize(deserializer);
@@ -372,7 +391,7 @@ void ResampleTF::accept() {
     QDialog::accept();
 }
 void ResampleTF::reject() {
-    destination.set(state.source);
+    destination.set(original);
     QDialog::reject();
 }
 
