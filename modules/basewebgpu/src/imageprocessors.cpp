@@ -125,17 +125,6 @@ uvec4 sampleChannels(const Layer& layer) {
     return result;
 }
 
-std::shared_ptr<Layer> makeLookup(const TransferFunction& transfer) {
-    constexpr size_t count = 1024;
-    std::array<vec4, count> colors;
-    for (size_t i = 0; i < count; ++i) {
-        colors[i] = transfer.sample(static_cast<double>(i) / (count - 1));
-    }
-    auto lookup = std::make_shared<Layer>(size2_t{count, 1}, DataVec4Float32::get());
-    lookup->getEditableRepresentation<LayerWebGPU>()->upload(std::as_bytes(std::span{colors}));
-    return lookup;
-}
-
 namespace {
 
 void invert(ShaderSource& shader, const Layer& input, Layer& output) {
@@ -589,7 +578,6 @@ RaycasterBase::RaycasterBase(InviwoApplication* app, std::string_view raySource)
     addPort(volume_, "VolumePortGroup");
     addPort(outport_, "ImagePortGroup1");
     addProperties(channel_, transfer_, sampling_, camera_, trackball_);
-    transfer_.onChange([this]() { lookup_.reset(); });
 }
 
 AnalyticVolumeRaycaster::AnalyticVolumeRaycaster(InviwoApplication* app)
@@ -619,8 +607,7 @@ void RaycasterBase::cast(const Image* entry, const Image* exit) {
     const auto& field = *input->getRepresentation<VolumeWebGPU>();
     auto image = std::make_shared<Image>(outport_.getDimensions());
     auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
-    if (!lookup_) lookup_ = makeLookup(transfer_.get());
-    const auto& lut = *lookup_->getRepresentation<LayerWebGPU>();
+    const auto& lut = *transfer_.getRepresentation<LayerWebGPU>();
     const auto& coordinates = input->getCoordinateTransformer();
     const auto clipToTexture = coordinates.getWorldToTextureMatrix() * camera_.inverseViewMatrix() *
                                camera_.inverseProjectionMatrix();

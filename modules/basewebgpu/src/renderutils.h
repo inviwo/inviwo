@@ -32,7 +32,6 @@
 #include <inviwo/webgpu/image/imagewebgpu.h>
 #include <inviwo/webgpu/rendering/renderpass.h>
 #include <inviwo/core/datastructures/image/image.h>
-#include <inviwo/core/datastructures/transferfunction.h>
 #include <inviwo/core/processors/processorstatus.h>
 
 #include <functional>
@@ -58,6 +57,5 @@ void clearImage(ImageWebGPU& image, vec4 color);
 std::shared_ptr<Image> filteredImage(const Image& input, const DataFormatBase* format);
 void checkSampleFormat(const DataFormatBase& format);
 uvec4 sampleChannels(const Layer& layer);
-std::shared_ptr<Layer> makeLookup(const TransferFunction& transfer);
 
 }  // namespace inviwo::webgpu

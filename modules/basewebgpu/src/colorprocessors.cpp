@@ -89,7 +89,6 @@ public:
                     owner.addProperty(comparison_.emplace("comparison", "Comparison", comparisons));
                 } else {
                     owner.addProperty(transfer_.emplace("transferFunction", "Transfer Function"));
-                    transfer_->onChange([this]() { lookup_.reset(); });
                 }
                 break;
         }
@@ -121,12 +120,8 @@ public:
         const auto& src = input.getRepresentation<LayerWebGPU>()->resource();
         auto& dst = *output.getEditableRepresentation<LayerWebGPU>();
         // Alias the sampled input at the unused LUT slot for non-mapping operations.
-        const Allocation* lut = &src;
-        if (transfer_) {
-            if (!lookup_) lookup_ = makeLookup(transfer_->get());
-            lut = &lookup_->getRepresentation<LayerWebGPU>()->resource();
-        }
-        const std::array textures{&src, lut};
+        const auto& lut = transfer_ ? transfer_->getRepresentation<LayerWebGPU>()->resource() : src;
+        const std::array textures{&src, &lut};
         const auto range = input.dataMap.dataRange;
         const double inv = range.x == range.y ? 0.0 : 1.0 / (range.y - range.x);
         const double raw =
@@ -160,7 +155,6 @@ private:
     std::optional<FloatProperty> threshold_;
     std::optional<OptionPropertyString> comparison_;
     std::optional<TransferFunctionProperty> transfer_;
-    std::shared_ptr<Layer> lookup_;
 };
 
 ImageFilter::ImageFilter(InviwoApplication* app, ColorOperation operation) : RenderProcessor{app} {
