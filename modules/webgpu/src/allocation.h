@@ -62,6 +62,7 @@ struct Allocation {
     void copyTo(Allocation& dst) const;
     void upload(std::span<const std::byte> bytes);
     void download(std::span<std::byte> bytes) const;
+    void readTexel(size3_t pos, std::span<std::byte> bytes) const;
     void label(std::string_view name);
 
     std::shared_ptr<Device> state;

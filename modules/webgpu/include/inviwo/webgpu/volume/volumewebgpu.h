@@ -64,6 +64,13 @@ public:
     void upload(std::span<const std::byte> data);
     void download(std::span<std::byte> data) const;
 
+    struct VoxelSample {
+        dvec4 value;
+        dvec4 normalized;
+    };
+    /** Read one zero-based voxel in storage order, with the same conversions as VolumeRAM. */
+    VoxelSample readVoxel(size3_t pos) const;
+
     const webgpu::Allocation& resource() const { return *allocation_; }
     webgpu::Allocation& resource() { return *allocation_; }
 

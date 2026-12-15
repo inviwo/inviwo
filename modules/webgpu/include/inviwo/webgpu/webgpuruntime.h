@@ -63,6 +63,8 @@ struct TransferStats {
     std::uint64_t renderPipelines = 0;
     std::uint64_t renderPasses = 0;
     std::uint64_t pixelReadbacks = 0;
+    std::uint64_t voxelReadbacks = 0;
+    std::uint64_t voxelBytes = 0;
     std::uint64_t surfaceConfigurations = 0;
     std::uint64_t presentations = 0;
 };

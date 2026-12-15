@@ -38,8 +38,7 @@
 #include <inviwo/core/util/exception.h>
 
 #include <algorithm>
-#include <array>
-#include <cstring>
+#include <cstddef>
 
 namespace inviwo {
 
@@ -107,64 +106,8 @@ dvec4 ImageWebGPU::readPixel(size2_t pos, LayerType type, size_t index) const {
     }
     const auto& src = layer(type, index).resource();
     auto result = createLayerRAM(size2_t{1, 1}, type, src.format);
-    auto& state = *src.state;
-    auto lock = state.acquire();
-    const bool depth = type == LayerType::Depth;
-    const size_t size = depth ? 8 : std::max<size_t>(4, src.physical.bytes);
-    using U = wgpu::BufferUsage;
-    wgpu::ComputePipeline program;
-    if (depth) {
-        // Depth texture buffer copies must cover the entire subresource.
-        program = webgpu::computePipeline(state, "Read WebGPU depth", R"(
-            @group(0) @binding(0) var source: texture_depth_2d;
-            @group(0) @binding(1) var<storage, read_write> query: vec2u;
-            @compute @workgroup_size(1)
-            fn main() {
-                query.x = bitcast<u32>(textureLoad(source, query, 0));
-            }
-        )");
-    }
-    state.device.PushErrorScope(wgpu::ErrorFilter::Validation);
-    wgpu::BufferDescriptor desc{};
-    desc.label = "Inviwo pixel";
-    desc.size = size;
-    desc.usage = U::MapRead | U::CopyDst;
-    auto staging = state.device.CreateBuffer(&desc);
-    auto encoder = state.device.CreateCommandEncoder();
-    if (depth) {
-        desc.usage = U::CopyDst | U::CopySrc | U::Storage;
-        auto query = state.device.CreateBuffer(&desc);
-        const uvec2 coords{pos};
-        state.queue.WriteBuffer(query, 0, &coords, sizeof(coords));
-        std::array<wgpu::BindGroupEntry, 2> entries{};
-        entries[0].binding = 0;
-        entries[0].textureView = src.texture.CreateView();
-        entries[1].binding = 1;
-        entries[1].buffer = query;
-        entries[1].size = size;
-        wgpu::BindGroupDescriptor bind{};
-        bind.layout = program.GetBindGroupLayout(0);
-        bind.entryCount = entries.size();
-        bind.entries = entries.data();
-        auto pass = encoder.BeginComputePass();
-        pass.SetPipeline(program);
-        pass.SetBindGroup(0, state.device.CreateBindGroup(&bind));
-        pass.DispatchWorkgroups(1);
-        pass.End();
-        encoder.CopyBufferToBuffer(query, 0, staging, 0, size);
-    } else {
-        wgpu::TexelCopyTextureInfo from{};
-        from.texture = src.texture;
-        from.origin = {static_cast<uint32_t>(pos.x), static_cast<uint32_t>(pos.y), 0};
-        wgpu::TexelCopyBufferInfo to{};
-        to.buffer = staging;
-        constexpr wgpu::Extent3D extent{1, 1, 1};
-        encoder.CopyTextureToBuffer(&from, &to, &extent);
-    }
-    state.submit(encoder, "Read WebGPU pixel");
-    std::memcpy(result->getData(), state.map(staging, size), src.format->getSizeInBytes());
-    staging.Unmap();
-    ++state.stats.pixelReadbacks;
+    src.readTexel(size3_t{pos, 0},
+                  {static_cast<std::byte*>(result->getData()), src.format->getSizeInBytes()});
     return result->getAsDVec4({0, 0});
 }
 

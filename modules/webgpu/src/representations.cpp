@@ -32,6 +32,8 @@
 #include <inviwo/webgpu/volume/volumewebgpu.h>
 
 #include <inviwo/core/resourcemanager/resource.h>
+#include <inviwo/core/util/formatdispatching.h>
+#include <inviwo/core/util/glmconvert.h>
 #include "allocation.h"
 
 #include <utility>
@@ -162,6 +164,17 @@ size_t VolumeWebGPU::allocationSize() const { return allocation_->physicalBytes;
 
 void VolumeWebGPU::upload(std::span<const std::byte> data) { allocation_->upload(data); }
 void VolumeWebGPU::download(std::span<std::byte> data) const { allocation_->download(data); }
+
+VolumeWebGPU::VoxelSample VolumeWebGPU::readVoxel(size3_t pos) const {
+    return dispatching::singleDispatch<VoxelSample, dispatching::filter::All>(
+        getDataFormatId(), [&]<typename T>() {
+            T value{};
+            allocation_->readTexel(pos, std::as_writable_bytes(std::span{&value, 1}));
+            return VoxelSample{util::glm_convert<dvec4>(value),
+                               util::glm_convert_normalized<dvec4>(value)};
+        });
+}
+
 void VolumeWebGPU::updateResource(const ResourceMeta& meta) const {
     allocation_->label(meta.source);
 }

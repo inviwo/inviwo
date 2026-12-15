@@ -305,6 +305,77 @@ void Allocation::upload(std::span<const std::byte> bytes) {
     state->stats.uploadedBytes += logicalBytes;
 }
 
+void Allocation::readTexel(size3_t pos, std::span<std::byte> bytes) const {
+    if (!texture || glm::any(glm::greaterThanEqual(pos, extent))) {
+        throw Exception("WebGPU texel outside texture");
+    }
+    if (bytes.size() != format->getSizeInBytes()) throw Exception("Incorrect WebGPU texel size");
+    auto lock = state->acquire();
+    const bool depth = kind == Kind::Depth;
+    // A single row and slice need no row pitch. Mapping requires a multiple
+    // of four bytes. RGB occupies four physical channels in the texture.
+    const size_t size = depth ? 8 : alignTo(physical.bytes, 4);
+    auto staging = stagingBuffer(*state, size);
+    using U = wgpu::BufferUsage;
+    wgpu::ComputePipeline program;
+    if (depth) {
+        // Depth texture buffer copies must cover the entire subresource.
+        program = computePipeline(*state, "Read WebGPU depth", R"(
+            @group(0) @binding(0) var source: texture_depth_2d;
+            @group(0) @binding(1) var<storage, read_write> query: vec2u;
+            @compute @workgroup_size(1)
+            fn main() {
+                query.x = bitcast<u32>(textureLoad(source, query, 0));
+            }
+        )");
+    }
+    state->device.PushErrorScope(wgpu::ErrorFilter::Validation);
+    auto encoder = state->device.CreateCommandEncoder();
+    if (depth) {
+        wgpu::BufferDescriptor desc{};
+        desc.label = "Inviwo depth query";
+        desc.size = size;
+        desc.usage = U::CopyDst | U::CopySrc | U::Storage;
+        auto query = state->device.CreateBuffer(&desc);
+        const uvec2 coords{pos};
+        state->queue.WriteBuffer(query, 0, &coords, sizeof(coords));
+        std::array<wgpu::BindGroupEntry, 2> entries{};
+        entries[0].binding = 0;
+        entries[0].textureView = texture.CreateView();
+        entries[1].binding = 1;
+        entries[1].buffer = query;
+        entries[1].size = size;
+        wgpu::BindGroupDescriptor bind{};
+        bind.layout = program.GetBindGroupLayout(0);
+        bind.entryCount = entries.size();
+        bind.entries = entries.data();
+        auto pass = encoder.BeginComputePass();
+        pass.SetPipeline(program);
+        pass.SetBindGroup(0, state->device.CreateBindGroup(&bind));
+        pass.DispatchWorkgroups(1);
+        pass.End();
+        encoder.CopyBufferToBuffer(query, 0, staging, 0, size);
+    } else {
+        wgpu::TexelCopyTextureInfo from{};
+        from.texture = texture;
+        from.origin = {static_cast<uint32_t>(pos.x), static_cast<uint32_t>(pos.y),
+                       static_cast<uint32_t>(pos.z)};
+        wgpu::TexelCopyBufferInfo to{};
+        to.buffer = staging;
+        constexpr wgpu::Extent3D texel{1, 1, 1};
+        encoder.CopyTextureToBuffer(&from, &to, &texel);
+    }
+    state->submit(encoder, "Read WebGPU texel");
+    std::memcpy(bytes.data(), state->map(staging, size), bytes.size());
+    staging.Unmap();
+    if (kind == Kind::Volume) {
+        ++state->stats.voxelReadbacks;
+        state->stats.voxelBytes += bytes.size();
+    } else {
+        ++state->stats.pixelReadbacks;
+    }
+}
+
 void Allocation::download(std::span<std::byte> bytes) const {
     if (logicalBytes != bytes.size()) throw Exception("Incorrect WebGPU download size");
     if (bytes.empty()) return;

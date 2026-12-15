@@ -174,6 +174,44 @@ TEST_F(WebGPUData, VolumeTextureFormats) {
     EXPECT_EQ(runtime->transferStats().residentBytes, 0u);
 }
 
+TEST_F(WebGPUData, SingleVoxelReadback) {
+    constexpr size3_t dims{7, 5, 3};
+    constexpr size3_t pos{4, 2, 1};
+    for (int i = static_cast<int>(DataFormatId::Float32);
+         i <= static_cast<int>(DataFormatId::Vec4UInt64); ++i) {
+        const auto* format = DataFormatBase::get(static_cast<DataFormatId>(i));
+        if (format->getPrecision() == 64) continue;
+        SCOPED_TRACE(format->getString());
+        Volume cpu{dims, format};
+        auto* reference = cpu.getEditableRepresentation<VolumeRAM>();
+        Volume volume{dims, format};
+        auto* gpu = volume.getEditableRepresentation<VolumeWebGPU>();
+        std::memset(reference->getData(), 0, gpu->sizeInBytes());
+        reference->setFromNormalizedDVec4(pos, {0.25, 0.875, 0.5, 0.75});
+        if (format->getNumericType() == NumericType::Float) {
+            reference->setFromDVec4(pos, {-2.25, 7.5, -0.5, 0.75});
+        }
+        gpu->upload({static_cast<const std::byte*>(reference->getData()), gpu->sizeInBytes()});
+        const auto before = runtime->transferStats();
+        for (const auto p : {pos, size3_t{0}, dims - size3_t{1}}) {
+            const auto sample = gpu->readVoxel(p);
+            EXPECT_EQ(sample.value, reference->getAsDVec4(p));
+            EXPECT_EQ(sample.normalized, reference->getAsNormalizedDVec4(p));
+        }
+        EXPECT_THROW(gpu->readVoxel({dims.x, 0, 0}), Exception);
+        EXPECT_THROW(gpu->readVoxel({0, dims.y, 0}), Exception);
+        EXPECT_THROW(gpu->readVoxel({0, 0, dims.z}), Exception);
+        const auto after = runtime->transferStats();
+        EXPECT_EQ(after.voxelReadbacks - before.voxelReadbacks, 3);
+        EXPECT_EQ(after.voxelBytes - before.voxelBytes, 3 * format->getSizeInBytes());
+        EXPECT_EQ(after.mappings - before.mappings, 3);
+        EXPECT_EQ(after.pixelReadbacks, 0);
+        EXPECT_EQ(after.downloads, 0);
+        EXPECT_LE(after.stagingBytes, 16);
+        EXPECT_FALSE(volume.hasRepresentation<VolumeRAM>());
+    }
+}
+
 TEST_F(WebGPUData, SlabsResizeAndInvalidation) {
     Volume volume{{513, 257, 5}, DataVec3Float32::get()};
     auto* gpu = volume.getEditableRepresentation<VolumeWebGPU>();
