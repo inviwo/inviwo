@@ -67,6 +67,7 @@ set(HEADER_FILES
     include/modules/base/io/wavefrontwriter.h
     include/modules/base/processors/buffertomeshprocessor.h
     include/modules/base/processors/camerafrustum.h
+    include/modules/base/processors/columnrowlayoutbase.h
     include/modules/base/processors/convexhull2dprocessor.h
     include/modules/base/processors/cubeproxygeometryprocessor.h
     include/modules/base/processors/dataexport.h
@@ -243,6 +244,7 @@ set(SOURCE_FILES
     src/io/wavefrontwriter.cpp
     src/processors/buffertomeshprocessor.cpp
     src/processors/camerafrustum.cpp
+    src/processors/columnrowlayoutbase.cpp
     src/processors/convexhull2dprocessor.cpp
     src/processors/cubeproxygeometryprocessor.cpp
     src/processors/datasource.cpp
