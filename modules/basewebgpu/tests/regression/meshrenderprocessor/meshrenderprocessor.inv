@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<InviwoWorkspace version="3">
+    <InviwoSetup>
+        <Modules>
+            <Module name="Base" version="13">
+                <Processors>
+                    <Processor content="org.inviwo.MeshCreator" />
+                </Processors>
+            </Module>
+            <Module name="BaseWebGPU" version="0">
+                <Processors>
+                    <Processor content="org.inviwo.webgpu.MeshRenderProcessor" />
+                </Processors>
+            </Module>
+            <Module name="WebGPU" version="0">
+                <Processors>
+                    <Processor content="org.inviwo.webgpu.Canvas" />
+                </Processors>
+            </Module>
+        </Modules>
+    </InviwoSetup>
+    <ProcessorNetwork>
+        <ProcessorNetworkVersion content="22" />
+        <Processors>
+            <Processor type="org.inviwo.MeshCreator" identifier="Shape">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.OptionPropertyEnumUChar" identifier="meshType">
+                        <selectedIdentifier content="colorsphere" />
+                    </Property>
+                    <Property type="org.inviwo.FloatProperty" identifier="scale">
+                        <value content="0.6" />
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="0" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.MeshRenderProcessor" identifier="MeshRenderProcessor">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.CameraProperty" identifier="camera">
+                        <Camera type="PerspectiveCamera">
+                            <lookFrom x="1.35" y="-1.85" z="0.84" />
+                            <lookTo x="0" y="0" z="0" />
+                            <lookUp x="0" y="0" z="1" />
+                            <near content="0.05" />
+                            <far content="20" />
+                            <aspectRatio content="1" />
+                            <fov content="36" />
+                        </Camera>
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="100" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.Canvas" identifier="Result">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.CompositeProperty" identifier="inputSize">
+                        <Properties>
+                            <Property type="org.inviwo.BoolProperty" identifier="enableCustomInputDimensions">
+                                <value content="1" />
+                            </Property>
+                            <Property type="org.inviwo.BoolProperty" identifier="keepAspectRatio">
+                                <value content="0" />
+                            </Property>
+                            <Property type="org.inviwo.IntSize2Property" identifier="customInputDimensions">
+                                <value x="160" y="160" />
+                            </Property>
+                        </Properties>
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="200" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                    <MetaDataItem type="org.inviwo.ProcessorWidgetMetaData" key="org.inviwo.ProcessorWidgetMetaData">
+                        <position x="160" y="150" />
+                        <dimensions x="320" y="320" />
+                        <visibility content="1" />
+                        <fullScreen content="0" />
+                        <onTop content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+        </Processors>
+        <Connections>
+            <Connection src="Shape.outport" dst="MeshRenderProcessor.geometry" />
+            <Connection src="MeshRenderProcessor.image" dst="Result.inport" />
+        </Connections>
+        <PropertyLinks />
+    </ProcessorNetwork>
+</InviwoWorkspace>

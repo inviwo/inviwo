@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<InviwoWorkspace version="3">
+    <InviwoSetup>
+        <Modules>
+            <Module name="Base" version="13">
+                <Processors>
+                    <Processor content="org.inviwo.VolumeCreator" />
+                </Processors>
+            </Module>
+            <Module name="BaseWebGPU" version="0">
+                <Processors>
+                    <Processor content="org.inviwo.webgpu.VolumeBinary" />
+                    <Processor content="org.inviwo.webgpu.VolumeSlice" />
+                </Processors>
+            </Module>
+            <Module name="WebGPU" version="0">
+                <Processors>
+                    <Processor content="org.inviwo.webgpu.Canvas" />
+                </Processors>
+            </Module>
+        </Modules>
+    </InviwoSetup>
+    <ProcessorNetwork>
+        <ProcessorNetworkVersion content="22" />
+        <Processors>
+            <Processor type="org.inviwo.VolumeCreator" identifier="Density">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.OptionPropertyEnumUChar" identifier="type">
+                        <selectedIdentifier content="ripple" />
+                    </Property>
+                    <Property type="org.inviwo.IntSize3Property" identifier="dims">
+                        <value x="48" y="48" z="48" />
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="0" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.VolumeBinary" identifier="VolumeBinary">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.FloatProperty" identifier="threshold">
+                        <value content="0.58" />
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="100" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.VolumeSlice" identifier="VolumeSlice">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.OptionPropertyInt" identifier="sliceAxis">
+                        <selectedIdentifier content="z" />
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="200" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.Canvas" identifier="Result">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.CompositeProperty" identifier="inputSize">
+                        <Properties>
+                            <Property type="org.inviwo.BoolProperty" identifier="enableCustomInputDimensions">
+                                <value content="1" />
+                            </Property>
+                            <Property type="org.inviwo.BoolProperty" identifier="keepAspectRatio">
+                                <value content="0" />
+                            </Property>
+                            <Property type="org.inviwo.IntSize2Property" identifier="customInputDimensions">
+                                <value x="144" y="144" />
+                            </Property>
+                        </Properties>
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="300" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                    <MetaDataItem type="org.inviwo.ProcessorWidgetMetaData" key="org.inviwo.ProcessorWidgetMetaData">
+                        <position x="160" y="150" />
+                        <dimensions x="288" y="288" />
+                        <visibility content="1" />
+                        <fullScreen content="0" />
+                        <onTop content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+        </Processors>
+        <Connections>
+            <Connection src="Density.volume" dst="VolumeBinary.inputVolume" />
+            <Connection src="VolumeBinary.outputVolume" dst="VolumeSlice.volume" />
+            <Connection src="VolumeSlice.outport" dst="Result.inport" />
+        </Connections>
+        <PropertyLinks />
+    </ProcessorNetwork>
+</InviwoWorkspace>

@@ -59,6 +59,7 @@ ivw_add_unittest(
     tests/unittests/imagegeometry-test.cpp
     tests/unittests/imageprocessors-test.cpp
     tests/unittests/meshprocessors-test.cpp
+    tests/unittests/regression-test.cpp
     tests/unittests/stencilprocessors-test.cpp
     tests/unittests/volumeprocessors-test.cpp
     tests/unittests/webgpufixture.h

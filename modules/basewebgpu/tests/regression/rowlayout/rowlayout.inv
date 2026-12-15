@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<InviwoWorkspace version="3">
+    <InviwoSetup>
+        <Modules>
+            <Module name="BaseWebGPU" version="0">
+                <Processors>
+                    <Processor content="org.inviwo.webgpu.Background" />
+                    <Processor content="org.inviwo.webgpu.FirstIVWProcessor" />
+                    <Processor content="org.inviwo.webgpu.RowLayout" />
+                </Processors>
+            </Module>
+            <Module name="WebGPU" version="0">
+                <Processors>
+                    <Processor content="org.inviwo.webgpu.Canvas" />
+                </Processors>
+            </Module>
+        </Modules>
+    </InviwoSetup>
+    <ProcessorNetwork>
+        <ProcessorNetworkVersion content="22" />
+        <Processors>
+            <Processor type="org.inviwo.webgpu.Background" identifier="Checks">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.OptionPropertyInt" identifier="backgroundStyle">
+                        <selectedIdentifier content="checkerBoard" />
+                    </Property>
+                    <Property type="org.inviwo.FloatVec4Property" identifier="bgColor1">
+                        <value x="0.11" y="0.34" z="0.86" w="1" />
+                    </Property>
+                    <Property type="org.inviwo.FloatVec4Property" identifier="bgColor2">
+                        <value x="0.92" y="0.68" z="0.08" w="1" />
+                    </Property>
+                    <Property type="org.inviwo.IntVec2Property" identifier="checkerBoardSize">
+                        <value x="11" y="9" />
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="-200" y="0" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.FirstIVWProcessor" identifier="Triangle">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.FloatVec3Property" identifier="color">
+                        <value x="0.83" y="0.07" z="0.19" />
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="0" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.Background" identifier="Gradient">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.OptionPropertyInt" identifier="backgroundStyle">
+                        <selectedIdentifier content="linearGradientSpherical" />
+                    </Property>
+                    <Property type="org.inviwo.FloatVec4Property" identifier="bgColor1">
+                        <value x="0.11" y="0.34" z="0.86" w="1" />
+                    </Property>
+                    <Property type="org.inviwo.FloatVec4Property" identifier="bgColor2">
+                        <value x="0.92" y="0.68" z="0.08" w="1" />
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="200" y="0" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.RowLayout" identifier="View">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.OptionPropertyEnumUChar" identifier="sorting">
+                        <selectedIdentifier content="processorIdentifier" />
+                    </Property>
+                    <Property type="org.inviwo.CompositeProperty" identifier="verticalSplitters">
+                        <OwnedPropertyIdentifiers>
+                            <PropertyIdentifier content="splitter0" />
+                            <PropertyIdentifier content="splitter1" />
+                        </OwnedPropertyIdentifiers>
+                        <Properties>
+                            <Property type="org.inviwo.DoubleProperty" identifier="splitter0">
+                                <displayName content="Splitter 1" />
+                                <visible content="1" />
+                                <minConstraint content="2" />
+                                <maxConstraint content="2" />
+                                <minvalue content="0" />
+                                <maxvalue content="1" />
+                                <increment content="0.001" />
+                                <value content="0.25" />
+                            </Property>
+                            <Property type="org.inviwo.DoubleProperty" identifier="splitter1">
+                                <displayName content="Splitter 2" />
+                                <visible content="1" />
+                                <minConstraint content="2" />
+                                <maxConstraint content="2" />
+                                <minvalue content="0" />
+                                <maxvalue content="1" />
+                                <increment content="0.001" />
+                                <value content="0.65" />
+                            </Property>
+                        </Properties>
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="100" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.Canvas" identifier="Result">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.CompositeProperty" identifier="inputSize">
+                        <Properties>
+                            <Property type="org.inviwo.BoolProperty" identifier="enableCustomInputDimensions">
+                                <value content="1" />
+                            </Property>
+                            <Property type="org.inviwo.BoolProperty" identifier="keepAspectRatio">
+                                <value content="0" />
+                            </Property>
+                            <Property type="org.inviwo.IntSize2Property" identifier="customInputDimensions">
+                                <value x="240" y="96" />
+                            </Property>
+                        </Properties>
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="200" />
+                        <visibility content="1" />
+                        <selection content="0" />
+                    </MetaDataItem>
+                    <MetaDataItem type="org.inviwo.ProcessorWidgetMetaData" key="org.inviwo.ProcessorWidgetMetaData">
+                        <position x="160" y="150" />
+                        <dimensions x="480" y="192" />
+                        <visibility content="1" />
+                        <fullScreen content="0" />
+                        <onTop content="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+        </Processors>
+        <Connections>
+            <Connection src="Checks.outport" dst="View.inport" />
+            <Connection src="Triangle.outport" dst="View.inport" />
+            <Connection src="Gradient.outport" dst="View.inport" />
+            <Connection src="View.outport" dst="Result.inport" />
+        </Connections>
+        <PropertyLinks />
+    </ProcessorNetwork>
+</InviwoWorkspace>
