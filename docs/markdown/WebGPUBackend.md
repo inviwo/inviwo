@@ -16,7 +16,8 @@ uses a direct WebGPU drawer. The optional
 [native macOS presentation](#phase-5a-results).
 The [first common workflows](#phase-6-common-workflows) include three self-contained
 examples, image processing and interactive views. BaseWebGPU now registers
-41 experimental processors.
+44 experimental processors. The [processor regressions](#processor-regressions)
+cover all 44 and the WebGPU canvas.
 The inventory below describes the wider migration. A registration can still
 have a smaller supported feature set than its BaseGL counterpart.
 
@@ -1048,7 +1049,9 @@ and picking bytes and a depth error at most 1e-6.
 At 1× and 2×, the Qt test compares every pixel of the 768 × 384 export
 before and after reopening. It resizes the canvas to 642 × 320 and checks
 both 321-pixel panes. Moving the divider gives widths of 240 and 402.
-Switching to 200% scaling requests a 201 × 160 slice. The test sends Qt
+Switching to 200% scaling requests a 201 × 160 slice. At 4×, Qt can only
+represent multiples of four physical pixels. The test uses 640 × 320,
+then checks widths of 240 and 400 and a 200 × 160 slice. It sends Qt
 mouse events to opposite sides of the boundary, checks source coordinates
 and scrolls from plane 48 to 49 without rerendering the left view. These
 edits require no new render pipelines or full image downloads.
@@ -1099,6 +1102,57 @@ divider from 50% to 25% of the image width. The picking ID follows the
 handle. Scrolling the inset changes plane 48 to 47 while retaining the
 raycast image. Neither edit needs a full image download or a new pipeline.
 
+#### Row, column and grid layouts
+
+[Row Layout](../../modules/basewebgpu/tests/regression/rowlayout/rowlayout.inv)
+places images left to right. [Column Layout](../../modules/basewebgpu/tests/regression/columnlayout/columnlayout.inv)
+stacks them top to bottom. [Grid Layout](../../modules/basewebgpu/tests/regression/gridlayout/gridlayout.inv)
+fills one column at a time in the smallest square that holds all inputs.
+Unused cells retain transparent black, depth one and picking ID zero.
+
+[ColumnRowLayoutBase](../../modules/base/src/processors/columnrowlayoutbase.cpp)
+in Base owns the input mode, ordering, splitter positions, size requests
+and event routing for both renderers. In multi-input mode, changes to
+connections, names and editor positions update the selected ordering.
+Each visible input receives its cell size. Collapsed cells become inactive
+and request 1 × 1. In sequence mode, one port supplies all frames and
+receives the largest requested width and height. Events from every cell
+route through that port. Loading a workspace preserves its saved dividers.
+
+The renderers use different rounding rules at half-pixel boundaries. BaseGL
+rounds each extent independently to preserve existing label placement.
+WebGPU rounds shared edges and subtracts adjacent coordinates to keep every
+scissor inside the target. For a 35-pixel row split in half, GL requests
+18 and 18 pixels. WebGPU requests 18 and 17. The
+[BaseGL comparison](../../modules/basewebgpu/tests/integrationtests/basegl-test.cpp)
+checks both requests. For evenly divisible layouts it requires identical
+color and picking bytes and a depth error of at most 1e-6.
+
+The [WebGPU renderer](../../modules/basewebgpu/src/imagegeometry.cpp)
+fits fixed images and sequence frames into each cell without intermediate
+resizing. It reuses the Split Image shader, with a separate picking ID for
+each divider and a scissor around the handle. The
+[interaction tests](../../modules/basewebgpu/tests/unittests/imagegeometry-test.cpp)
+cover sorting, reconnections, grid growth and shrinkage, dragging both axes
+and routing events through the second frame of a sequence. Text labels
+remain in BaseGL pending shared font rasterization and a WebGPU font atlas.
+
+#### Processor regressions
+
+The [BaseWebGPU workspaces](../../modules/basewebgpu/tests/regression) and
+[WebGPU canvas workspace](../../modules/webgpu/tests/regression/canvas/canvas.inv)
+use procedural inputs and fixed output dimensions. Red Green, Entry Exit
+Points and Mesh Picking each have two reference images. The editor on the
+M1 reproduced all 48 PNGs across 45 workspaces with zero differing pixels.
+
+The [headless test](../../modules/basewebgpu/tests/unittests/regression-test.cpp)
+enumerates the registered processors in both modules. It loads a workspace
+for each identifier, checks that the processor contributes to a canvas,
+and verifies the output size and reference file. With PNG enabled it compares
+normalized channels before export, allowing one 8-bit step for rounding
+across adapters. The editor runner performs a separate comparison after
+export. See the [commands and file naming convention](../../modules/basewebgpu/readme.md#regression-tests).
+
 #### Editor comparisons on macOS
 
 The editor rendered three [BaseGL regression workspaces](../../modules/basegl/tests/regression)
@@ -1113,20 +1167,25 @@ values. The last two columns give the largest absolute difference in any channel
 | [splitimage](../../modules/basegl/tests/regression/splitimage/splitimage.inv) | 256 × 256 | 1 | 1 |
 | [imageoverlaymulti](../../modules/basegl/tests/regression/imageoverlaymulti/imageoverlaymulti.inv) | 512 × 512 | 0 | 3 |
 
+Two older GL workspaces also exercised the shared layout code. On this Mac,
+[point generation](../../modules/basegl/tests/regression/point_generation)
+and [labeling](../../modules/plottinggl/tests/regression/labeling) each
+rendered identically with the original BaseGL implementation at `cef280bffa`
+and the shared implementation. Both builds differed from the saved reference
+images by 56,621 and 21 pixels respectively. The GL references are unchanged.
+
 The [desktop test selection](#build-and-distribution) passed ten CTest
-targets on the M1, covering 889 GoogleTest cases including Core, Base and
+targets on the M1, covering 893 GoogleTest cases including Core, Base and
 OpenGL, plus the editor startup test. Running the editor directly with
 `--workspace`, `--snapshot` and `--quit` reproduced the Qt tests' tornado
 PNGs byte for byte without plugin path overrides. The file-backed BaseWebGPU
-suite ran 35 tests, including the repeated resize check. An earlier run with
-embedded shaders passed all 34 applicable cases, the Base tests, the BaseGL
-comparison and both Qt display scales. It excluded the file observer test
-and preceded the resize fix.
+suite ran 39 tests, including the processor regressions. The Qt test passed
+at device pixel ratios of 1×, 2× and 4×. The earlier embedded shader run
+predated the row, column and grid layouts.
 
-Further work includes row, column and grid layouts, additional slice controls,
-illumination, raycasting components and specialized geometry. The examples
-use explicit WebGPU identifiers. Existing GL workspaces keep their original
-processors.
+Further work includes additional slice controls, illumination, raycasting
+components and specialized geometry. The examples use explicit WebGPU
+identifiers. Existing GL workspaces keep their original processors.
 
 ### Suggested merge order
 
@@ -1203,8 +1262,8 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Separate the CPU input selection and arrangement
-in [columnrowlayout.cpp](../../modules/basegl/src/processors/imageprocessing/columnrowlayout.cpp)
-from GL drawing. Reuse it for row, column and grid layouts. Test resizing,
-sorting, dynamic connections and splitter picking with both image sequences
-and multiple input ports. Keep labels dependent on the planned font support.
+**Next implementation step.** Extend [Volume Slice](../../modules/basewebgpu/tests/regression/volumeslice/volumeslice.inv)
+with flips, quarter turns and a crosshair. Share the coordinate transform
+between rendering and pointer input. Test all three slice axes on a
+non-cubic volume, including interaction inside a resized layout cell.
+Check the result against BaseGL and extend the image regression.

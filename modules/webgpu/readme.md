@@ -28,6 +28,8 @@ cmake --preset web -DIVW_MODULE_WEBGPUQT=OFF -DIVW_MODULE_BASEWEBGPU=OFF -DIVW_M
 ```
 
 To include processors, follow the [BaseWebGPU instructions](../basewebgpu/readme.md).
+The [canvas regression](tests/regression/canvas/canvas.inv) displays a procedural
+ripple from Base. Run it with the [processor regressions](../basewebgpu/readme.md#regression-tests).
 
 The test starts two headless Inviwo applications in one process. Each registers
 Core and WebGPU, reports the adapter and device limits, and checks two compute

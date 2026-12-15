@@ -136,6 +136,9 @@ fresh depth and picking. A one-pixel kernel leaves the color unchanged.
 | **Image Scaling** | Request a smaller or larger image upstream, then scale it to the output size. At 200% a 640 × 320 view requests 320 × 160. **Absolute** fixes the upstream resolution. Disabled and 100% modes pass the input through. |
 | **Image Subset** | Select X and Y pixel ranges. The end of each range is exclusive. Drag with the left mouse button, one finger on a touch screen or two on a trackpad to pan within the source. |
 | **Image Layout** | Connect images in pane order. Use a single view, horizontal or vertical splits, a four-way split, either three-plus-one arrangement or equal rows or columns. Empty panes show grayscale noise. |
+| [**Row Layout**](tests/regression/rowlayout/rowlayout.inv) | Place images from left to right. The example sorts by processor identifier. |
+| [**Column Layout**](tests/regression/columnlayout/columnlayout.inv) | Stack images from top to bottom. Drag a horizontal divider to change the requested heights. |
+| [**Grid Layout**](tests/regression/gridlayout/gridlayout.inv) | Fill a square grid from top to bottom, then move to the next column. Unused cells stay transparent. |
 | **Split Image** | Compare aligned images at full size. The first input is on the left or top. Select a handle, divider, line or invisible drag area. Disable **Handle Bar** to remove the pickable divider. |
 | **Image Overlay** | Add one inset with an optional border. Set size and position independently in pixels or relative to the main image. **Overlay Interaction** routes pointer events inside the inset to its input. Enable **Pass Events on to Main View** to forward unhandled events. |
 
@@ -145,6 +148,14 @@ scaling and cropping preserve the source color format. Layout, split and
 overlay rendering produce RGBA UInt8. A full-size crop passes the original
 image through with all its layers.
 
+For Row, Column and Grid Layout, choose **Input Mode** before connecting
+images. **Multi** accepts several image connections. Sort by connection order,
+processor identifier, display name or X position in the network editor.
+**Sequence** places each frame in its own cell in sequence order.
+Fixed-size images fit inside their cells with their aspect ratio intact.
+Use **Split Evenly** to reset the dividers. Text labels are currently
+available in BaseGL.
+
 ## Mesh rendering
 
 **Mesh 2D Renderer (WebGPU)** uses an orthographic frustum. **Mesh Renderer
@@ -153,5 +164,35 @@ with optional vertex colors, UInt32 picking IDs and a background image. **Mesh
 Picking (WebGPU)** registers a picking action for one mesh, highlights it on
 hover and moves it on drag. The renderer currently supports RGBA UInt8 and
 Float32 backgrounds, with alpha blending for 2D UInt8 targets.
+
+## Regression tests
+
+Every registered processor has a self-contained [regression workspace](tests/regression)
+with one reference PNG per canvas. The [WebGPU Canvas case](../webgpu/tests/regression/canvas/canvas.inv)
+uses a procedural layer from Base. To exercise all cases without opening the editor,
+run this command from the worktree root.
+
+```sh
+IVW_WEBGPU_REQUIRE_ADAPTER=1 ../builds/web/bin/inviwo-unittests-basewebgpu \
+    --gtest_filter='WebGPURegression.*'
+```
+
+The test checks that each processor contributes to a fixed-size canvas.
+With the PNG module enabled it also compares each channel to the reference
+with a tolerance of one 8-bit step. For the editor's exact image comparisons
+on macOS, build `inviwo` with WebGPUQt and PNG and use a Python environment
+with the [regression runner](../../tools/regression.py) dependencies installed.
+
+```sh
+mkdir -p ../builds/web/webgpu-regression
+python3 tools/regression.py -i ../builds/web/bin/inviwo.app/Contents/MacOS/inviwo \
+    -m modules --include 'webgpu/' -o ../builds/web/webgpu-regression --summary
+```
+
+Open `../builds/web/webgpu-regression/report.html` to inspect the results.
+For a new processor, use the last component of its class identifier in
+lowercase for both the directory and the workspace name. For example,
+`org.inviwo.webgpu.GridLayout` maps to `tests/regression/gridlayout/gridlayout.inv`.
+Save each reference beside the workspace as `<canvas identifier>.png`.
 
 See the [design and test results](../../docs/markdown/WebGPUBackend.md#phase-6-common-workflows).
