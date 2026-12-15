@@ -100,6 +100,63 @@ bool waitFor(auto&& ready) {
 }
 
 #ifdef IVW_TEST_WEBGPU_EXPORT
+void checkLinkedSlices(InviwoApplication& app, CanvasProcessorWebGPU& canvas,
+                       webgpu::Runtime& runtime) {
+    auto* network = app.getProcessorNetwork();
+    auto* ray = network->getProcessorByIdentifier("Raycaster");
+    ASSERT_NE(ray, nullptr);
+    auto* widget = dynamic_cast<CanvasProcessorWidget*>(canvas.getProcessorWidget());
+    ASSERT_NE(widget, nullptr);
+    auto* window = dynamic_cast<QWindow*>(widget->getCanvas());
+    ASSERT_NE(window, nullptr);
+    const auto checkVoxel = [&](ivec3 position) {
+        for (const auto* id : {"SliceX", "SliceY", "SliceZ"}) {
+            SCOPED_TRACE(id);
+            auto* slice = network->getProcessorByIdentifier(id);
+            ASSERT_NE(slice, nullptr);
+            EXPECT_EQ(slice->getProperty<IntProperty>("sliceX")->get(), position.x);
+            EXPECT_EQ(slice->getProperty<IntProperty>("sliceY")->get(), position.y);
+            EXPECT_EQ(slice->getProperty<IntProperty>("sliceZ")->get(), position.z);
+        }
+    };
+    checkVoxel({48, 48, 48});
+    const auto warm = runtime.transferStats();
+    widget->setDimensions({768, 576});
+    ASSERT_TRUE(waitFor([&]() {
+        app.processFront();
+        return canvas.getImage() && canvas.getImage()->getDimensions() == size2_t{768, 576} &&
+               runtime.transferStats().presentations > warm.presentations;
+    }));
+    auto& rays = dynamic_cast<ImageOutport&>(*ray->getOutport("outport"));
+    const auto original = rays.getData();
+    const auto click = [&](int x, int y) {
+        // Map physical image pixels to Qt's logical, top-left window coordinates.
+        const QPointF point{x * (window->width() - 1) / 767.0,
+                            (575 - y) * (window->height() - 1) / 575.0};
+        const auto previous = canvas.getImage();
+        for (const auto type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
+            const auto buttons = type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton;
+            QMouseEvent event{type, point, point, Qt::LeftButton, buttons, Qt::NoModifier};
+            QApplication::sendEvent(window, &event);
+        }
+        ASSERT_TRUE(waitFor([&]() {
+            app.processFront();
+            return canvas.getImage() && canvas.getImage() != previous;
+        }));
+    };
+    // Each 384 x 288 cell displays 96 x 96 voxels. Select in XY, then
+    // the rotated and flipped XZ plane, then YZ. Preserve the third index.
+    click(481, 475);
+    checkVoxel({25, 63, 48});
+    click(669, 61);
+    checkVoxel({72, 63, 21});
+    click(161, 151);
+    checkVoxel({72, 41, 51});
+    EXPECT_EQ(rays.getData(), original);
+    EXPECT_EQ(runtime.transferStats().downloads, warm.downloads);
+    EXPECT_EQ(runtime.transferStats().renderPipelines, warm.renderPipelines);
+}
+
 void checkComparison(InviwoApplication& app, CanvasProcessorWebGPU& canvas,
                      webgpu::Runtime& runtime) {
     auto* network = app.getProcessorNetwork();
@@ -429,7 +486,8 @@ TEST(WebGPUQt, PresentLayersAndResize) {
     const Example examples[] = {
         {"webgpu-tornado", "IVW_WEBGPU_TORNADO_PNG", 5, 4, {512, 512}, nullptr},
         {"webgpu-tornado-views", "IVW_WEBGPU_VIEWS_PNG", 9, 9, {768, 384}, checkViews},
-        {"webgpu-tornado-compare", "IVW_WEBGPU_COMPARE_PNG", 11, 12, {512, 512}, checkComparison}};
+        {"webgpu-tornado-compare", "IVW_WEBGPU_COMPARE_PNG", 11, 12, {512, 512}, checkComparison},
+        {"webgpu-tornado-slices", "IVW_WEBGPU_SLICES_PNG", 9, 11, {576, 576}, checkLinkedSlices}};
     for (const auto& [name, variable, processors, connections, size, interaction] : examples) {
         const auto example = base->getPath() / "data/workspaces" / (name + ".inv");
         const auto copy =
@@ -459,9 +517,11 @@ TEST(WebGPUQt, PresentLayersAndResize) {
             ASSERT_EQ(result->getDimensions(), size);
             ASSERT_EQ(result->getDataFormat(), DataVec4UInt8::get());
             EXPECT_GT(runtime.transferStats().dispatches, initial.dispatches);
-            EXPECT_EQ(result->readPixel({0, 0}, LayerType::Color), dvec4(7, 11, 23, 255));
+            const auto tiled = interaction == checkLinkedSlices;
+            const size2_t corner{0, tiled ? size.y - 1 : 0};
+            EXPECT_EQ(result->readPixel(corner, LayerType::Color), dvec4(7, 11, 23, 255));
             // A successful presentation of only the background must fail this test.
-            const size2_t center{size.y / 2};
+            const auto center = tiled ? size2_t{size.x / 4, 3 * size.y / 4} : size2_t{size.y / 2};
             EXPECT_GT(result->readPixel(center, LayerType::Color).r, 32);
             EXPECT_LT(result->readPixel(center, LayerType::Depth).x, 1.0);
             if (interaction == checkViews) {
