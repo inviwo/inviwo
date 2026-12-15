@@ -64,7 +64,7 @@ struct Attribute {
 };
 
 /**
- * The fragment entry point is fragment. An empty attribute list generates a
+ * The fragment entry point defaults to fragment. An empty attribute list generates a
  * fullscreen triangle. Otherwise supply vertex and one tightly packed Float32
  * vector or UInt32 scalar per vertex buffer. Group 0 binds uniforms at 0 and textures at 1..n.
  * Empty shader text performs a clear. All attachments must have the same size.
@@ -86,6 +86,7 @@ struct Draw {
     // Pixel origin and size of the viewport and scissor in Inviwo row order.
     // Clear operations still apply to the entire target.
     std::optional<uvec4> viewport{};
+    std::string_view fragmentEntry = "fragment";
 };
 
 IVW_MODULE_WEBGPU_API void render(RenderTarget target, const Draw& draw);

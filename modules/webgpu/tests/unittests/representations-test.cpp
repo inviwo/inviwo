@@ -302,6 +302,24 @@ TEST_F(WebGPUData, DepthPickingAndLayerResize) {
     EXPECT_FALSE(ids->copyRepresentationsTo(gpu));
 }
 
+TEST_F(WebGPUData, FragmentEntryPoints) {
+    Image image{{3, 2}};
+    auto& color = image.getEditableRepresentation<ImageWebGPU>()->editableLayer(LayerType::Color);
+    webgpu::Draw draw{.label = "Fragment entry points", .shader = R"(
+        @fragment fn fragment() -> @location(0) vec4f { return vec4f(0, 0, 1, 1); }
+        @fragment fn green() -> @location(0) vec4f { return vec4f(0, 1, 0, 1); }
+    )"};
+    webgpu::render({color}, draw);
+    EXPECT_EQ(image.readPixel({0, 0}, LayerType::Color), dvec4(0, 0, 255, 255));
+    draw.fragmentEntry = "green";
+    webgpu::render({color}, draw);
+    EXPECT_EQ(image.readPixel({0, 0}, LayerType::Color), dvec4(0, 255, 0, 255));
+    draw.fragmentEntry = "fragment";
+    webgpu::render({color}, draw);
+    EXPECT_EQ(image.readPixel({0, 0}, LayerType::Color), dvec4(0, 0, 255, 255));
+    EXPECT_EQ(runtime->transferStats().renderPipelines, 2);
+}
+
 TEST_F(WebGPUData, ImageAttachmentsAndPixelReads) {
     Image src{{5, 3}};
     auto* rep = src.getEditableRepresentation<ImageWebGPU>();

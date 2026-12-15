@@ -93,6 +93,8 @@ wgpu::RenderPipeline renderPipeline(Device& state, wgpu::TextureFormat format, b
         key += fmt::format("-{}-{}", input.location, static_cast<int>(attrs[i].format));
     }
     key += "\n";
+    key += draw.fragmentEntry;
+    key += "\n";
     key += draw.shader;
     auto& cache = state.renderPipelines;
     if (const auto it = cache.find(key); it != cache.end()) return it->second;
@@ -135,7 +137,7 @@ wgpu::RenderPipeline renderPipeline(Device& state, wgpu::TextureFormat format, b
     targets[1].format = wgpu::TextureFormat::RGBA8Unorm;
     wgpu::FragmentState fragment{};
     fragment.module = module;
-    fragment.entryPoint = "fragment";
+    fragment.entryPoint = draw.fragmentEntry;
     fragment.targetCount = hasPicking ? 2 : 1;
     fragment.targets = targets.data();
     desc.fragment = &fragment;
