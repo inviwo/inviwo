@@ -41,6 +41,7 @@
 #include <modules/opengl/texture/textureutils.h>
 #include <modules/opengl/volume/volumeutils.h>
 #include <modules/opengl/volume/volumegl.h>
+#include <modules/opengl/openglutils.h>
 
 #include <algorithm>
 
@@ -103,6 +104,8 @@ void TemporalVolumeComponent::process(Shader& shader, TextureUnitContainer& cont
             temporal->prefetch(i, [](const std::shared_ptr<Volume>& vol) {
                 rendercontext::activateLocal();
                 vol->getRepresentation<VolumeGL>();
+                // ensure that the texture upload has finished
+                utilgl::fenceSync();
             });
         }
     }
