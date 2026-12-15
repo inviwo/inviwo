@@ -14,7 +14,7 @@ and exercises synchronous compute in a headless test. The
 uses a direct WebGPU drawer. The optional
 [WebGPUQt module](../../modules/webgpuqt/readme.md) provides
 [native macOS presentation](#phase-5a-results).
-The [first common workflows](#phase-6-common-workflows) include three self-contained
+The [first common workflows](#phase-6-common-workflows) include four self-contained
 examples, image processing and interactive views. BaseWebGPU now registers
 44 experimental processors. The [processor regressions](#processor-regressions)
 cover all 44 and the WebGPU canvas.
@@ -29,6 +29,8 @@ In [Tornado speed and axial slice](../../modules/basewebgpu/data/workspaces/webg
 drag in the left pane to rotate the volume and scroll over the right pane to
 step through the slices. In [Tornado comparison](../../modules/basewebgpu/data/workspaces/webgpu-tornado-compare.inv),
 drag the divider to compare color and grayscale, then scroll inside the inset.
+In [Tornado and linked slices](../../modules/basewebgpu/data/workspaces/webgpu-tornado-slices.inv),
+click in any slice to move the crosshairs in all three planes.
 
 ## Recommendation
 
@@ -132,8 +134,8 @@ IVW_WEBGPU_REQUIRE_ADAPTER=1 ctest --test-dir ../builds/web \
 ```
 
 The Qt tests briefly open windows. Set `IVW_WEBGPU_TORNADO_PNG`,
-`IVW_WEBGPU_VIEWS_PNG` and `IVW_WEBGPU_COMPARE_PNG` to absolute file paths
-to keep the exported frames.
+`IVW_WEBGPU_VIEWS_PNG`, `IVW_WEBGPU_COMPARE_PNG` and `IVW_WEBGPU_SLICES_PNG`
+to absolute file paths to keep the exported frames.
 The default configuration
 uses editable WGSL files. Set `IVW_CFG_EMBED_SHADERS=ON` at configure time
 to package the shader sources in the module.
@@ -844,8 +846,9 @@ Camera updates caused zero uploads, downloads or pipeline compilations. The
 range query returned eight bytes. The PNG writer downloaded 589,824 bytes once.
 The first slice implementation supports axis-aligned grayscale views. The
 raycaster supports one channel, nearest or trilinear volume sampling, a 1,024-entry
-transfer function and front-to-back compositing with first-hit depth. Lighting,
-arbitrary clip planes and interactive slice controls remain future work.
+transfer function and front-to-back compositing with first-hit depth. Lighting
+and arbitrary clip planes remain future work. [Phase 6](#linked-volume-slices)
+adds interactive slice controls.
 
 ### Phase 5a results
 
@@ -1137,13 +1140,56 @@ cover sorting, reconnections, grid growth and shrinkage, dragging both axes
 and routing events through the second frame of a sequence. Text labels
 remain in BaseGL pending shared font rasterization and a WebGPU font atlas.
 
+#### Linked volume slices
+
+The [linked workspace](../../modules/basewebgpu/data/workspaces/webgpu-tornado-slices.inv)
+shares the GPU magnitude field between a raycast and three orthogonal slices.
+Each slice retains its own orientation. Bidirectional property links synchronize
+the one-based X, Y and Z volume positions. A left click or drag updates the two
+in-plane indices under a network lock. Scrolling changes the third. The volume
+and raycast stay valid when the selection changes.
+
+[Volume Slice](../../modules/basewebgpu/src/imageprocessors.cpp) keeps the
+original WebGPU axis order of YZ, ZX and XY for slices along X, Y and Z.
+The rotation property selects counterclockwise quarter turns. Horizontal and
+vertical flips apply in screen space after rotation. All three properties
+use the corresponding BaseGL identifiers in `trafoGroup`. The output fills
+the requested dimensions, including when a layout cell changes shape.
+
+The CPU chooses the volume axis and direction for each screen axis once per
+view. Both the [fragment shader](../../modules/basewebgpu/wgsl/slice.wgsl)
+and mouse handler use this mapping. For pixel index `p` on an axis of length
+`n`, the zero-based voxel is `floor((2p + 1) * voxelCount / (2n))`.
+Reverse the pixel order before this calculation for a flipped axis. Integer
+arithmetic makes the tie at a voxel boundary deterministic. The shader draws
+a hollow square and four arms at the selected voxel center in the same pass.
+Depth and picking stay clear. The marker uses the two in-plane indices, so
+moving it requires no voxel readback or additional pipeline.
+
+The [device tests](../../modules/basewebgpu/tests/unittests/imageprocessors-test.cpp)
+check all 48 axis, rotation and flip combinations on a 5 × 3 × 2 field of
+numbered voxels. They also drag across the boundary of a resized row.
+The [BaseGL comparison](../../modules/basewebgpu/tests/integrationtests/basegl-test.cpp)
+uses a 17 × 9 × 5 volume, a unit basis, nearest sampling and a square target.
+BaseGL starts from ZY, XZ and mirrored XY. After aligning those axes, the
+12 orientation cases agree within one 8-bit step per RGBA channel.
+
+The [Qt test](../../modules/webgpuqt/tests/integrationtests/canvas-test.cpp)
+exports the 576 × 576 grid and compares every pixel after saving and reopening
+the workspace. It resizes the window to 768 × 576, then selects voxels in XY,
+XZ and YZ. All three processors finish at (72, 41, 51). These edits preserve
+the raycast image without building pipelines or downloading entire images.
+
 #### Processor regressions
 
 The [BaseWebGPU workspaces](../../modules/basewebgpu/tests/regression) and
 [WebGPU canvas workspace](../../modules/webgpu/tests/regression/canvas/canvas.inv)
 use procedural inputs and fixed output dimensions. Red Green, Entry Exit
-Points and Mesh Picking each have two reference images. The editor on the
-M1 reproduced all 48 PNGs across 45 workspaces with zero differing pixels.
+Points, Mesh Picking and [Volume Slice](../../modules/basewebgpu/tests/regression/volumeslice/volumeslice.inv)
+each have two reference images. The 45 workspaces now cover 49 PNGs.
+The slice case retains the original axial output and adds a rotated, flipped
+40 × 32 × 24 field with an off-center crosshair. The M1 editor reproduced all
+six images in the five volume regression workspaces with zero differing pixels.
 
 The [headless test](../../modules/basewebgpu/tests/unittests/regression-test.cpp)
 enumerates the registered processors in both modules. It loads a workspace
@@ -1175,11 +1221,11 @@ and the shared implementation. Both builds differed from the saved reference
 images by 56,621 and 21 pixels respectively. The GL references are unchanged.
 
 The [desktop test selection](#build-and-distribution) passed ten CTest
-targets on the M1, covering 893 GoogleTest cases including Core, Base and
+targets on the M1, covering 895 GoogleTest cases including Core, Base and
 OpenGL, plus the editor startup test. Running the editor directly with
 `--workspace`, `--snapshot` and `--quit` reproduced the Qt tests' tornado
 PNGs byte for byte without plugin path overrides. The file-backed BaseWebGPU
-suite ran 39 tests, including the processor regressions. The Qt test passed
+suite ran 41 tests, including the processor regressions. The Qt test passed
 at device pixel ratios of 1×, 2× and 4×. The earlier embedded shader run
 predated the row, column and grid layouts.
 
@@ -1262,8 +1308,8 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Extend [Volume Slice](../../modules/basewebgpu/tests/regression/volumeslice/volumeslice.inv)
-with flips, quarter turns and a crosshair. Share the coordinate transform
-between rendering and pointer input. Test all three slice axes on a
-non-cubic volume, including interaction inside a resized layout cell.
-Check the result against BaseGL and extend the image regression.
+**Next implementation step.** Add optional voxel queries to Volume Slice.
+Reuse its screen-to-voxel mapping and the [image pixel readback](../../modules/webgpu/src/imagewebgpu.cpp)
+staging approach. Report raw and normalized values for the hovered or selected
+voxel, including padded RGB formats. Test a GPU-only volume and verify that
+the query transfers one texel and leaves the full volume on the device.

@@ -18,13 +18,16 @@ with `QT_SCALE_FACTOR=2`. When OpenGLQt is available, the same source image also
 goes to an OpenGL canvas. When BaseWebGPU and PNG are available, the tests
 drive a processor network, resize it and export its visible layer. They also
 open the [tornado workspace](../basewebgpu/data/workspaces/webgpu-tornado.inv),
-the [two-view example](../basewebgpu/data/workspaces/webgpu-tornado-views.inv)
-and the [comparison example](../basewebgpu/data/workspaces/webgpu-tornado-compare.inv).
+the [two-view example](../basewebgpu/data/workspaces/webgpu-tornado-views.inv),
+the [comparison example](../basewebgpu/data/workspaces/webgpu-tornado-compare.inv)
+and the [linked slices](../basewebgpu/data/workspaces/webgpu-tornado-slices.inv).
 For each workspace they compare every pixel of its PNG export with the rendered
 original and reopened copy. The second example checks both sides of the divider,
 resizing, per-view mouse positions and wheel control of the slice. The third
-drags the divider through the Qt window and scrolls the inset. Set
-`IVW_WEBGPU_TORNADO_PNG`, `IVW_WEBGPU_VIEWS_PNG` and `IVW_WEBGPU_COMPARE_PNG`
+drags the divider through the Qt window and scrolls the inset. The fourth
+resizes the grid and checks that clicks in all three slice views select the
+same voxel across the linked processors. Set `IVW_WEBGPU_TORNADO_PNG`,
+`IVW_WEBGPU_VIEWS_PNG`, `IVW_WEBGPU_COMPARE_PNG` and `IVW_WEBGPU_SLICES_PNG`
 to separate output file paths to retain the rendered examples.
 
 The window presents a selected color, depth or picking layer. Mouse events use

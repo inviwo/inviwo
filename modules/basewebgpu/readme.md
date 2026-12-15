@@ -21,6 +21,12 @@ to compare color and grayscale at the same camera position. Drag the central
 handle across the volume. Scroll inside the lower-right inset to change its
 slice without moving the camera.
 
+Open [Tornado and linked slices](data/workspaces/webgpu-tornado-slices.inv)
+to explore one voxel in three planes. The upper left shows the raycast.
+The upper right shows XY, the lower left YZ and the lower right XZ. Click
+or drag in a slice to move all three crosshairs. Scroll in a pane to move
+perpendicular to that plane. Drag a divider to give a pane more room.
+
 ## Local build
 
 ```sh
@@ -65,6 +71,19 @@ premultiplied color and writes first-hit depth. **Volume Slice (WebGPU)** reads
 a single axis-aligned slice. It accepts vertical wheel steps and accumulates
 fractional steps from a trackpad. Disable **Handle Interaction Events** to
 pass those events upstream. These processors accept UInt8 or Float32 data.
+
+In [Volume Slice](tests/regression/volumeslice/volumeslice.inv), use
+**Transformations** to rotate counterclockwise in 90° steps, then flip
+horizontally or vertically. The slice fills the requested output size.
+Under **Position Selection**, turn on **Enable Picking** to select a voxel
+with the left mouse button. The indicator marks the voxel center. Its size
+sets the distance in pixels from the center to the edge of the square.
+You can hide it and keep picking enabled.
+
+To synchronize slices of the same volume, link **X Volume Position**,
+**Y Volume Position** and **Z Volume Position** between the processors in
+both directions. The three indices start at one. Selecting a voxel updates
+the two in-plane indices. Scrolling changes only the perpendicular index.
 
 **Image Invert (WebGPU)** and **Background (WebGPU)** preserve extra colors,
 depth and picking. **Layer Invert (WebGPU)** operates on a single color layer.
