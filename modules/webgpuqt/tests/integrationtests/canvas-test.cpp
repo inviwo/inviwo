@@ -44,6 +44,7 @@
 #include <inviwo/png/pngreader.h>
 #include <inviwo/core/datastructures/image/layerram.h>
 #include <inviwo/core/datastructures/volume/volume.h>
+#include <inviwo/core/datastructures/volume/volumeram.h>
 #include <inviwo/core/io/datawriter.h>
 #include <inviwo/core/network/workspacemanager.h>
 #include <inviwo/core/properties/eventproperty.h>
@@ -104,11 +105,32 @@ void checkLinkedSlices(InviwoApplication& app, CanvasProcessorWebGPU& canvas,
                        webgpu::Runtime& runtime) {
     auto* network = app.getProcessorNetwork();
     auto* ray = network->getProcessorByIdentifier("Raycaster");
-    ASSERT_NE(ray, nullptr);
+    auto* tornado = network->getProcessorByIdentifier("Tornado");
+    auto* speed = network->getProcessorByIdentifier("Speed");
+    auto* xy = network->getProcessorByIdentifier("SliceZ");
+    ASSERT_TRUE(ray && tornado && speed && xy);
+    auto& query = *xy->getProperty<BoolCompositeProperty>("sampleQuery");
+    ASSERT_TRUE(query.isChecked());
     auto* widget = dynamic_cast<CanvasProcessorWidget*>(canvas.getProcessorWidget());
     ASSERT_NE(widget, nullptr);
     auto* window = dynamic_cast<QWindow*>(widget->getCanvas());
     ASSERT_NE(window, nullptr);
+    const auto checkSample = [&](ivec3 position) {
+        EXPECT_EQ(query.getProperty<IntVec3Property>("samplePosition")->get(), position);
+        // Compute the expected speed from the original CPU vector field. The
+        // derived scalar volume should have no RAM representation.
+        const auto input = dynamic_cast<VolumeOutport&>(*tornado->getOutport("volume")).getData();
+        const auto result =
+            dynamic_cast<VolumeOutport&>(*speed->getOutport("outputVolume")).getData();
+        ASSERT_TRUE(input && result);
+        ASSERT_TRUE(input->hasRepresentation<VolumeRAM>());
+        EXPECT_FALSE(result->hasRepresentation<VolumeRAM>());
+        const auto expected =
+            glm::length(input->getRepresentation<VolumeRAM>()->getAsDVec3(size3_t{position - 1}));
+        const auto raw = query.getProperty<FloatVec4Property>("volumeSample")->get();
+        EXPECT_NEAR(raw.x, expected, 1e-6);
+        EXPECT_EQ(query.getProperty<FloatVec4Property>("normalizedSample")->get(), raw);
+    };
     const auto checkVoxel = [&](ivec3 position) {
         for (const auto* id : {"SliceX", "SliceY", "SliceZ"}) {
             SCOPED_TRACE(id);
@@ -118,6 +140,7 @@ void checkLinkedSlices(InviwoApplication& app, CanvasProcessorWebGPU& canvas,
             EXPECT_EQ(slice->getProperty<IntProperty>("sliceY")->get(), position.y);
             EXPECT_EQ(slice->getProperty<IntProperty>("sliceZ")->get(), position.z);
         }
+        checkSample(position);
     };
     checkVoxel({48, 48, 48});
     const auto warm = runtime.transferStats();
@@ -129,10 +152,13 @@ void checkLinkedSlices(InviwoApplication& app, CanvasProcessorWebGPU& canvas,
     }));
     auto& rays = dynamic_cast<ImageOutport&>(*ray->getOutport("outport"));
     const auto original = rays.getData();
-    const auto click = [&](int x, int y) {
+    const auto toWindow = [&](int x, int y) {
         // Map physical image pixels to Qt's logical, top-left window coordinates.
-        const QPointF point{x * (window->width() - 1) / 767.0,
-                            (575 - y) * (window->height() - 1) / 575.0};
+        return QPointF{x * (window->width() - 1) / 767.0,
+                       (575 - y) * (window->height() - 1) / 575.0};
+    };
+    const auto click = [&](int x, int y) {
+        const auto point = toWindow(x, y);
         const auto previous = canvas.getImage();
         for (const auto type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
             const auto buttons = type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton;
@@ -155,6 +181,35 @@ void checkLinkedSlices(InviwoApplication& app, CanvasProcessorWebGPU& canvas,
     EXPECT_EQ(rays.getData(), original);
     EXPECT_EQ(runtime.transferStats().downloads, warm.downloads);
     EXPECT_EQ(runtime.transferStats().renderPipelines, warm.renderPipelines);
+    EXPECT_EQ(runtime.transferStats().voxelReadbacks - warm.voxelReadbacks, 3);
+    EXPECT_EQ(runtime.transferStats().voxelBytes - warm.voxelBytes, 3 * sizeof(float));
+
+    // Keep the indices fixed across a time step, but refresh the measured value.
+    auto& index = *tornado->getProperty<IntProperty>("index");
+    index.set(index.get() + 1);
+    ASSERT_TRUE(waitFor([&]() {
+        app.processFront();
+        return canvas.getImage() && rays.getData() && rays.getData() != original;
+    }));
+    checkVoxel({72, 41, 51});
+    EXPECT_EQ(runtime.transferStats().voxelReadbacks - warm.voxelReadbacks, 4);
+    // Hovering in the XY pane reports a different voxel without changing
+    // the linked selection or rendering a new image.
+    auto& selection = *xy->getProperty<CompositeProperty>("pickGroup");
+    selection.getProperty<BoolProperty>("posPicking")->set(false);
+    app.processFront();
+    const auto displayed = canvas.getImage();
+    ASSERT_TRUE(displayed);
+    const auto point = toWindow(481, 475);
+    QMouseEvent move{QEvent::MouseMove, point, point, Qt::NoButton, Qt::NoButton, Qt::NoModifier};
+    QApplication::sendEvent(window, &move);
+    app.processFront();
+    checkSample({25, 63, 51});
+    EXPECT_EQ(xy->getProperty<IntProperty>("sliceX")->get(), 72);
+    EXPECT_EQ(xy->getProperty<IntProperty>("sliceY")->get(), 41);
+    EXPECT_EQ(canvas.getImage(), displayed);
+    EXPECT_EQ(runtime.transferStats().voxelReadbacks - warm.voxelReadbacks, 5);
+    EXPECT_EQ(runtime.transferStats().downloads, warm.downloads);
 }
 
 void checkComparison(InviwoApplication& app, CanvasProcessorWebGPU& canvas,
@@ -440,6 +495,8 @@ TEST(WebGPUQt, PresentLayersAndResize) {
         return runtime.transferStats().downloads > 0;
     }));
     EXPECT_EQ(runtime.transferStats().downloads, 1);
+    // macOS may suspend updates to a window obscured by the new GL canvas.
+    qt->raise();
     ASSERT_TRUE(frame(LayerType::Color));
     EXPECT_EQ(runtime.transferStats().downloads, 1);
 #endif

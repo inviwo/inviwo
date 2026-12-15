@@ -367,6 +367,32 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
                  {"270", "270 deg", 3}}}
     , indicatorColor_{"indicatorColor", "Indicator Color",
                       util::ordinalColor(vec4{1.0f, 0.8f, 0.1f, 0.8f})}
+    , sampleQuery_{"sampleQuery", "Sampling Query",
+                   "Inspect the voxel under the mouse or the selected voxel when picking is "
+                   "enabled. "
+                   "Each new sample reads one texel from the GPU."_help,
+                   false, InvalidationLevel::InvalidOutput}
+    , samplePosition_{"samplePosition", "Voxel Position",
+                      util::ordinalCount(ivec3{0})
+                          .set(ReadOnly::Yes)
+                          .set(InvalidationLevel::Valid)
+                          .set(PropertySemantics::Text)
+                          .set("One-based X, Y and Z indices. Zeros indicate no sample."_help)}
+    , normalizedSample_{"normalizedSample", "Normalized Output",
+                        util::ordinalSymmetricVector(vec4{0})
+                            .set(ReadOnly::Yes)
+                            .set(InvalidationLevel::Valid)
+                            .set(PropertySemantics::Text)
+                            .setInc(vec4{0.001f})
+                            .set("Storage channels normalized by their data type. Floating-point "
+                                 "values are unchanged."_help)}
+    , volumeSample_{"volumeSample", "Sample Output",
+                    util::ordinalSymmetricVector(vec4{0})
+                        .set(ReadOnly::Yes)
+                        .set(InvalidationLevel::Valid)
+                        .set(PropertySemantics::Text)
+                        .setInc(vec4{0.001f})
+                        .set("Raw storage channels before swizzling or display mapping."_help)}
     , wheel_{"mouseShiftSlice", "Mouse Slice Shift",
              [this](Event* event) {
                  if (!handleEvents_ || !volume_.hasData()) return;
@@ -383,14 +409,22 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
              std::make_unique<WheelEventMatcher>()}
     , marker_{"mouseSetMarker", "Mouse Set Marker", [this](Event* event) { setMarker(event); },
               MouseButton::Left, MouseState::Press | MouseState::Move}
+    , tracker_{"mousePositionTracker", "Mouse Position Tracker",
+               [this](Event* event) { trackPosition(event); }, MouseButton::None, MouseState::Move}
     , shader_{app, *this, "slice.wgsl"} {
     addPorts(volume_, outport_);
     transform_.addProperties(rotation_, flipHorizontal_, flipVertical_);
     selection_.addProperties(posPicking_, showIndicator_, indicatorColor_, indicatorSize_);
+    sampleQuery_.addProperties(samplePosition_, normalizedSample_, volumeSample_);
+    samplePosition_.setSerializationMode(PropertySerializationMode::None);
+    normalizedSample_.setSerializationMode(PropertySerializationMode::None);
+    volumeSample_.setSerializationMode(PropertySerializationMode::None);
     wheel_.setVisible(false);
     wheel_.setCurrentStateAsDefault();
-    addProperties(axis_, sliceX_, sliceY_, sliceZ_, channel_, transform_, selection_, handleEvents_,
-                  wheel_, marker_);
+    tracker_.setVisible(false);
+    tracker_.setCurrentStateAsDefault();
+    addProperties(axis_, sliceX_, sliceY_, sliceZ_, channel_, transform_, selection_, sampleQuery_,
+                  handleEvents_, wheel_, marker_, tracker_);
     const auto updateIndicator = [this]() {
         showIndicator_.setReadOnly(!posPicking_);
         indicatorColor_.setReadOnly(!posPicking_ || !showIndicator_);
@@ -399,10 +433,18 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
     posPicking_.onChange(updateIndicator);
     showIndicator_.onChange(updateIndicator);
     updateIndicator();
+    posPicking_.onChange([this]() { clearSample(); });
+    sampleQuery_.getBoolProperty()->onChange([this]() { clearSample(); });
     axis_.onChange([this]() { scroll_ = 0.0; });
-    handleEvents_.onChange([this]() { scroll_ = 0.0; });
+    handleEvents_.onChange([this]() {
+        scroll_ = 0.0;
+        if (!posPicking_) clearSample();
+    });
+    volume_.onDisconnect([this]() { clearSample(); });
     volume_.onChange([this]() {
         scroll_ = 0.0;
+        // A new time step can reuse both the volume allocation and the voxel index.
+        sampledVoxel_.reset();
         if (!volume_.hasData()) return;
         const auto dims = volume_.getData()->getDimensions();
         const std::array slices{&sliceX_, &sliceY_, &sliceZ_};
@@ -427,26 +469,70 @@ VolumeSlice::View VolumeSlice::view() const {
         {flipHorizontal_.get() != (turns == 1 || turns == 2), flipVertical_.get() != (turns >= 2)}};
 }
 
+uvec3 VolumeSlice::selectedVoxel(uvec3 dims) const {
+    return glm::min(uvec3{sliceX_.get(), sliceY_.get(), sliceZ_.get()}, dims) - 1u;
+}
+
+uvec3 VolumeSlice::voxelAt(dvec2 position, uvec2 size, uvec3 dims) const {
+    auto voxel = selectedVoxel(dims);
+    const auto [axes, reversed] = view();
+    for (size_t i = 0; i < 2; ++i) {
+        // Match the fragment's pixel center, including ties on voxel boundaries.
+        const auto last = size[i] - 1;
+        auto pixel = static_cast<size_t>(std::round(std::clamp(position[i], 0.0, 1.0) * last));
+        if (reversed[i]) pixel = last - pixel;
+        voxel[axes[i]] = static_cast<uint32_t>((2 * pixel + 1) * dims[axes[i]] / (2uz * size[i]));
+    }
+    return voxel;
+}
+
 void VolumeSlice::setMarker(Event* event) {
     if (!handleEvents_ || !posPicking_ || !volume_.hasData()) return;
     const auto* mouse = event->getAs<MouseEvent>();
     const auto size = mouse->canvasSize();
-    if (size.x == 0 || size.y == 0) return;
-    const auto pos = mouse->pos();
-    if (!std::isfinite(pos.x) || !std::isfinite(pos.y)) return;
-    const auto [axes, reversed] = view();
-    const auto dims = volume_.getData()->getDimensions();
+    const auto pos = mouse->posNormalized();
+    if (!size.x || !size.y || !std::isfinite(pos.x) || !std::isfinite(pos.y)) return;
+    const auto voxel = voxelAt(pos, size, volume_.getData()->getDimensions());
     const std::array slices{&sliceX_, &sliceY_, &sliceZ_};
     const NetworkLock lock{this};
-    for (size_t i = 0; i < 2; ++i) {
-        // Match the fragment's pixel center, including ties on voxel boundaries.
-        const auto last = size[i] - 1;
-        auto pixel = static_cast<size_t>(std::clamp(std::round(pos[i]), 0.0, double(last)));
-        if (reversed[i]) pixel = last - pixel;
-        const auto voxel = (2 * pixel + 1) * dims[axes[i]] / (2 * size[i]);
-        slices[axes[i]]->set(static_cast<int>(voxel + 1));
+    for (int i = 0; i < 3; ++i) {
+        if (i != axis_.get()) slices[i]->set(static_cast<int>(voxel[i] + 1));
     }
     event->markAsUsed();
+}
+
+void VolumeSlice::trackPosition(Event* event) {
+    if (!handleEvents_ || !sampleQuery_ || posPicking_ || !volume_.isReady()) return;
+    const auto* mouse = event->getAs<MouseEvent>();
+    const auto size = mouse->canvasSize();
+    const auto pos = mouse->posNormalized();
+    if (!size.x || !size.y || !(pos.x >= 0.0 && pos.x <= 1.0 && pos.y >= 0.0 && pos.y <= 1.0)) {
+        clearSample();
+        return;
+    }
+    hoverPosition_ = pos;
+    const auto& field = *volume_.getData()->getRepresentation<VolumeWebGPU>();
+    updateSample(field, voxelAt(pos, size, field.getDimensions()));
+    event->markAsUsed();
+}
+
+void VolumeSlice::updateSample(const VolumeWebGPU& field, uvec3 voxel) {
+    if (sampledVoxel_ == voxel) return;
+    const auto sample = field.readVoxel(voxel);
+    const NetworkLock lock{this};
+    sampledVoxel_ = voxel;
+    samplePosition_.set(ivec3{voxel} + 1);
+    volumeSample_.set(sample.value);
+    normalizedSample_.set(sample.normalized);
+}
+
+void VolumeSlice::clearSample() {
+    hoverPosition_.reset();
+    sampledVoxel_.reset();
+    const NetworkLock lock{this};
+    samplePosition_.set(ivec3{0});
+    normalizedSample_.set(vec4{0});
+    volumeSample_.set(vec4{0});
 }
 
 void VolumeSlice::process() {
@@ -454,15 +540,25 @@ void VolumeSlice::process() {
     const auto& field = *input->getRepresentation<VolumeWebGPU>();
     const auto orientation = view();
     const auto dims = uvec3{input->getDimensions()};
-    const auto voxel = glm::min(uvec3{sliceX_.get(), sliceY_.get(), sliceZ_.get()}, dims) - 1u;
-    auto image = std::make_shared<Image>(outport_.getDimensions());
+    const auto voxel = selectedVoxel(dims);
+    const auto channel = volumeChannel(*input, channel_.get());
+    const auto size = outport_.getDimensions();
+    // Issue the query before the slice draws to keep those draws out of the wait.
+    if (sampleQuery_) {
+        if (posPicking_) {
+            updateSample(field, voxel);
+        } else if (hoverPosition_) {
+            updateSample(field, voxelAt(*hoverPosition_, size, dims));
+        }
+    }
+    auto image = std::make_shared<Image>(size);
     auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
     clearImage(dst, vec4{0});
     vec2 center{};
     for (size_t i = 0; i < 2; ++i) {
         const auto axis = orientation.axes[i];
         const auto index = orientation.reversed[i] ? dims[axis] - 1 - voxel[axis] : voxel[axis];
-        center[i] = (index + 0.5f) * image->getDimensions()[i] / dims[axis];
+        center[i] = (index + 0.5f) * size[i] / dims[axis];
     }
     struct alignas(16) Params {
         vec4 map;
@@ -473,8 +569,7 @@ void VolumeSlice::process() {
     };
     static_assert(sizeof(Params) == 80);
     const Params params{
-        samplingMap(*input, image->getDimensions()), orientation,
-        uvec4{voxel, volumeChannel(*input, channel_.get())},
+        samplingMap(*input, size), orientation, uvec4{voxel, channel},
         vec4{center, indicatorSize_.get(), posPicking_ && showIndicator_ ? 1.f : 0.f},
         indicatorColor_.get()};
     const std::array textures{&field.resource()};

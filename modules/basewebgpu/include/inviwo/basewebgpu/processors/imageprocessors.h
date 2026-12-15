@@ -38,6 +38,7 @@
 #include <inviwo/core/ports/layerport.h>
 #include <inviwo/core/ports/volumeport.h>
 #include <inviwo/core/processors/processor.h>
+#include <inviwo/core/properties/boolcompositeproperty.h>
 #include <inviwo/core/properties/boolproperty.h>
 #include <inviwo/core/properties/buttonproperty.h>
 #include <inviwo/core/properties/cameraproperty.h>
@@ -48,6 +49,11 @@
 #include <inviwo/core/properties/transferfunctionproperty.h>
 
 #include <memory>
+#include <optional>
+
+namespace inviwo {
+class VolumeWebGPU;
+}  // namespace inviwo
 
 namespace inviwo::webgpu {
 
@@ -143,7 +149,12 @@ private:
         uvec2 reversed;
     };
     View view() const;
+    uvec3 selectedVoxel(uvec3 dims) const;
+    uvec3 voxelAt(dvec2 position, uvec2 size, uvec3 dims) const;
     void setMarker(Event* event);
+    void trackPosition(Event* event);
+    void updateSample(const VolumeWebGPU& field, uvec3 voxel);
+    void clearSample();
 
     VolumeInport volume_{"volume"};
     ImageOutport outport_{"outport"};
@@ -161,10 +172,17 @@ private:
     BoolProperty showIndicator_{"showIndicator", "Show Position Indicator", true};
     FloatVec4Property indicatorColor_;
     FloatProperty indicatorSize_{"indicatorSize", "Indicator Size", 4.f, 0.f, 100.f, 0.01f};
+    BoolCompositeProperty sampleQuery_;
+    IntVec3Property samplePosition_;
+    FloatVec4Property normalizedSample_;
+    FloatVec4Property volumeSample_;
     BoolProperty handleEvents_{"handleEvents", "Handle Interaction Events", true,
                                InvalidationLevel::Valid};
     EventProperty wheel_;
     EventProperty marker_;
+    EventProperty tracker_;
+    std::optional<dvec2> hoverPosition_;
+    std::optional<uvec3> sampledVoxel_;
     double scroll_ = 0.0;
     ShaderSource shader_;
 };

@@ -34,6 +34,7 @@
 #include <inviwo/webgpu/image/imagewebgpu.h>
 #include <inviwo/webgpu/image/layerwebgpu.h>
 #include <inviwo/webgpu/rendering/renderpass.h>
+#include <inviwo/webgpu/volume/volumewebgpu.h>
 #include <inviwo/core/datastructures/image/image.h>
 #include <inviwo/core/datastructures/image/layer.h>
 #include <inviwo/core/datastructures/volume/volume.h>
@@ -316,6 +317,128 @@ TEST_F(WebGPUImage, SliceMarkerInResizedRow) {
     EXPECT_EQ(slice.getProperty<IntProperty>("sliceZ")->get(), 2);
     EXPECT_EQ(runtime->transferStats().downloads, 0);
     EXPECT_EQ(runtime->transferStats().renderPipelines, warm.renderPipelines);
+}
+
+TEST_F(WebGPUImage, SliceHoverQuery) {
+    auto volume = std::make_shared<Volume>(size3_t{5, 3, 2}, DataVec3UInt8::get());
+    volume->dataMap.dataRange = {10, 200};
+    std::array<glm::u8vec3, 30> data;
+    for (size_t i = 0; i < data.size(); ++i) data[i] = {i + 1, 128, 255};
+    volume->getEditableRepresentation<VolumeWebGPU>()->upload(std::as_bytes(std::span{data}));
+    VolumeCreator owner;
+    auto& source = dynamic_cast<VolumeOutport&>(*owner.getOutport("volume"));
+    source.setData(volume);
+    source.setValid();
+    VolumeSlice slice{app.get()};
+    slice.getInport("volume")->connectTo(&source);
+    slice.getProperty<OptionPropertyInt>("sliceAxis")->setSelectedIdentifier("z");
+    slice.getProperty<IntProperty>("sliceZ")->set(2);
+    slice.getProperty<IntProperty>("channel")->set(1);
+    auto& transform = *slice.getProperty<CompositeProperty>("trafoGroup");
+    transform.getProperty<OptionPropertyInt>("rotation")->setSelectedIdentifier("90");
+    transform.getProperty<BoolProperty>("flipVertical")->set(true);
+    auto& query = *slice.getProperty<BoolCompositeProperty>("sampleQuery");
+    auto& index = *query.getProperty<IntVec3Property>("samplePosition");
+    auto& raw = *query.getProperty<FloatVec4Property>("volumeSample");
+    auto& normalized = *query.getProperty<FloatVec4Property>("normalizedSample");
+    EXPECT_TRUE(index.getReadOnly() && raw.getReadOnly() && normalized.getReadOnly());
+    EXPECT_EQ(raw.getSerializationMode(), PropertySerializationMode::None);
+    EXPECT_EQ(normalized.getSerializationMode(), PropertySerializationMode::None);
+    EXPECT_EQ(index.getSerializationMode(), PropertySerializationMode::None);
+    auto& port = output(slice);
+    port.setDimensions({75, 45});
+    const auto hover = [&](dvec2 pixel) {
+        MouseEvent event{MouseButton::None,          MouseState::Move,
+                         MouseButtons{flags::empty}, KeyModifiers{flags::empty},
+                         pixel / dvec2{74, 44},      {75, 45}};
+        slice.propagateEvent(&event, &port);
+        return event.hasBeenUsed();
+    };
+    slice.process();
+    EXPECT_FALSE(query.isChecked());
+    EXPECT_FALSE(hover({12, 13}));
+    query.setChecked(true);
+    slice.process();
+    const auto warm = runtime->transferStats();
+    EXPECT_EQ(warm.voxelReadbacks, 0);
+    EXPECT_TRUE(hover({12, 13}));
+    EXPECT_EQ(index.get(), ivec3(4, 3, 2));
+    EXPECT_EQ(raw.get(), vec4(29, 128, 255, 0));
+    EXPECT_EQ(normalized.get(), vec4(29, 128, 255, 0) / 255.f);
+    // The display range and the selected display channel do not remap these values.
+    EXPECT_TRUE(hover({13, 14}));
+    EXPECT_EQ(runtime->transferStats().voxelReadbacks, 1);
+    EXPECT_EQ(runtime->transferStats().voxelBytes, 3);
+    EXPECT_EQ(runtime->transferStats().renderPasses, warm.renderPasses);
+    EXPECT_EQ(runtime->transferStats().mappings, warm.mappings + 1);
+    slice.getProperty<IntProperty>("sliceZ")->set(1);
+    slice.process();
+    EXPECT_EQ(index.get(), ivec3(4, 3, 1));
+    EXPECT_EQ(raw.get().x, 14);
+    EXPECT_EQ(runtime->transferStats().voxelReadbacks, 2);
+    EXPECT_TRUE(hover({74, 44}));
+    EXPECT_EQ(index.get(), ivec3(1));
+    EXPECT_EQ(raw.get().x, 1);
+    EXPECT_FALSE(hover({75, 44}));
+    EXPECT_EQ(index.get(), ivec3(0));
+    EXPECT_EQ(raw.get(), vec4(0));
+    EXPECT_EQ(normalized.get(), vec4(0));
+    slice.getProperty<BoolProperty>("handleEvents")->set(false);
+    EXPECT_FALSE(hover({12, 13}));
+    EXPECT_EQ(runtime->transferStats().voxelReadbacks, 3);
+    EXPECT_EQ(runtime->transferStats().voxelBytes, 9);
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+    EXPECT_FALSE(volume->hasRepresentation<VolumeRAM>());
+}
+
+TEST_F(WebGPUImage, SliceSelectedQuery) {
+    VolumeCreator owner;
+    auto& source = dynamic_cast<VolumeOutport&>(*owner.getOutport("volume"));
+    source.setData(numberedVoxels());
+    source.setValid();
+    VolumeSlice slice{app.get()};
+    auto* in = slice.getInport("volume");
+    in->connectTo(&source);
+    auto& query = *slice.getProperty<BoolCompositeProperty>("sampleQuery");
+    auto& index = *query.getProperty<IntVec3Property>("samplePosition");
+    auto& raw = *query.getProperty<FloatVec4Property>("volumeSample");
+    auto& picking = *slice.getProperty<CompositeProperty>("pickGroup");
+    picking.getProperty<BoolProperty>("posPicking")->set(true);
+    picking.getProperty<BoolProperty>("showIndicator")->set(false);
+    slice.getProperty<IntProperty>("sliceX")->set(2);
+    slice.getProperty<IntProperty>("sliceY")->set(3);
+    slice.getProperty<IntProperty>("sliceZ")->set(1);
+    query.setChecked(true);
+    output(slice).setDimensions({30, 20});
+    slice.process();
+    EXPECT_EQ(index.get(), ivec3(2, 3, 1));
+    EXPECT_EQ(raw.get(), vec4(12, 0, 0, 0));
+    MouseEvent move{MouseButton::None,          MouseState::Move, MouseButtons{flags::empty},
+                    KeyModifiers{flags::empty}, {0, 0},           {30, 20}};
+    slice.propagateEvent(&move, &output(slice));
+    EXPECT_FALSE(move.hasBeenUsed());
+    slice.process();
+    EXPECT_EQ(runtime->transferStats().voxelReadbacks, 1);
+    MouseEvent press{
+        MouseButton::Left, MouseState::Press, MouseButton::Left, KeyModifiers{flags::empty}, {0, 1},
+        {30, 20}};
+    slice.propagateEvent(&press, &output(slice));
+    ASSERT_TRUE(press.hasBeenUsed());
+    slice.process();
+    EXPECT_EQ(index.get(), ivec3(2, 1, 2));
+    EXPECT_EQ(raw.get().x, 17);
+    query.setChecked(false);
+    EXPECT_EQ(index.get(), ivec3(0));
+    EXPECT_EQ(raw.get(), vec4(0));
+    slice.process();
+    EXPECT_EQ(runtime->transferStats().voxelReadbacks, 2);
+    query.setChecked(true);
+    slice.process();
+    EXPECT_EQ(raw.get().x, 17);
+    in->disconnectFrom(&source);
+    EXPECT_EQ(index.get(), ivec3(0));
+    EXPECT_EQ(runtime->transferStats().voxelReadbacks, 3);
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
 }
 
 TEST_F(WebGPUImage, ScrollSlice) {
