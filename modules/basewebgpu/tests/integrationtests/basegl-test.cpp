@@ -179,24 +179,45 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
     std::fill_n(rightIds, dims.x * dims.y, glm::u8vec4{6, 9, 20, 255});
     secondImage.setData(right);
     secondImage.setValid();
-    for (const std::string_view testCase :
-         {"ImageInvert", "ImageGrayscale", "ImageGamma", "ImageBinary", "ImageGradient",
-          "Jacobian2D", "FindEdges", "ImageHighPass", "ImageLowPass", "ImageNormalization",
-          "ImageResample", "ImageResampleBicubic", "ImageScaling", "ImageLayout", "ImageSubset",
-          "SplitImage", "SplitImageHorizontal", "ImageOverlay", "ImageOverlayReplace"}) {
+    for (const std::string_view testCase : {"ImageInvert",
+                                            "ImageGrayscale",
+                                            "ImageGamma",
+                                            "ImageBinary",
+                                            "ImageGradient",
+                                            "Jacobian2D",
+                                            "FindEdges",
+                                            "ImageHighPass",
+                                            "ImageLowPass",
+                                            "ImageNormalization",
+                                            "ImageResample",
+                                            "ImageResampleBicubic",
+                                            "ImageScaling",
+                                            "ImageLayout",
+                                            "ImageSubset",
+                                            "SplitImage",
+                                            "SplitImageHorizontal",
+                                            "ImageOverlay",
+                                            "ImageOverlayReplace",
+                                            "RowLayout",
+                                            "ColumnLayout",
+                                            "GridLayout"}) {
         SCOPED_TRACE(testCase);
         const auto resampling = testCase.starts_with("ImageResample");
         const auto scaling = testCase == "ImageScaling";
         const auto layout = testCase == "ImageLayout";
+        const auto cells =
+            testCase == "RowLayout" || testCase == "ColumnLayout" || testCase == "GridLayout";
         const auto subset = testCase == "ImageSubset";
         const auto split = testCase.starts_with("SplitImage");
         const auto overlay = testCase.starts_with("ImageOverlay");
-        const auto resizeOutput = layout || scaling || split || overlay;
-        const auto size = resampling ? size2_t{35, 33}
-                          : scaling  ? dims * size_t{2}
-                          : layout   ? size2_t{34, 9}
-                          : subset   ? size2_t{11, 5}
-                                     : dims;
+        const auto resizeOutput = layout || cells || scaling || split || overlay;
+        const auto size = resampling                          ? size2_t{35, 33}
+                          : scaling                           ? dims * size_t{2}
+                          : layout || testCase == "RowLayout" ? size2_t{34, 9}
+                          : testCase == "ColumnLayout"        ? size2_t{17, 18}
+                          : testCase == "GridLayout"          ? size2_t{34, 18}
+                          : subset                            ? size2_t{11, 5}
+                                                              : dims;
         const auto evaluate = [&](std::string prefix) {
             std::string name{testCase};
             if (resampling) name = "ImageResample";
@@ -213,10 +234,11 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
                 *proc->getOutport(resizeOutput ? "outport" : "outputImage"));
             in->connectTo(&imageSource);
             Inport* extra = nullptr;
-            if (layout || split || overlay) {
-                extra = layout ? in : proc->getInport(split ? "inputB" : "overlay");
+            if (layout || cells || split || overlay) {
+                extra = layout || cells ? in : proc->getInport(split ? "inputB" : "overlay");
                 extra->connectTo(&secondImage);
             }
+            if (cells) proc->getProperty<SplitterProperty>("splitterSettings")->setChecked(false);
             if (name == "ImageGamma") proc->getProperty<FloatProperty>("gammaFactor")->set(1.7f);
             if (subset) {
                 proc->getProperty<IntSizeTMinMaxProperty>("rangeX")->set({3, 14}, {0, 17}, 1, 1);
@@ -270,7 +292,7 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
         ASSERT_EQ(ref->getDataFormat(), test->getDataFormat());
         ASSERT_EQ(ref->getDimensions(), size);
         ASSERT_EQ(test->getDimensions(), size);
-        if (layout || subset || split || overlay) {
+        if (layout || cells || subset || split || overlay) {
             const auto* glIds = ref->getPickingLayer()->getRepresentation<LayerRAM>();
             const auto* gpuIds = test->getPickingLayer()->getRepresentation<LayerRAM>();
             const auto* glDepth = ref->getDepthLayer()->getRepresentation<LayerRAM>();
@@ -285,7 +307,7 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
         }
         const auto* gl = ref->getColorLayer()->getRepresentation<LayerRAM>();
         const auto* gpu = test->getColorLayer()->getRepresentation<LayerRAM>();
-        const bool exact = testCase == "ImageBinary" || layout || subset || split ||
+        const bool exact = testCase == "ImageBinary" || layout || cells || subset || split ||
                            testCase == "ImageOverlayReplace";
         const auto tolerance = ref->getDataFormat()->getNumericType() == NumericType::Float
                                    ? 1e-5
@@ -300,6 +322,25 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
                 }
             }
         }
+    }
+    // At a half-pixel boundary GL preserves both original upstream sizes.
+    // WebGPU partitions the available pixels so its last scissor stays in bounds.
+    imageSource.setHandleResizeEvents(true);
+    secondImage.setHandleResizeEvents(true);
+    for (const bool gpu : {false, true}) {
+        auto row = app.getProcessorFactory()->createShared(gpu ? "org.inviwo.webgpu.RowLayout"
+                                                               : "org.inviwo.RowLayout");
+        ASSERT_TRUE(row);
+        auto* in = row->getInport("inport");
+        in->connectTo(&imageSource);
+        in->connectTo(&secondImage);
+        ImageInport sink{"sink"};
+        ResizeEvent resize{{35, 9}};
+        row->getOutport("outport")->propagateEvent(&resize, &sink);
+        EXPECT_EQ(imageSource.getDimensions(), size2_t(18, 9));
+        EXPECT_EQ(secondImage.getDimensions(), size2_t(gpu ? 17 : 18, 9));
+        in->disconnectFrom(&imageSource);
+        in->disconnectFrom(&secondImage);
     }
 }
 

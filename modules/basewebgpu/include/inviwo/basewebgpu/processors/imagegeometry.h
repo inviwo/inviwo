@@ -30,6 +30,7 @@
 #pragma once
 
 #include <inviwo/basewebgpu/processors/imageprocessors.h>
+#include <modules/base/processors/columnrowlayoutbase.h>
 #include <modules/base/processors/imagelayoutbase.h>
 #include <modules/base/processors/imageoverlaybase.h>
 #include <modules/base/processors/imagesubsetbase.h>
@@ -104,6 +105,42 @@ public:
 private:
     ShaderSource shader_;
     ShaderSource noise_;
+};
+
+class IVW_MODULE_BASEWEBGPU_API Layout : public ColumnRowLayoutBase {
+public:
+    void process() override;
+
+protected:
+    Layout(InviwoApplication* app, layout::Arrangement arrangement);
+
+private:
+    SplitterInteraction horizontal_{this};
+    SplitterInteraction vertical_{this};
+    ShaderSource shader_;
+    ShaderSource noise_;
+    ShaderSource splitter_;
+};
+
+class IVW_MODULE_BASEWEBGPU_API RowLayout : public Layout {
+public:
+    explicit RowLayout(InviwoApplication* app);
+    static const ProcessorInfo processorInfo_;
+    const ProcessorInfo& getProcessorInfo() const override;
+};
+
+class IVW_MODULE_BASEWEBGPU_API ColumnLayout : public Layout {
+public:
+    explicit ColumnLayout(InviwoApplication* app);
+    static const ProcessorInfo processorInfo_;
+    const ProcessorInfo& getProcessorInfo() const override;
+};
+
+class IVW_MODULE_BASEWEBGPU_API GridLayout : public Layout {
+public:
+    explicit GridLayout(InviwoApplication* app);
+    static const ProcessorInfo processorInfo_;
+    const ProcessorInfo& getProcessorInfo() const override;
 };
 
 class IVW_MODULE_BASEWEBGPU_API SplitImage : public RenderProcessor {

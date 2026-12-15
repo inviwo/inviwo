@@ -41,6 +41,9 @@
 #include <inviwo/core/interaction/events/touchevent.h>
 #include <inviwo/core/interaction/pickingaction.h>
 #include <inviwo/core/interaction/pickingmanager.h>
+#include <inviwo/core/datastructures/datasequence.h>
+#include <inviwo/core/ports/dataoutport.h>
+#include <inviwo/core/processors/processorutils.h>
 
 #include <array>
 #include <limits>
@@ -323,6 +326,195 @@ TEST_F(WebGPUViews, Layout) {
     EXPECT_EQ(out.getData()->readPixel({5, 1}, LayerType::Depth).x, 1.0);
     EXPECT_EQ(out.getData()->readPixel({5, 1}, LayerType::Color).a, 255);
     EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
+
+TEST_F(WebGPUViews, RowSortingAndConnections) {
+    Source a, b, c;
+    a.setIdentifier("Delta");
+    b.setIdentifier("Alpha");
+    c.setIdentifier("Beta");
+    a.fill(1);
+    b.fill(2);
+    c.fill(3);
+    RowLayout proc{app.get()};
+    proc.getProperty<SplitterProperty>("splitterSettings")->setChecked(false);
+    auto& in = *proc.getInport("inport");
+    auto& out = dynamic_cast<ImageOutport&>(*proc.getOutport("outport"));
+    auto& order = *proc.getProperty<OptionProperty<layout::Sorting>>("sorting");
+    in.connectTo(&a.port);
+    in.connectTo(&b.port);
+    ImageInport sink{"sink"};
+    ResizeEvent resize{{121, 40}};
+    out.propagateEvent(&resize, &sink);
+    const auto id = [&](size_t x) {
+        return out.getData()->readPixel({x, 20}, LayerType::Picking).r;
+    };
+    proc.process();
+    EXPECT_EQ(a.requested, size2_t(61, 40));
+    EXPECT_EQ(b.requested, size2_t(60, 40));
+    EXPECT_EQ(id(20), 1);
+    EXPECT_EQ(id(90), 2);
+    order.setSelectedIdentifier("processorIdentifier");
+    EXPECT_EQ(a.requested, size2_t(60, 40));
+    EXPECT_EQ(b.requested, size2_t(61, 40));
+    in.connectTo(&c.port);
+    proc.process();
+    EXPECT_EQ(id(20), 2);
+    EXPECT_EQ(id(60), 3);
+    EXPECT_EQ(id(100), 1);
+    c.setIdentifier("Zulu");  // Added after the sorting mode was selected.
+    proc.process();
+    EXPECT_EQ(id(100), 3);
+    a.setDisplayName("Center");
+    b.setDisplayName("Right");
+    c.setDisplayName("Left");
+    order.setSelectedIdentifier("processorDisplayName");
+    proc.process();
+    EXPECT_EQ(id(20), 1);
+    b.setDisplayName("Before");
+    proc.process();
+    EXPECT_EQ(id(20), 2);
+    order.setSelectedIdentifier("processorXPosition");
+    util::setPosition(&c, {-100, 0});
+    proc.process();
+    EXPECT_EQ(id(20), 3);
+    in.disconnectFrom(&c.port);
+    order.setSelectedIdentifier("connectionOrder");
+    proc.getProperty<ButtonProperty>("splitEvenly")->pressButton();
+    proc.process();
+    EXPECT_EQ(id(20), 1);
+    EXPECT_EQ(id(90), 2);
+    auto& positions = *proc.getProperty<CompositeProperty>("verticalSplitters");
+    positions.getProperty<DoubleProperty>("splitter0")->set(0.);
+    EXPECT_FALSE(proc.isConnectionActive(&in, &a.port));
+    EXPECT_EQ(a.requested, size2_t(1));
+    EXPECT_EQ(b.requested, size2_t(121, 40));
+    proc.process();
+    EXPECT_EQ(id(60), 2);
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
+
+TEST_F(WebGPUViews, GridGrowthAndSplitterPicking) {
+    std::array<Source, 5> sources;
+    GridLayout grid{app.get()};
+    auto& in = *grid.getInport("inport");
+    auto& out = dynamic_cast<ImageOutport&>(*grid.getOutport("outport"));
+    auto& hs = *grid.getProperty<CompositeProperty>("horizontalSplitters");
+    auto& vs = *grid.getProperty<CompositeProperty>("verticalSplitters");
+    ImageInport sink{"sink"};
+    ResizeEvent resize{{121, 101}};
+    out.propagateEvent(&resize, &sink);
+    for (size_t i = 0; i < 3; ++i) {
+        sources[i].fill(static_cast<uint8_t>(i + 1));
+        in.connectTo(&sources[i].port);
+    }
+    ASSERT_EQ(hs.size(), 1);
+    ASSERT_EQ(vs.size(), 1);
+    EXPECT_EQ(sources[0].requested, size2_t(61, 50));
+    EXPECT_EQ(sources[1].requested, size2_t(61, 51));
+    EXPECT_EQ(sources[2].requested, size2_t(60, 50));
+    grid.process();
+    const auto stats = runtime->transferStats();
+    const auto pixel = [&](size_t x, size_t y, LayerType layer = LayerType::Picking) {
+        return out.getData()->readPixel({x, y}, layer);
+    };
+    EXPECT_EQ(pixel(30, 75).x, 1);
+    EXPECT_EQ(pixel(30, 25).x, 2);
+    EXPECT_EQ(pixel(90, 75).x, 3);
+    EXPECT_EQ(pixel(90, 25), dvec4(0));
+    EXPECT_EQ(pixel(90, 25, LayerType::Color), dvec4(0));
+    EXPECT_EQ(pixel(90, 25, LayerType::Depth).x, 1.0);
+    const auto vertical = pixel(60, 22);
+    const auto horizontal = pixel(15, 50);
+    ASSERT_NE(vertical, horizontal);
+    const auto drag = [&](dvec4 picked, dvec2 pos) {
+        const auto id = PickingManager::colorToIndex(uvec3{picked});
+        const auto* action = PickingManager::getPtr()->getPickingActionFromIndex(id);
+        ASSERT_NE(action, nullptr);
+        MouseEvent move{
+            MouseButton::Left, MouseState::Move, MouseButton::Left, KeyModifiers{flags::empty}, pos,
+            {121, 101}};
+        PickingEvent event{action,
+                           &move,
+                           PickingState::Updated,
+                           PickingPressState::Move,
+                           PickingPressItem::Primary,
+                           PickingHoverState::Move,
+                           PickingPressItem::Primary,
+                           id,
+                           id,
+                           id,
+                           id,
+                           {0, 0, 0},
+                           {0, 0, 0}};
+        grid.propagateEvent(&event, &out);
+        EXPECT_TRUE(event.hasBeenUsed());
+    };
+    drag(vertical, {0.25, 0.1});
+    drag(horizontal, {0.9, 0.75});
+    EXPECT_EQ(vs.getProperty<DoubleProperty>("splitter0")->get(), 0.25);
+    EXPECT_EQ(hs.getProperty<DoubleProperty>("splitter0")->get(), 0.25);
+    EXPECT_EQ(sources[0].requested, size2_t(30, 25));
+    grid.process();
+    EXPECT_EQ(pixel(30, 40), vertical);
+    EXPECT_EQ(pixel(10, 75), horizontal);
+    EXPECT_EQ(runtime->transferStats().renderPipelines, stats.renderPipelines);
+    for (size_t i = 3; i < sources.size(); ++i) {
+        sources[i].fill(static_cast<uint8_t>(i + 1));
+        in.connectTo(&sources[i].port);
+    }
+    ASSERT_EQ(hs.size(), 2);
+    ASSERT_EQ(vs.size(), 2);
+    grid.process();
+    EXPECT_NE(pixel(40, 50), pixel(80, 50));
+    EXPECT_NE(pixel(20, 33), pixel(20, 67));
+    EXPECT_EQ(pixel(60, 50).x, 5);
+    EXPECT_EQ(pixel(100, 50), dvec4(0));
+    in.disconnectFrom(&sources[4].port);
+    EXPECT_FALSE(hs[1]->getVisible());
+    EXPECT_FALSE(vs[1]->getVisible());
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
+
+TEST_F(WebGPUViews, ColumnSequenceAndPointerRouting) {
+    Source first, second, owner;
+    auto sequence = std::make_shared<DataSequence<Image>>();
+    sequence->push_back(first.fill(1));
+    sequence->push_back(second.fill(2));
+    DataOutport<DataSequence<Image>> port{"sequence"};
+    owner.addPort(port);
+    port.setData(sequence);
+    port.setValid();
+    ColumnLayout proc{app.get()};
+    auto& mode = *proc.getProperty<OptionProperty<layout::InputMode>>("inputMode");
+    mode.setSelectedIdentifier("sequence");
+    auto& in = *proc.getInport("inport");
+    in.connectTo(&port);
+    auto& out = dynamic_cast<ImageOutport&>(*proc.getOutport("outport"));
+    ImageInport sink{"sink"};
+    ResizeEvent resize{{64, 81}};
+    out.propagateEvent(&resize, &sink);
+    proc.process();
+    EXPECT_EQ(owner.requested, size2_t(64, 41));
+    const auto result = out.getData();
+    EXPECT_EQ(result->readPixel({32, 60}, LayerType::Picking).r, 1);
+    EXPECT_EQ(result->readPixel({32, 20}, LayerType::Picking).r, 2);
+    // Square frames are centered in the wider cells.
+    EXPECT_EQ(result->readPixel({0, 60}, LayerType::Color), dvec4(0));
+    MouseEvent move{MouseButton::None,          MouseState::Move, MouseButtons{flags::empty},
+                    KeyModifiers{flags::empty}, {0.5, 0.25},      {64, 81}};
+    proc.propagateEvent(&move, &out);
+    EXPECT_TRUE(move.hasBeenUsed());
+    EXPECT_EQ(owner.canvas, uvec2(64, 41));
+    EXPECT_EQ(owner.pos, dvec2(31.5, 20));
+    in.disconnectFrom(&port);
+    mode.setSelectedIdentifier("multi");
+    proc.getInport("inport")->connectTo(&first.port);
+    proc.process();
+    EXPECT_EQ(first.requested, size2_t(64, 81));
+    EXPECT_EQ(out.getData()->readPixel({32, 40}, LayerType::Picking).r, 1);
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+    owner.removePort(&port);
 }
 
 TEST_F(WebGPUViews, SplitImagesAndDrag) {

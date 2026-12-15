@@ -70,6 +70,9 @@ BaseWebGPUModule::BaseWebGPUModule(InviwoApplication* app) : InviwoModule(app, "
     registerProcessor<webgpu::ImageScaling>();
     registerProcessor<webgpu::ImageSubset>();
     registerProcessor<webgpu::ImageLayout>();
+    registerProcessor<webgpu::RowLayout>();
+    registerProcessor<webgpu::ColumnLayout>();
+    registerProcessor<webgpu::GridLayout>();
     registerProcessor<webgpu::SplitImage>();
     registerProcessor<webgpu::ImageOverlay>();
     registerProcessor<webgpu::Background>();

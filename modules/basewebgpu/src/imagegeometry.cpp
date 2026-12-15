@@ -40,8 +40,10 @@
 #include <inviwo/core/util/exception.h>
 #include <inviwo/core/util/raiiutils.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <ranges>
 
 namespace inviwo::webgpu {
 
@@ -99,6 +101,57 @@ void drawImage(ShaderSource& shader, const Image& input, ImageWebGPU& dst, const
                               .blend = draw.blend ? BlendMode::SourceAlpha : BlendMode::Disabled,
                               .clear = draw.clear,
                               .viewport = draw.clip.value_or(uvec4{draw.viewport})});
+}
+
+void drawEmpty(ShaderSource& noise, ImageWebGPU& dst, uvec4 rect, bool clear) {
+    render(attachments(dst),
+           {.label = noise.label(), .shader = noise.source(), .clear = clear, .viewport = rect});
+}
+
+void drawSplitters(ShaderSource& shader, ImageWebGPU& dst, uvec2 dims,
+                   const SplitterSettings& settings, SplitterInteraction& interaction,
+                   splitter::Direction direction, const auto& positions) {
+    interaction.configure(direction, settings.enabled() ? std::ranges::size(positions) : 0);
+    if (!settings.enabled()) return;
+    const bool horizontal = direction == splitter::Direction::Horizontal;
+    struct alignas(16) Params {
+        vec4 dimensions;
+        vec4 style;
+        vec4 color;
+        vec4 background;
+        vec4 hover;
+        vec4 picking;
+    };
+    int index = 0;
+    for (const auto value : positions) {
+        const float position = static_cast<float>(value);
+        const float arrow = interaction.hovered() == index ? settings.getTriangleSize() : 0.f;
+        const Params params{{vec2{dims}, position, horizontal ? 1.f : 0.f},
+                            {settings.getWidth(), settings.getLength(), arrow,
+                             static_cast<float>(settings.getStyle())},
+                            settings.getColor(),
+                            settings.getBackgroundColor(),
+                            settings.getHoverColor(),
+                            {interaction.mapper().getColor(index), 1.f}};
+        // Restrict fragment work to the strip around the divider, including
+        // the round outline, antialiasing and optional hover arrows.
+        const float extent =
+            std::max(0.5f * settings.getWidth() + 3.f, arrow > 0.f ? 16.f + arrow : 0.f);
+        const auto axis = horizontal ? 1 : 0;
+        const auto center = (horizontal ? 1.f - position : position) * dims[axis];
+        uvec4 clip{0, 0, dims};
+        clip[axis] = static_cast<unsigned>(std::max(0.f, std::floor(center - extent)));
+        clip[axis + 2] =
+            std::min(dims[axis], static_cast<unsigned>(std::ceil(center + extent))) - clip[axis];
+        render(attachments(dst), {.label = shader.label(),
+                                  .shader = shader.source(),
+                                  .uniforms = uniforms(params),
+                                  .depth = DepthMode::Replace,
+                                  .blend = BlendMode::SourceOver,
+                                  .clear = false,
+                                  .viewport = clip});
+        ++index;
+    }
 }
 
 std::shared_ptr<Image> resample(ShaderSource& shader, const Image& input, size2_t size,
@@ -317,15 +370,85 @@ void ImageLayout::process() {
             const auto src = static_cast<ImageOutport*>(ports[i])->getData();
             drawImage(shader_, *src, dst, {.viewport = ivec4{rect}, .clear = clear});
         } else {
-            render(attachments(dst), {.label = noise_.label(),
-                                      .shader = noise_.source(),
-                                      .clear = clear,
-                                      .viewport = rect});
+            drawEmpty(noise_, dst, rect, clear);
         }
         clear = false;
     }
     outport_.setData(image);
 }
+
+Layout::Layout(InviwoApplication* app, layout::Arrangement arrangement)
+    : ColumnRowLayoutBase{arrangement, layout::Rounding::Edges, OutportDeterminesSize::Yes}
+    , shader_{app, *this, "resample.wgsl"}
+    , noise_{app, *this, "emptyview.wgsl"}
+    , splitter_{app, *this, "splitter.wgsl"} {
+    isReady_.setUpdate(renderReady(app, getDefaultIsReadyUpdater(this)));
+    const auto refresh = [this]() { invalidate(InvalidationLevel::InvalidOutput); };
+    horizontal_.setInvalidateAction(refresh);
+    vertical_.setInvalidateAction(refresh);
+    horizontal_.setDragAction([this](float pos, int i) { horizontalSplitters_.set(i, pos); });
+    vertical_.setDragAction([this](float pos, int i) { verticalSplitters_.set(i, pos); });
+}
+
+void Layout::process() {
+    const auto& inputs = images();
+    const auto size = outport_.getDimensions();
+    auto image = std::make_shared<Image>(size);
+    auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
+    bool clear = true;
+    for (const auto& [input, view] : std::views::zip(inputs, views())) {
+        if (view.empty()) continue;
+        if (input) {
+            // Fit a fixed image or a sequence element inside its cell without
+            // allocating an intermediate resized representation.
+            const dvec2 src{input->getDimensions()};
+            const auto scale = dvec2{view.size} / src;
+            const auto extent =
+                glm::max(ivec2{1}, ivec2{glm::round(src * std::min(scale.x, scale.y))});
+            const auto origin = view.pos + (view.size - extent) / 2;
+            drawImage(shader_, *input, dst, {.viewport = {origin, extent}, .clear = clear});
+        } else {
+            drawEmpty(noise_, dst, {view.pos, view.size}, clear);
+        }
+        clear = false;
+    }
+    if (clear) clearImage(dst, vec4{0});
+    drawSplitters(splitter_, dst, uvec2{size}, splitterSettings_, horizontal_,
+                  splitter::Direction::Horizontal, horizontalSplitters_.splits());
+    drawSplitters(splitter_, dst, uvec2{size}, splitterSettings_, vertical_,
+                  splitter::Direction::Vertical, verticalSplitters_.splits());
+    outport_.setData(image);
+}
+
+const ProcessorInfo RowLayout::processorInfo_{
+    "org.inviwo.webgpu.RowLayout",
+    "Row Layout (WebGPU)",
+    "Image Operation",
+    CodeState::Experimental,
+    Tag{"WebGPU"} | Tag{"Layout"},
+    "Arrange images from left to right. Drag a divider to resize adjacent views."_help};
+const ProcessorInfo& RowLayout::getProcessorInfo() const { return processorInfo_; }
+RowLayout::RowLayout(InviwoApplication* app) : Layout{app, layout::Arrangement::Row} {}
+
+const ProcessorInfo ColumnLayout::processorInfo_{
+    "org.inviwo.webgpu.ColumnLayout",
+    "Column Layout (WebGPU)",
+    "Image Operation",
+    CodeState::Experimental,
+    Tag{"WebGPU"} | Tag{"Layout"},
+    "Stack images from top to bottom. Drag a divider to resize adjacent views."_help};
+const ProcessorInfo& ColumnLayout::getProcessorInfo() const { return processorInfo_; }
+ColumnLayout::ColumnLayout(InviwoApplication* app) : Layout{app, layout::Arrangement::Column} {}
+
+const ProcessorInfo GridLayout::processorInfo_{
+    "org.inviwo.webgpu.GridLayout",
+    "Grid Layout (WebGPU)",
+    "Image Operation",
+    CodeState::Experimental,
+    Tag{"WebGPU"} | Tag{"Layout"},
+    "Fill a square grid from top to bottom, one column at a time. Drag a divider to resize adjacent views."_help};
+const ProcessorInfo& GridLayout::getProcessorInfo() const { return processorInfo_; }
+GridLayout::GridLayout(InviwoApplication* app) : Layout{app, layout::Arrangement::Grid} {}
 
 const ProcessorInfo SplitImage::processorInfo_{
     "org.inviwo.webgpu.SplitImage",
@@ -367,10 +490,7 @@ void SplitImage::process() {
             drawImage(shader_, *port.getData(), dst,
                       {.viewport = {0, 0, ivec2{dims}}, .clip = clip, .clear = clear});
         } else {
-            render(attachments(dst), {.label = noise_.label(),
-                                      .shader = noise_.source(),
-                                      .clear = clear,
-                                      .viewport = clip});
+            drawEmpty(noise_, dst, clip, clear);
         }
         clear = false;
     };
@@ -385,31 +505,8 @@ void SplitImage::process() {
         pane(second_, {left, 0, dims.x - left, dims.y});
     }
 
-    interaction_.configure(direction_.get(), handle_.enabled() ? 1 : 0);
-    if (handle_.enabled()) {
-        struct alignas(16) Params {
-            vec4 dimensions;
-            vec4 style;
-            vec4 color;
-            vec4 background;
-            vec4 hover;
-            vec4 picking;
-        };
-        const Params params{{vec2{dims}, position_.get(), horizontal ? 1.f : 0.f},
-                            {handle_.getWidth(), handle_.getLength(),
-                             interaction_.hovered() == 0 ? handle_.getTriangleSize() : 0.f,
-                             static_cast<float>(handle_.getStyle())},
-                            handle_.getColor(),
-                            handle_.getBackgroundColor(),
-                            handle_.getHoverColor(),
-                            {interaction_.mapper().getColor(), 1.f}};
-        render(attachments(dst), {.label = splitter_.label(),
-                                  .shader = splitter_.source(),
-                                  .uniforms = uniforms(params),
-                                  .depth = DepthMode::Replace,
-                                  .blend = BlendMode::SourceOver,
-                                  .clear = false});
-    }
+    drawSplitters(splitter_, dst, dims, handle_, interaction_, direction_.get(),
+                  std::array{position_.get()});
     output_.setData(image);
 }
 
