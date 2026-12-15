@@ -29,6 +29,7 @@
 
 #include "webgpufixture.h"
 
+#include <inviwo/basewebgpu/processors/imagegeometry.h>
 #include <inviwo/basewebgpu/processors/imageprocessors.h>
 #include <inviwo/webgpu/image/imagewebgpu.h>
 #include <inviwo/webgpu/image/layerwebgpu.h>
@@ -37,6 +38,8 @@
 #include <inviwo/core/datastructures/image/layer.h>
 #include <inviwo/core/datastructures/volume/volume.h>
 #include <inviwo/core/datastructures/volume/volumeram.h>
+#include <inviwo/core/interaction/events/mouseevent.h>
+#include <inviwo/core/interaction/events/resizeevent.h>
 #include <inviwo/core/interaction/events/wheelevent.h>
 #include <inviwo/core/io/tempfilehandle.h>
 #include <modules/base/processors/volumecreator.h>
@@ -180,6 +183,139 @@ TEST_F(WebGPUImage, SliceAxesAndChannel) {
                   expected);
     }
     EXPECT_EQ(runtime->transferStats().downloads, 0);
+}
+
+std::shared_ptr<Volume> numberedVoxels() {
+    auto volume = std::make_shared<Volume>(size3_t{5, 3, 2}, DataUInt8::get());
+    auto* data = static_cast<uint8_t*>(volume->getEditableRepresentation<VolumeRAM>()->getData());
+    for (size_t i = 0; i < 30; ++i) data[i] = static_cast<uint8_t>(i + 1);
+    return volume;
+}
+
+TEST_F(WebGPUImage, SliceOrientationAndSelection) {
+    VolumeCreator owner;
+    auto& source = dynamic_cast<VolumeOutport&>(*owner.getOutport("volume"));
+    source.setData(numberedVoxels());
+    source.setValid();
+    const auto dims = source.getData()->getDimensions();
+    VolumeSlice slice{app.get()};
+    slice.getInport("volume")->connectTo(&source);
+    auto& transform = *slice.getProperty<CompositeProperty>("trafoGroup");
+    auto& selection = *slice.getProperty<CompositeProperty>("pickGroup");
+    auto& enabled = *selection.getProperty<BoolProperty>("posPicking");
+    const std::array indices{slice.getProperty<IntProperty>("sliceX"),
+                             slice.getProperty<IntProperty>("sliceY"),
+                             slice.getProperty<IntProperty>("sliceZ")};
+    constexpr uvec2 size{13, 9};
+    auto& port = output(slice);
+    port.setDimensions(size);
+    const auto press = [&](uvec2 pixel) {
+        MouseEvent event{MouseButton::Left,
+                         MouseState::Press,
+                         MouseButton::Left,
+                         KeyModifiers{flags::empty},
+                         dvec2{pixel} / dvec2{size - 1u},
+                         size};
+        slice.propagateEvent(&event, &port);
+        return event.hasBeenUsed();
+    };
+    EXPECT_FALSE(press({0, 0}));
+    enabled.set(true);
+    selection.getProperty<BoolProperty>("showIndicator")->set(false);
+    slice.getProperty<BoolProperty>("handleEvents")->set(false);
+    EXPECT_FALSE(press({0, 0}));
+    slice.getProperty<BoolProperty>("handleEvents")->set(true);
+    for (size_t axis = 0; axis < 3; ++axis) {
+        SCOPED_TRACE(axis);
+        slice.getProperty<OptionPropertyInt>("sliceAxis")->setSelectedIndex(axis);
+        indices[axis]->set(2);
+        for (size_t turn = 0; turn < 4; ++turn) {
+            SCOPED_TRACE(turn);
+            transform.getProperty<OptionPropertyInt>("rotation")->setSelectedIndex(turn);
+            for (int flip = 0; flip < 4; ++flip) {
+                SCOPED_TRACE(flip);
+                transform.getProperty<BoolProperty>("flipHorizontal")->set(flip & 1);
+                transform.getProperty<BoolProperty>("flipVertical")->set(flip & 2);
+                slice.process();
+                const auto image = port.getData();
+                for (const auto pixel : {uvec2{0, 0}, uvec2{2, 7}, uvec2{6, 4}, size - 1u}) {
+                    // Invert the requested display operations independently of the shader.
+                    dvec2 uv = (dvec2{pixel} + 0.5) / dvec2{size};
+                    if (flip & 1) uv.x = 1.0 - uv.x;
+                    if (flip & 2) uv.y = 1.0 - uv.y;
+                    for (size_t i = 0; i < turn; ++i) uv = {uv.y, 1.0 - uv.x};
+                    size3_t voxel{1};
+                    const auto u = (axis + 1) % 3;
+                    const auto v = (axis + 2) % 3;
+                    voxel[u] = static_cast<size_t>(uv.x * dims[u]);
+                    voxel[v] = static_cast<size_t>(uv.y * dims[v]);
+                    const auto value = 1 + voxel.x + 5 * (voxel.y + 3 * voxel.z);
+                    EXPECT_EQ(image->readPixel(pixel, LayerType::Color).x, value);
+                    ASSERT_TRUE(press(pixel));
+                    for (size_t i = 0; i < 3; ++i) EXPECT_EQ(indices[i]->get(), voxel[i] + 1);
+                }
+            }
+        }
+    }
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+    EXPECT_EQ(runtime->transferStats().renderPipelines, 1);
+}
+
+TEST_F(WebGPUImage, SliceMarkerInResizedRow) {
+    VolumeCreator owner;
+    auto& source = dynamic_cast<VolumeOutport&>(*owner.getOutport("volume"));
+    source.setData(numberedVoxels());
+    source.setValid();
+    VolumeSlice slice{app.get()};
+    slice.getInport("volume")->connectTo(&source);
+    slice.getProperty<OptionPropertyInt>("sliceAxis")->setSelectedIdentifier("z");
+    slice.getProperty<IntProperty>("sliceZ")->set(2);
+    auto& transform = *slice.getProperty<CompositeProperty>("trafoGroup");
+    transform.getProperty<OptionPropertyInt>("rotation")->setSelectedIdentifier("90");
+    transform.getProperty<BoolProperty>("flipVertical")->set(true);
+    auto& selection = *slice.getProperty<CompositeProperty>("pickGroup");
+    selection.getProperty<BoolProperty>("posPicking")->set(true);
+    selection.getProperty<FloatProperty>("indicatorSize")->set(3.f);
+    selection.getProperty<FloatVec4Property>("indicatorColor")->set({1, 0, 0, 1});
+    FirstIVWProcessor left{app.get()};
+    RowLayout row{app.get()};
+    row.getInport("inport")->connectTo(&output(left));
+    row.getInport("inport")->connectTo(&output(slice));
+    auto& out = output(row);
+    ImageInport sink{"sink"};
+    for (const auto size : {size2_t{121, 35}, size2_t{151, 45}}) {
+        ResizeEvent resize{size};
+        out.propagateEvent(&resize, &sink);
+        EXPECT_EQ(output(slice).getDimensions(), size2_t(size.x / 2, size.y));
+        slice.process();
+    }
+    const auto warm = runtime->transferStats();
+    const auto mouse = [&](MouseState state, dvec2 pixel) {
+        MouseEvent event{MouseButton::Left,      state,
+                         MouseButton::Left,      KeyModifiers{flags::empty},
+                         pixel / dvec2{150, 44}, {151, 45}};
+        row.propagateEvent(&event, &out);
+        return event.hasBeenUsed();
+    };
+    // The right pane starts at x=76. Local (12,13) is the center of voxel (4,3,2).
+    ASSERT_TRUE(mouse(MouseState::Press, {88, 13}));
+    EXPECT_EQ(slice.getProperty<IntProperty>("sliceX")->get(), 4);
+    EXPECT_EQ(slice.getProperty<IntProperty>("sliceY")->get(), 3);
+    EXPECT_EQ(slice.getProperty<IntProperty>("sliceZ")->get(), 2);
+    slice.process();
+    const auto image = output(slice).getData();
+    EXPECT_EQ(image->readPixel({12, 13}, LayerType::Color), dvec4(29, 29, 29, 255));
+    EXPECT_EQ(image->readPixel({12, 0}, LayerType::Color), dvec4(255, 0, 0, 255));
+    EXPECT_EQ(image->readPixel({15, 16}, LayerType::Color), dvec4(255, 0, 0, 255));
+    EXPECT_EQ(image->readPixel({15, 16}, LayerType::Depth).x, 1.0);
+    EXPECT_EQ(image->readPixel({15, 16}, LayerType::Picking), dvec4(0));
+    // Keep the drag in its original pane and clamp outside positions to its edge.
+    ASSERT_TRUE(mouse(MouseState::Move, {10, 44}));
+    EXPECT_EQ(slice.getProperty<IntProperty>("sliceX")->get(), 1);
+    EXPECT_EQ(slice.getProperty<IntProperty>("sliceY")->get(), 3);
+    EXPECT_EQ(slice.getProperty<IntProperty>("sliceZ")->get(), 2);
+    EXPECT_EQ(runtime->transferStats().downloads, 0);
+    EXPECT_EQ(runtime->transferStats().renderPipelines, warm.renderPipelines);
 }
 
 TEST_F(WebGPUImage, ScrollSlice) {

@@ -52,6 +52,8 @@
 #include <inviwo/core/ports/volumeport.h>
 #include <inviwo/core/ports/imageport.h>
 #include <inviwo/core/interaction/events/resizeevent.h>
+#include <inviwo/core/properties/boolproperty.h>
+#include <inviwo/core/properties/compositeproperty.h>
 #include <inviwo/core/properties/optionproperty.h>
 #include <inviwo/core/properties/ordinalproperty.h>
 #include <inviwo/core/processors/processor.h>
@@ -71,6 +73,73 @@
 #include <vector>
 
 namespace inviwo {
+
+namespace {
+
+void compareSlices(InviwoApplication& app) {
+    // A unit basis and square viewport keep the GL viewer's aspect correction
+    // neutral. Distinct odd voxel counts avoid sampling a boundary in either API.
+    constexpr size2_t viewport{19, 19};
+    auto volume = std::make_shared<Volume>(size3_t{17, 9, 5}, DataUInt8::get());
+    volume->setBasis(mat3{1.0f});
+    volume->setInterpolation(InterpolationType::Nearest);
+    auto* data = static_cast<uint8_t*>(volume->getEditableRepresentation<VolumeRAM>()->getData());
+    for (size_t i = 0; i < 17 * 9 * 5; ++i) data[i] = static_cast<uint8_t>((i * 13) % 251);
+    VolumeOutport source{"field"};
+    source.setData(volume);
+    source.setValid();
+    auto gl = app.getProcessorFactory()->createShared("org.inviwo.VolumeSliceGL");
+    auto gpu = app.getProcessorFactory()->createShared("org.inviwo.webgpu.VolumeSlice");
+    ASSERT_TRUE(gl && gpu);
+    for (auto* proc : {gl.get(), gpu.get()}) {
+        proc->getInport("volume")->connectTo(&source);
+        dynamic_cast<ImageOutport&>(*proc->getOutport("outport")).setDimensions(viewport);
+        proc->initializeResources();
+        proc->getProperty<IntProperty>("sliceX")->set(4);
+        proc->getProperty<IntProperty>("sliceY")->set(6);
+        proc->getProperty<IntProperty>("sliceZ")->set(2);
+    }
+    const auto render = [](Processor& proc, size_t turn, bool horizontal, bool vertical) {
+        auto& transform = *proc.getProperty<CompositeProperty>("trafoGroup");
+        transform.getProperty<OptionPropertyInt>("rotation")->setSelectedIndex(turn);
+        transform.getProperty<BoolProperty>("flipHorizontal")->set(horizontal);
+        transform.getProperty<BoolProperty>("flipVertical")->set(vertical);
+        proc.process();
+        return dynamic_cast<ImageOutport&>(*proc.getOutport("outport")).getData();
+    };
+    for (size_t axis : {2, 1, 0}) {
+        SCOPED_TRACE(axis);
+        for (auto* proc : {gl.get(), gpu.get()}) {
+            proc->getProperty<OptionPropertyInt>("sliceAxis")->setSelectedIndex(axis);
+        }
+        for (size_t turn = 0; turn < 4; ++turn) {
+            SCOPED_TRACE(turn);
+            const bool horizontal = turn & 1;
+            const bool vertical = turn & 2;
+            const auto ref = render(*gl, turn, horizontal, vertical);
+            // GL rotates +Z to the negative slice normal. Its initial axes are
+            // (Z,Y), (X,Z), (-X,Y) versus WebGPU's (Y,Z), (Z,X), (X,Y).
+            const auto image =
+                render(*gpu, (turn + (axis == 2 ? 0 : 1)) % 4, !horizontal, vertical);
+            ASSERT_EQ(ref->getDimensions(), viewport);
+            ASSERT_EQ(image->getDimensions(), viewport);
+            const auto* expected = ref->getColorLayer()->getRepresentation<LayerRAM>();
+            const auto* actual = image->getColorLayer()->getRepresentation<LayerRAM>();
+            for (size_t y = 0; y < viewport.y; ++y) {
+                for (size_t x = 0; x < viewport.x; ++x) {
+                    // BaseGL's default transfer function is a grayscale ramp.
+                    const auto a = expected->getAsDVec4({x, y});
+                    const auto b = actual->getAsDVec4({x, y});
+                    for (int c = 0; c < 4; ++c) {
+                        ASSERT_NEAR(a[c], b[c], 1.0) << x << "," << y << " component " << c;
+                    }
+                }
+            }
+        }
+    }
+}
+
+}  // namespace
 
 TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
     LogCentral logger;
@@ -98,6 +167,8 @@ TEST(BaseWebGPU, CompareProcessorsWithBaseGL) {
     }
     ASSERT_NE(app.getModuleByIdentifier("GLFW"), nullptr);
     ASSERT_EQ(info.status, webgpu::Status::Ready) << info.message;
+
+    compareSlices(app);
 
     constexpr size_t n = 17 * 9 * 5;
     auto vector = std::make_shared<Volume>(size3_t{17, 9, 5}, DataVec3Float32::get());

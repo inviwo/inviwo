@@ -41,6 +41,7 @@
 #include <inviwo/core/properties/boolproperty.h>
 #include <inviwo/core/properties/buttonproperty.h>
 #include <inviwo/core/properties/cameraproperty.h>
+#include <inviwo/core/properties/compositeproperty.h>
 #include <inviwo/core/properties/eventproperty.h>
 #include <inviwo/core/properties/optionproperty.h>
 #include <inviwo/core/properties/ordinalproperty.h>
@@ -137,6 +138,13 @@ public:
     void process() override;
 
 private:
+    struct View {
+        uvec2 axes;
+        uvec2 reversed;
+    };
+    View view() const;
+    void setMarker(Event* event);
+
     VolumeInport volume_{"volume"};
     ImageOutport outport_{"outport"};
     OptionPropertyInt axis_;
@@ -144,9 +152,19 @@ private:
     IntProperty sliceY_{"sliceY", "Y Volume Position", 128, 1, 256};
     IntProperty sliceZ_{"sliceZ", "Z Volume Position", 128, 1, 256};
     IntProperty channel_{"channel", "Channel", 0, 0, 3};
+    CompositeProperty transform_{"trafoGroup", "Transformations"};
+    OptionPropertyInt rotation_;
+    BoolProperty flipHorizontal_{"flipHorizontal", "Horizontal Flip", false};
+    BoolProperty flipVertical_{"flipVertical", "Vertical Flip", false};
+    CompositeProperty selection_{"pickGroup", "Position Selection"};
+    BoolProperty posPicking_{"posPicking", "Enable Picking", false};
+    BoolProperty showIndicator_{"showIndicator", "Show Position Indicator", true};
+    FloatVec4Property indicatorColor_;
+    FloatProperty indicatorSize_{"indicatorSize", "Indicator Size", 4.f, 0.f, 100.f, 0.01f};
     BoolProperty handleEvents_{"handleEvents", "Handle Interaction Events", true,
                                InvalidationLevel::Valid};
     EventProperty wheel_;
+    EventProperty marker_;
     double scroll_ = 0.0;
     ShaderSource shader_;
 };

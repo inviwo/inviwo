@@ -43,7 +43,9 @@
 #include <inviwo/core/datastructures/image/layer.h>
 #include <inviwo/core/datastructures/volume/volume.h>
 #include <inviwo/core/interaction/events/eventmatcher.h>
+#include <inviwo/core/interaction/events/mouseevent.h>
 #include <inviwo/core/interaction/events/wheelevent.h>
+#include <inviwo/core/network/networklock.h>
 #include <inviwo/core/util/exception.h>
 
 #include <algorithm>
@@ -207,9 +209,14 @@ const ProcessorInfo Background::processorInfo_{"org.inviwo.webgpu.Background",
                                                CodeState::Experimental, Tag{"WebGPU"}};
 const ProcessorInfo& Background::getProcessorInfo() const { return processorInfo_; }
 
-const ProcessorInfo VolumeSlice::processorInfo_{"org.inviwo.webgpu.VolumeSlice",
-                                                "Volume Slice (WebGPU)", "Volume Rendering",
-                                                CodeState::Experimental, Tag{"WebGPU"}};
+const ProcessorInfo VolumeSlice::processorInfo_{
+    "org.inviwo.webgpu.VolumeSlice",
+    "Volume Slice (WebGPU)",
+    "Volume Rendering",
+    CodeState::Experimental,
+    Tag{"WebGPU"},
+    "Display an axis-aligned slice. Scroll to step through the volume. Enable picking "
+    "to select a voxel with the left mouse button or drag the crosshair."_help};
 const ProcessorInfo& VolumeSlice::getProcessorInfo() const { return processorInfo_; }
 
 const ProcessorInfo AnalyticVolumeRaycaster::processorInfo_{
@@ -352,6 +359,14 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
     , axis_{"sliceAxis",
             "Slice along axis",
             {{"x", "y-z plane", 0}, {"y", "z-x plane", 1}, {"z", "x-y plane", 2}}}
+    , rotation_{"rotation",
+                "Rotation (ccw)",
+                {{"0", "0 deg", 0},
+                 {"90", "90 deg", 1},
+                 {"180", "180 deg", 2},
+                 {"270", "270 deg", 3}}}
+    , indicatorColor_{"indicatorColor", "Indicator Color",
+                      util::ordinalColor(vec4{1.0f, 0.8f, 0.1f, 0.8f})}
     , wheel_{"mouseShiftSlice", "Mouse Slice Shift",
              [this](Event* event) {
                  if (!handleEvents_ || !volume_.hasData()) return;
@@ -366,11 +381,24 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
                  event->markAsUsed();
              },
              std::make_unique<WheelEventMatcher>()}
+    , marker_{"mouseSetMarker", "Mouse Set Marker", [this](Event* event) { setMarker(event); },
+              MouseButton::Left, MouseState::Press | MouseState::Move}
     , shader_{app, *this, "slice.wgsl"} {
     addPorts(volume_, outport_);
+    transform_.addProperties(rotation_, flipHorizontal_, flipVertical_);
+    selection_.addProperties(posPicking_, showIndicator_, indicatorColor_, indicatorSize_);
     wheel_.setVisible(false);
     wheel_.setCurrentStateAsDefault();
-    addProperties(axis_, sliceX_, sliceY_, sliceZ_, channel_, handleEvents_, wheel_);
+    addProperties(axis_, sliceX_, sliceY_, sliceZ_, channel_, transform_, selection_, handleEvents_,
+                  wheel_, marker_);
+    const auto updateIndicator = [this]() {
+        showIndicator_.setReadOnly(!posPicking_);
+        indicatorColor_.setReadOnly(!posPicking_ || !showIndicator_);
+        indicatorSize_.setReadOnly(!posPicking_ || !showIndicator_);
+    };
+    posPicking_.onChange(updateIndicator);
+    showIndicator_.onChange(updateIndicator);
+    updateIndicator();
     axis_.onChange([this]() { scroll_ = 0.0; });
     handleEvents_.onChange([this]() { scroll_ = 0.0; });
     volume_.onChange([this]() {
@@ -387,22 +415,68 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
     });
 }
 
+VolumeSlice::View VolumeSlice::view() const {
+    // Each screen axis selects one volume axis and a direction. A counterclockwise
+    // quarter turn maps screen X to -V and screen Y to U. Flip in screen space last.
+    const auto axis = axis_.get();
+    uvec2 axes{(axis + 1) % 3, (axis + 2) % 3};
+    const auto turns = rotation_.get();
+    if (turns % 2) std::swap(axes.x, axes.y);
+    return {
+        axes,
+        {flipHorizontal_.get() != (turns == 1 || turns == 2), flipVertical_.get() != (turns >= 2)}};
+}
+
+void VolumeSlice::setMarker(Event* event) {
+    if (!handleEvents_ || !posPicking_ || !volume_.hasData()) return;
+    const auto* mouse = event->getAs<MouseEvent>();
+    const auto size = mouse->canvasSize();
+    if (size.x == 0 || size.y == 0) return;
+    const auto pos = mouse->pos();
+    if (!std::isfinite(pos.x) || !std::isfinite(pos.y)) return;
+    const auto [axes, reversed] = view();
+    const auto dims = volume_.getData()->getDimensions();
+    const std::array slices{&sliceX_, &sliceY_, &sliceZ_};
+    const NetworkLock lock{this};
+    for (size_t i = 0; i < 2; ++i) {
+        // Match the fragment's pixel center, including ties on voxel boundaries.
+        const auto last = size[i] - 1;
+        auto pixel = static_cast<size_t>(std::clamp(std::round(pos[i]), 0.0, double(last)));
+        if (reversed[i]) pixel = last - pixel;
+        const auto voxel = (2 * pixel + 1) * dims[axes[i]] / (2 * size[i]);
+        slices[axes[i]]->set(static_cast<int>(voxel + 1));
+    }
+    event->markAsUsed();
+}
+
 void VolumeSlice::process() {
     const auto input = volume_.getData();
     const auto& field = *input->getRepresentation<VolumeWebGPU>();
-    const auto axis = axis_.get();
-    const std::array slices{sliceX_.get(), sliceY_.get(), sliceZ_.get()};
-    const auto index =
-        std::min(static_cast<size_t>(slices[axis]), input->getDimensions()[axis]) - 1;
+    const auto orientation = view();
+    const auto dims = uvec3{input->getDimensions()};
+    const auto voxel = glm::min(uvec3{sliceX_.get(), sliceY_.get(), sliceZ_.get()}, dims) - 1u;
     auto image = std::make_shared<Image>(outport_.getDimensions());
     auto& dst = *image->getEditableRepresentation<ImageWebGPU>();
     clearImage(dst, vec4{0});
+    vec2 center{};
+    for (size_t i = 0; i < 2; ++i) {
+        const auto axis = orientation.axes[i];
+        const auto index = orientation.reversed[i] ? dims[axis] - 1 - voxel[axis] : voxel[axis];
+        center[i] = (index + 0.5f) * image->getDimensions()[i] / dims[axis];
+    }
     struct alignas(16) Params {
         vec4 map;
-        uvec4 slice;
+        View view;
+        uvec4 voxel;
+        vec4 indicator;
+        vec4 color;
     };
-    const Params params{samplingMap(*input, image->getDimensions()),
-                        uvec4{axis, index, volumeChannel(*input, channel_.get()), 0}};
+    static_assert(sizeof(Params) == 80);
+    const Params params{
+        samplingMap(*input, image->getDimensions()), orientation,
+        uvec4{voxel, volumeChannel(*input, channel_.get())},
+        vec4{center, indicatorSize_.get(), posPicking_ && showIndicator_ ? 1.f : 0.f},
+        indicatorColor_.get()};
     const std::array textures{&field.resource()};
     render({dst.editableLayer(LayerType::Color)}, {.label = shader_.label(),
                                                    .shader = shader_.source(),
