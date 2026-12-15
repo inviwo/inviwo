@@ -28,7 +28,9 @@ drags the divider through the Qt window and scrolls the inset. The fourth
 resizes the grid and checks that clicks in all three slice views select the
 same voxel across the linked processors. It compares the selected and
 hovered speeds with the length of the original tornado vectors, including
-after a time step. The derived speed volume stays on the GPU.
+after a time step. Changing the XY transfer function recolors the displayed
+pixel while preserving the sample and raycast. The derived speed volume
+stays on the GPU.
 
 Set `IVW_WEBGPU_TORNADO_PNG`,
 `IVW_WEBGPU_VIEWS_PNG`, `IVW_WEBGPU_COMPARE_PNG` and `IVW_WEBGPU_SLICES_PNG`

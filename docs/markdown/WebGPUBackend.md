@@ -825,9 +825,10 @@ buffer. For depth, a one-invocation compute pass reads the selected texel.
 
 The [render pass](../../modules/webgpu/src/renderpass.cpp) handles clears,
 fullscreen triangles and vertex buffers. Cached pipelines include the WGSL,
-attachment types, vertex layout, topology and indexing mode. The shader reload
-test invokes the file observer callback with a temporary file. It checks a
-failed edit, a corrected shader and reuse of the original pipeline. OS-level
+fragment entry point, attachment types, vertex layout, topology and indexing
+mode. The shader reload test invokes the file observer callback with a
+temporary file. It checks a failed edit, a corrected shader and reuse of
+the original pipeline. OS-level
 file notifications still depend on the host.
 
 The [headless network test](../../modules/basewebgpu/tests/unittests/imageprocessors-test.cpp)
@@ -926,7 +927,7 @@ byte at each display scale on the M1.
 
 [`ImageFilter` and `LayerFilter`](../../modules/basewebgpu/src/colorprocessors.cpp)
 share a color transform. Channel masks, comparisons, luminance weights and gamma
-are uniforms. A transfer function edit replaces its lookup texture. The filter
+are uniforms. A transfer function edit invalidates its cached lookup. The filter
 shader uses a second sampled texture for that lookup. Other operations reuse
 the input at that binding to keep the layout stable. The shader handles UInt8
 and Float32. Image and layer binary output types follow their respective GL
@@ -1217,16 +1218,59 @@ leaves the selected indices and canvas image unchanged. The test compares
 each value with the length of the original tornado vector without creating
 a RAM representation of the speed volume.
 
+#### Slice transfer functions
+
+Volume Slice keeps grayscale output by default. The optional
+`tfGroup` exposes the [BaseGL](../../modules/basegl/src/processors/volumeslicegl.cpp)
+`transferFunction` and `alphaOffset` properties. The existing top-level
+`channel` property serves both modes and keeps its path for saved links.
+Both modes apply the input swizzle and normalize the chosen channel by the
+volume data range. Mapping adds the offset to alpha and clamps it to [0, 1].
+The indicator draws over the result. The sampling query always reports
+the original voxel.
+
+The [slice shader](../../modules/basewebgpu/wgsl/slice.wgsl) has two fragment
+entry points. Both use the same coordinate mapping and marker calculation.
+Only `mapped` binds a lookup texture. Selecting the entry point in
+[`Draw`](../../modules/webgpu/include/inviwo/webgpu/rendering/renderpass.h)
+allows each pipeline to infer the bindings it needs. Grayscale requires
+no table upload. The mapped path loads two neighbors and interpolates at
+the same texel centers as BaseGL's linear sampler. This works with Float32
+filtering disabled. Editing the offset updates only the uniforms.
+
+Slice mapping, the raycasters and the image and layer color filters use
+[`TransferFunctionProperty::getRepresentation<LayerWebGPU>()`](../../include/inviwo/core/properties/transferfunctionproperty.h).
+The property owns the [lookup table](../../src/core/datastructures/tflookuptable.cpp)
+and invalidates it on edits. The default table has 1,024 RGBA Float32
+samples. Volume Slice leaves the histogram source disconnected so opening
+the property cannot trigger a full volume download.
+
+The [device test](../../modules/basewebgpu/tests/unittests/imageprocessors-test.cpp)
+switches modes on a GPU-only two-channel field with a custom data range.
+It checks opacity saturation, the indicator, unchanged raw samples and
+reuse of both pipelines and the lookup texture. The BaseGL comparison
+covers 12 orientations each for grayscale and a three-point color ramp
+with a 0.2 alpha offset. Each RGBA channel agrees within one 8-bit step.
+The [Qt test](../../modules/webgpuqt/tests/integrationtests/canvas-test.cpp)
+recolors the hovered pane in the linked grid. It checks the displayed
+pixel and counts one table upload. The raycast and voxel sample stay
+valid. Switching from the previous WebGPU table generator to the core
+table changed one pixel by one 8-bit step in each of the four tornado
+examples on the M1.
+
 #### Processor regressions
 
 The [BaseWebGPU workspaces](../../modules/basewebgpu/tests/regression) and
 [WebGPU canvas workspace](../../modules/webgpu/tests/regression/canvas/canvas.inv)
 use procedural inputs and fixed output dimensions. Red Green, Entry Exit
-Points, Mesh Picking and [Volume Slice](../../modules/basewebgpu/tests/regression/volumeslice/volumeslice.inv)
-each have two reference images. The 45 workspaces now cover 49 PNGs.
-The slice case retains the original axial output and adds a rotated, flipped
-40 × 32 × 24 field with an off-center crosshair. The M1 editor reproduced all
-six images in the five volume regression workspaces with zero differing pixels.
+Points and Mesh Picking each have two reference images.
+[Volume Slice](../../modules/basewebgpu/tests/regression/volumeslice/volumeslice.inv)
+has three. It retains the axial ripple and a rotated, flipped 40 × 32 × 24
+vector field with an off-center crosshair. The
+[third view](../../modules/basewebgpu/tests/regression/volumeslice/Mapped.png)
+maps the second component of that field to color and opacity.
+The M1 editor rendered all 45 workspaces. All 50 PNGs matched their
+references with zero differing pixels.
 
 The [headless test](../../modules/basewebgpu/tests/unittests/regression-test.cpp)
 enumerates the registered processors in both modules. It loads a workspace
@@ -1258,11 +1302,11 @@ and the shared implementation. Both builds differed from the saved reference
 images by 56,621 and 21 pixels respectively. The GL references are unchanged.
 
 The [desktop test selection](#build-and-distribution) passed ten CTest
-targets on the M1, covering 898 GoogleTest cases including Core, Base and
+targets on the M1, covering 900 GoogleTest cases including Core, Base and
 OpenGL, plus the editor startup test. Running the editor directly with
 `--workspace`, `--snapshot` and `--quit` reproduced the Qt tests' tornado
 PNGs byte for byte without plugin path overrides. The file-backed BaseWebGPU
-suite ran 43 tests, including the processor regressions. The Qt test passed
+suite ran 44 tests, including the processor regressions. The Qt test passed
 at device pixel ratios of 1×, 2× and 4×. The earlier embedded shader run
 predated the row, column and grid layouts.
 
@@ -1345,8 +1389,8 @@ first graph to GPU-resident operations with explicit asynchronous export. A gene
 browser port still needs a decision on synchronous RAM consumers, picking,
 threading, file I/O, module packaging and the UI.
 
-**Next implementation step.** Add an optional transfer function and alpha
-offset to Volume Slice using the [BaseGL controls](../../modules/basegl/src/processors/volumeslicegl.cpp)
-as a reference. Keep grayscale as the default. Reuse the WebGPU transfer
-function lookup and keep sample values independent of display mapping.
-Compare the result with BaseGL and add a color case to the slice regression.
+**Next implementation step.** Support world-space selection links on Volume
+Slice using the [BaseGL World Position property](../../modules/basegl/src/processors/volumeslicegl.cpp)
+as a reference. Transform voxel centers through the volume's coordinate
+transformer. Test transformed volumes with different resolutions and
+verify that linked changes settle without repeated updates or extra queries.

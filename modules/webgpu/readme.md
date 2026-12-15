@@ -88,10 +88,16 @@ uses the same reduction with a single pair across all channels.
 
 [`webgpu::render`](include/inviwo/webgpu/rendering/renderpass.h) accepts a
 color target with optional depth and picking attachments. The WGSL entry points
-are `vertex` and `fragment`. Omitting vertex buffers generates a fullscreen
-triangle. Bind uniform data at group 0, binding 0, followed by textures from
-binding 1. The runtime caches graphics pipelines per device and reports render
-passes, pipeline builds and pixel queries through `transferStats()`.
+default to `vertex` and `fragment`. Use `Draw::fragmentEntry` to select another
+fragment function in the same shader. Omitting vertex buffers generates a
+fullscreen triangle. Bind uniform data at group 0, binding 0, followed by the
+textures used by that entry point from binding 1. The runtime caches graphics
+pipelines per device and reports render passes, pipeline builds and pixel
+queries through `transferStats()`.
+
+Use `TransferFunctionProperty::getRepresentation<LayerWebGPU>()` to sample
+the property's cached lookup table. [Volume Slice](../basewebgpu/wgsl/slice.wgsl)
+uses this texture only for its `mapped` entry point.
 
 The optional `Draw::viewport` sets the viewport and scissor together in image
 pixels. A clear covers the entire target. Use `clear = false` for later panes.

@@ -88,6 +88,14 @@ To synchronize slices of the same volume, link **X Volume Position**,
 both directions. The three indices start at one. Selecting a voxel updates
 the two in-plane indices. Scrolling changes only the perpendicular index.
 
+For a color slice, enable **Transfer Function Properties**. **Channel**
+chooses the component in both grayscale and color modes. The volume data
+range maps that component to the transfer function. **Alpha Offset** adds
+opacity up to 1 without changing RGB. See the [Mapped canvas](tests/regression/volumeslice/Mapped.png)
+on **ColorSlice** in the [Volume Slice workspace](tests/regression/volumeslice/volumeslice.inv).
+It maps the second component of the tornado field with a blue-to-orange
+transfer function and an alpha offset of 0.18.
+
 **Sampling Query** is off by default. With picking enabled it follows the
 selected indices, even if another slice changes them or the indicator is
 hidden. With picking disabled, move the mouse over the slice to sample it.
