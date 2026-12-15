@@ -41,6 +41,7 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 #include <fmt/format.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -148,8 +149,8 @@ AnalyticEntryExitComponent::AnalyticEntryExitComponent(
                         "angle above the xy plane, i.e. -90 is the south and 90 the north "
                         "pole"_help)}
     , planes{"planes",
-             "Optional planes in world space clipping the geometry. Only the part on the positive "
-             "side of each plane, in the direction of the normal, is kept"_help}
+             "Optional planes in world space clipping the geometry. Only the part on the negative "
+             "side of each plane, in the opposite direction of the normal, is kept"_help}
     , getTransform_{std::move(getTransform)}
     , cameraName_{cameraName} {
 
@@ -266,7 +267,7 @@ void AnalyticEntryExitComponent::process(Shader& shader, TextureUnitContainer&) 
     shader.setUniform(fmt::format("{}LatRange", prefix),
                       glm::radians(vec2{latitude.getStart(), latitude.getEnd()}));
 
-    // Transform the planes to the shape space, a plane (n, d) with dot(n, x) + d >= 0 in world
+    // Transform the planes to the shape space, a plane (n, d) with dot(n, x) + d <= 0 in world
     // space becomes transpose(shapeToWorld) * (n, d) in shape space. The planes are normalized
     // such that the tolerances in the shader are in units of the shape.
     std::array<vec4, maxPlanes> shapePlanes{};
@@ -274,7 +275,7 @@ void AnalyticEntryExitComponent::process(Shader& shader, TextureUnitContainer&) 
     if (valid && planes.isReady()) {
         const auto worldToShapeT = glm::transpose(shapeToWorld);
         for (const auto& plane : planes) {
-            if (static_cast<size_t>(numPlanes) == maxPlanes) {
+            if (std::cmp_equal(numPlanes, maxPlanes)) {
                 log::warn("AnalyticEntryExitComponent: only the first {} planes are used",
                           maxPlanes);
                 break;
@@ -307,7 +308,7 @@ uniform vec2 {0}LonRange;
 uniform bool {0}ClipLat;
 uniform vec2 {0}LatRange;
 
-// Clipping planes (n, d) in shape space, the part where dot(n, x) + d >= 0 is kept
+// Clipping planes (n, d) in shape space, the part where dot(n, x) + d <= 0 is kept
 uniform int {0}NumPlanes;
 uniform vec4 {0}Planes[{1}];
 
@@ -321,11 +322,11 @@ vec2 {0}ClipPlanes(in vec3 o, in vec3 d, in vec2 interval) {{
         float f = dot({0}Planes[i].xyz, o) + {0}Planes[i].w;
         float nd = dot({0}Planes[i].xyz, d);
         if (nd == 0.0) {{
-            if (f < 0.0) return vec2(1.0, 0.0);
+            if (f > 0.0) return vec2(1.0, 0.0);
         }} else if (nd > 0.0) {{
-            interval.x = max(interval.x, -f / nd);
-        }} else {{
             interval.y = min(interval.y, -f / nd);
+        }} else {{
+            interval.x = max(interval.x, -f / nd);
         }}
     }}
     return interval;
@@ -382,7 +383,7 @@ bool {0}InClippedSphere(in vec3 p) {{
         if (lat < {0}LatRange.x - eps || lat > {0}LatRange.y + eps) return false;
     }}
     for (int i = 0; i < {0}NumPlanes; ++i) {{
-        if (dot({0}Planes[i].xyz, p) + {0}Planes[i].w < -eps) return false;
+        if (dot({0}Planes[i].xyz, p) + {0}Planes[i].w > eps) return false;
     }}
     return true;
 }}

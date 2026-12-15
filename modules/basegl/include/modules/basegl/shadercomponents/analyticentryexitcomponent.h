@@ -68,8 +68,8 @@ class TextureUnitContainer;
  * center or a clipped away sector spans the full range from the first to the last intersection.
  *
  * The geometry can additionally be clipped by up to `maxPlanes` planes, given in world space
- * through the optional `planes` inport. Only the part on the positive side of each plane, i.e. in
- * the direction of the normal, is kept (see Plane::isInside).
+ * through the optional `planes` inport. Only the part on the negative side of each plane, i.e. in
+ * the opposite direction of the normal, is kept (see Plane::isInside).
  *
  * Like the EntryExitComponent, the setup segment defines `entryPoint`, `exitPoint`,
  * `entryPointDepth`, `exitPointDepth`, `rayLength`, and `rayDirection`. The `surfaceNormal`
@@ -101,8 +101,6 @@ public:
 
     static constexpr size_t maxPlanes = 16;
 
-    FlatMultiDataInport<Plane> planes;
-
     CompositeProperty geometry;
     OptionProperty<Shape> shape;
     OptionProperty<CoordinateSpace> space;
@@ -118,6 +116,8 @@ public:
     FloatProperty innerRadius;
     FloatMinMaxProperty longitude;
     FloatMinMaxProperty latitude;
+
+    FlatMultiDataInport<Plane> planes;
 
 private:
     std::function<glm::dmat4(CoordinateSpace from, CoordinateSpace to)> getTransform_;
