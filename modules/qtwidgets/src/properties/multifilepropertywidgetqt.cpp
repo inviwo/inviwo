@@ -79,9 +79,7 @@ MultiFilePropertyWidgetQt::MultiFilePropertyWidgetQt(MultiFileProperty* property
         hWidgetLayout->setContentsMargins(0, 0, 0, 0);
         auto* widget = new QWidget();
         widget->setLayout(hWidgetLayout);
-        auto sp = widget->sizePolicy();
-        sp.setHorizontalStretch(3);
-        widget->setSizePolicy(sp);
+        setHorizontalStretch(widget);
         hLayout->addWidget(widget);
     }
 
@@ -90,14 +88,12 @@ MultiFilePropertyWidgetQt::MultiFilePropertyWidgetQt(MultiFileProperty* property
                 [this](const std::filesystem::path& path) {
                     util::exceptionGuard([&]() { property_->set(path); });
                 });
-        QSizePolicy sp = lineEdit_->sizePolicy();
-        sp.setHorizontalStretch(3);
-        lineEdit_->setSizePolicy(sp);
+        setHorizontalStretch(lineEdit_);
         hWidgetLayout->addWidget(lineEdit_);
     }
 
     {
-        auto revealButton = new QToolButton(this);
+        auto* revealButton = new QToolButton(this);
         revealButton->setIcon(QIcon(":/svgicons/about-enabled.svg"));
         hWidgetLayout->addWidget(revealButton);
         connect(revealButton, &QToolButton::pressed, this, [&]() {
@@ -110,7 +106,7 @@ MultiFilePropertyWidgetQt::MultiFilePropertyWidgetQt(MultiFileProperty* property
         });
     }
     {
-        auto openButton = new QToolButton(this);
+        auto* openButton = new QToolButton(this);
         openButton->setIcon(QIcon(":/svgicons/open.svg"));
         hWidgetLayout->addWidget(openButton);
         connect(openButton, &QToolButton::pressed, this,
@@ -139,7 +135,7 @@ void MultiFilePropertyWidgetQt::setPropertyValue() {
 }
 
 void MultiFilePropertyWidgetQt::dropEvent(QDropEvent* drop) {
-    auto mimeData = drop->mimeData();
+    auto* mimeData = drop->mimeData();
     if (!mimeData->urls().empty()) {
         std::vector<std::filesystem::path> paths;
         for (auto&& url : mimeData->urls()) {
@@ -153,7 +149,7 @@ void MultiFilePropertyWidgetQt::dropEvent(QDropEvent* drop) {
 }
 
 void MultiFilePropertyWidgetQt::dragEnterEvent(QDragEnterEvent* event) {
-    auto mimeData = event->mimeData();
+    auto* mimeData = event->mimeData();
     bool matches = !mimeData->urls().empty();
     for (auto&& url : mimeData->urls()) {
         const auto file = utilqt::toPath(url.toLocalFile());

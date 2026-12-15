@@ -45,7 +45,8 @@ class Track;
 
 class IVW_MODULE_ANIMATIONQT_API ControlSequenceEditor : public SequenceEditorWidget {
 public:
-    ControlSequenceEditor(KeyframeSequence& sequence, Track& track, AnimationManager& manager);
+    ControlSequenceEditor(KeyframeSequence& sequence, Track& track, AnimationManager& manager,
+                          QWidget* parent);
     virtual ~ControlSequenceEditor() = default;
 
     static std::string classIdentifier();

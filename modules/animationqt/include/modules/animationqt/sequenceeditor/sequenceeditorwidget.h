@@ -32,12 +32,15 @@
 
 #include <modules/animation/datastructures/keyframesequenceobserver.h>
 
+#include <modules/qtwidgets/numberwidget.h>
+
 #include <unordered_map>
 
 #include <QWidget>
 
 class QPaintEvent;
 class QVBoxLayout;
+class QHBoxLayout;
 
 namespace inviwo::animation {
 
@@ -49,7 +52,8 @@ class Track;
 class IVW_MODULE_ANIMATIONQT_API SequenceEditorWidget : public QWidget,
                                                         public KeyframeSequenceObserver {
 public:
-    SequenceEditorWidget(KeyframeSequence& sequence, Track& track, AnimationManager& manager);
+    SequenceEditorWidget(KeyframeSequence& sequence, Track& track, AnimationManager& manager,
+                         QWidget* parent);
     virtual ~SequenceEditorWidget() = default;
 
     void updateVisibility();
@@ -62,6 +66,15 @@ public:
     Track& getTrack() { return track_; }
 
     void setReorderNeeded();
+
+    static QLabel* makeLabel(std::string_view text);
+    QWidget* makeTitle(std::string_view text);
+    static QHBoxLayout* makeRow(QWidget* ref, std::string_view label, QWidget* widget);
+    QVBoxLayout* makeLayout();
+
+    static NumberWidget<double>* makeTime(Keyframe& keyframe);
+
+    QWidget* makeKeyframesWidget();
 
 protected:
     virtual QWidget* create(Keyframe* key) = 0;

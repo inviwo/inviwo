@@ -32,11 +32,15 @@
 #include <modules/animation/datastructures/keyframe.h>  // IWYU pragma: keep
 #include <modules/animation/datastructures/keyframesequence.h>
 
+#include <modules/qtwidgets/properties/propertywidgetqt.h>
+#include <modules/qtwidgets/inviwoqtutils.h>
+
 #include <algorithm>
 #include <utility>
 #include <vector>
 
 #include <QVBoxLayout>
+#include <QLabel>
 
 namespace inviwo::animation {
 
@@ -44,9 +48,16 @@ class AnimationManager;
 class Track;
 
 SequenceEditorWidget::SequenceEditorWidget(KeyframeSequence& sequence, Track& track,
-                                           AnimationManager&)
-    : QWidget(), sequence_(sequence), track_{track} {
+                                           AnimationManager&, QWidget* parent)
+    : QWidget(parent), sequence_(sequence), track_{track}, keyframesLayout_{new QVBoxLayout()} {
     setObjectName("SequenceEditorWidget");
+
+    sequence_.addObserver(this);
+    setContentsMargins(0, 0, 0, 0);
+
+    const auto space = utilqt::refSpacePx(this);
+    keyframesLayout_->setContentsMargins(0, 0, 0, 0);
+    keyframesLayout_->setSpacing(space);
 }
 
 void SequenceEditorWidget::updateVisibility() {
@@ -58,7 +69,7 @@ void SequenceEditorWidget::onKeyframeSequenceSelectionChanged(KeyframeSequence*)
 }
 
 void SequenceEditorWidget::onKeyframeAdded(Keyframe* key, KeyframeSequence*) {
-    if (auto w = create(key)) {
+    if (auto* w = create(key)) {
         keyframesLayout_->addWidget(w);
         keyframeEditorWidgets_[key] = w;
         setReorderNeeded();
@@ -108,6 +119,67 @@ void SequenceEditorWidget::paintEvent(QPaintEvent* event) {
     }
 
     QWidget::paintEvent(event);
+}
+
+QLabel* SequenceEditorWidget::makeLabel(std::string_view text) {
+    auto* label = new QLabel(utilqt::toQString(text));
+    PropertyWidgetQt::setHorizontalStretch(label, 1);
+    return label;
+}
+
+QWidget* SequenceEditorWidget::makeTitle(std::string_view text) {
+    auto* label = new QLabel(utilqt::toQString(text));
+    auto font = label->font();
+    font.setBold(true);
+    label->setFont(font);
+    return label;
+}
+
+QHBoxLayout* SequenceEditorWidget::makeRow(QWidget* ref, std::string_view label, QWidget* widget) {
+    auto* layout = new QHBoxLayout();
+
+    const auto space = utilqt::refSpacePx(ref);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(space);
+
+    layout->addWidget(SequenceEditorWidget::makeLabel(label));
+    PropertyWidgetQt::setHorizontalStretch(widget, 3);
+    layout->addWidget(widget);
+    return layout;
+}
+
+QVBoxLayout* SequenceEditorWidget::makeLayout() {
+    auto* layout = new QVBoxLayout();
+    const auto space = utilqt::refSpacePx(this);
+    layout->setContentsMargins(space * 2, space, space, space);
+    layout->setSpacing(space);
+    return layout;
+}
+
+NumberWidget<double>* SequenceEditorWidget::makeTime(Keyframe& keyframe) {
+    auto* time = new NumberWidget<double>{NumberWidgetConfig{
+        .interaction = NumberWidgetConfig::Interaction::Dragging, .barVisible = false}};
+
+    time->setValue(keyframe.getTime().count());
+    time->setIncrement(0.01);
+    time->setMinValue(0.0, ConstraintBehavior::Immutable);
+    time->setMaxValue(std::numeric_limits<double>::max(), ConstraintBehavior::Ignore);
+    time->setToolTip("Time [s]");
+    time->setPostfix("s");
+
+    connect(time, &NumberWidget<double>::valueChanged,
+            [time, &keyframe]() { keyframe.setTime(Seconds{time->getValue()}); });
+    connect(time, &NumberWidget<double>::editingFinished,
+            [time, &keyframe]() { keyframe.setTime(Seconds{time->getValue()}); });
+
+    return time;
+}
+
+QWidget* SequenceEditorWidget::makeKeyframesWidget() {
+    auto* widget = new QWidget();
+    widget->setLayout(keyframesLayout_);
+    widget->setObjectName("KeyframeEditorWidgets");
+    return widget;
 }
 
 }  // namespace inviwo::animation

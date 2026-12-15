@@ -33,6 +33,7 @@
 #include <modules/qtwidgets/editablelabelqt.h>
 #include <modules/qtwidgets/inviwowidgetsqt.h>
 #include <modules/qtwidgets/properties/propertywidgetqt.h>
+#include <modules/qtwidgets/inviwoqtutils.h>
 
 #include <algorithm>
 #include <iterator>
@@ -68,7 +69,7 @@ FontSizePropertyWidgetQt::FontSizePropertyWidgetQt(IntProperty* property)
 
     auto* hLayout = new QHBoxLayout();
     hLayout->setContentsMargins(0, 0, 0, 0);
-    hLayout->setSpacing(7);
+    hLayout->setSpacing(utilqt::refSpacePx(this));
     setLayout(hLayout);
 
     comboBox_->setEnabled(!property_->getReadOnly());
@@ -79,10 +80,8 @@ FontSizePropertyWidgetQt::FontSizePropertyWidgetQt(IntProperty* property)
         }
     });
 
-    QSizePolicy slidersPol = comboBox_->sizePolicy();
-    slidersPol.setHorizontalStretch(3);
-    comboBox_->setSizePolicy(slidersPol);
-
+    setHorizontalStretch(comboBox_);
+    
     hLayout->addWidget(label_);
 
     {

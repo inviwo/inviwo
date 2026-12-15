@@ -465,13 +465,6 @@ QListView {
     background: #3a3a3d;
 }
 
-QDockWidget#AnimationEditorWidget QListView {
-    margin: 0em;
-    padding: 0em;
-    border: none;
-    background: transparent; 
-}
-
 QListView::item {
     border: 0em;
 }
@@ -549,9 +542,6 @@ QComboBox::down-arrow {
 }
 QComboBox::down-arrow:disabled {
      image: url(:/svgicons/arrow-down-disabled.svg);
-}
-QDockWidget#AnimationEditorWidget QComboBox QAbstractItemView {
-    background: #323235;
 }
 
 
@@ -1102,4 +1092,31 @@ QSplitter#WelcomeWidget QLabel#splitterHandleTitle {
     font-size: 11pt;
     font-weight: 600;
     color: #268bd2;
+}
+
+
+/************************ 
+AnimationEditor
+************************/
+
+QDockWidget#AnimationEditorWidget QComboBox QAbstractItemView {
+    background: #323235;
+}
+QDockWidget#AnimationEditorWidget QListView {
+    margin: 0em;
+    padding: 0em;
+    border: none;
+    background: transparent; 
+}
+
+QWidget#SequenceEditorWidget {
+     background-color: #323235;
+}
+
+QWidget#KeyframeEditorWidgets {
+     background-color: #323235;
+}
+
+QWidget#KeyframeEditorWidget {
+     background-color: #2a2a2e;
 }

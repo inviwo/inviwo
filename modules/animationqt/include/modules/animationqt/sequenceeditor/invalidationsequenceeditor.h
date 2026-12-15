@@ -45,7 +45,8 @@ class Track;
 
 class IVW_MODULE_ANIMATIONQT_API InvalidationSequenceEditor : public SequenceEditorWidget {
 public:
-    InvalidationSequenceEditor(KeyframeSequence& sequence, Track& track, AnimationManager& manager);
+    InvalidationSequenceEditor(KeyframeSequence& sequence, Track& track, AnimationManager& manager,
+                               QWidget* parent);
     virtual ~InvalidationSequenceEditor() = default;
 
     static std::string classIdentifier();

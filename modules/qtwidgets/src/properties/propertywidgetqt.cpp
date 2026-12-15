@@ -110,7 +110,6 @@ PropertyWidgetQt::PropertyWidgetQt(Property* property)
     : QWidget()
     , PropertyWidget(property)
     , parent_(nullptr)
-    , maxNumNestedShades_(4)
     , nestedDepth_(0) {
 
     if (property_) {
@@ -472,6 +471,13 @@ void PropertyWidgetQt::setSpacingAndMargins(QWidget* w, QLayout* layout) {
     const auto m = utilqt::emToPx(w, marginEm);
     layout->setContentsMargins(m, m, m, m);
     layout->setSpacing(utilqt::emToPx(w, spacingEm));
+}
+
+void PropertyWidgetQt::setHorizontalStretch(QWidget* w, int stretch) {
+    auto sp = w->sizePolicy();
+    sp.setHorizontalStretch(stretch);
+    sp.setHorizontalPolicy(QSizePolicy::Expanding);
+    w->setSizePolicy(sp);
 }
 
 QSize PropertyWidgetQt::minimumSizeHint() const { return PropertyWidgetQt::sizeHint(); }

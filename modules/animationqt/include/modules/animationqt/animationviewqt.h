@@ -63,6 +63,7 @@ protected:
     virtual void mousePressEvent(QMouseEvent* e) override;
     virtual void mouseMoveEvent(QMouseEvent* e) override;
     virtual void mouseReleaseEvent(QMouseEvent* e) override;
+    virtual void mouseDoubleClickEvent(QMouseEvent* event) override;
     virtual void wheelEvent(QWheelEvent* e) override;
     virtual void keyPressEvent(QKeyEvent* keyEvent) override;
     virtual void keyReleaseEvent(QKeyEvent* keyEvent) override;

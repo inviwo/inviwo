@@ -81,6 +81,8 @@
 #include <QMenu>
 #include <Qt>
 #include <QtGlobal>
+#include <QScrollbar>
+
 #include <fmt/base.h>
 
 class QGraphicsSceneDragDropEvent;
@@ -132,6 +134,18 @@ void AnimationEditorQt::onAnimationChanged(AnimationController*, Animation* oldA
         onTrackAdded(&track);
     }
     newAnim->addObserver(this);
+
+    const auto bounds = sceneRect();
+    for (auto* view : views()) {
+        const auto sceneWidth = view->transform().mapRect(bounds).width();
+        const auto viewWidth = view->viewport()->width() - 4;
+        if (bounds.isEmpty() || sceneWidth <= 0.0 || viewWidth <= 0) continue;
+
+        view->scale(viewWidth / sceneWidth, 1.0);
+        const auto offset =
+            view->mapFromScene(bounds.center()).x() - view->viewport()->rect().center().x();
+        view->horizontalScrollBar()->setValue(view->horizontalScrollBar()->value() + offset);
+    }
 }
 
 std::unique_ptr<TrackWidgetQt> AnimationEditorQt::createTrackWidget(Track& track) const {
@@ -517,9 +531,9 @@ void AnimationEditorQt::dropEvent(QGraphicsSceneDragDropEvent* event) {
     if (dropIndicatorLine) dropIndicatorLine->setVisible(false);
 
     // Drop it into the scene
-    auto source = dynamic_cast<PropertyWidget*>(event->source());
-    if (source) {
-        auto property = source->getProperty();
+
+    if (auto* source = dynamic_cast<PropertyWidget*>(event->source())) {
+        auto* property = source->getProperty();
 
         // Get time
         const QGraphicsView* pView = views().empty() ? nullptr : views().first();

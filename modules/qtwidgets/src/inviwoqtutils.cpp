@@ -702,8 +702,8 @@ void setFullScreenAndOnTop(QWidget* widget, bool fullScreen, bool onTop) {
 
 QString formatAsNonscientific(double value) {
     // QString always uses QLocale::C
-    const int visibleDigits = 8;
-    const double scientificRepThreshold = 1e-6;
+    constexpr int visibleDigits = 8;
+    constexpr double scientificRepThreshold = 1e-6;
 
     if (std::abs(value) < scientificRepThreshold) {
         return QString::number(value, 'g', visibleDigits + 1);

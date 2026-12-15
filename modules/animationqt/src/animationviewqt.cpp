@@ -76,6 +76,29 @@ public:
         setMouseTracking(true);
         setFixedHeight(timelineHeight);
     }
+
+    FindDivisionsResult divisions(const QFontMetrics fm) const {
+        auto fontHeight = fm.lineSpacing();
+
+        const auto gridSpacing = widthPerSecond;
+        const auto viewStart = view_->mapToScene(view_->viewport()->rect().left(), 0).x();
+        const auto viewEnd = view_->mapToScene(view_->viewport()->rect().right(), 0).x();
+
+        const auto windowSize = rect().width();
+        const auto digitSize = fm.horizontalAdvance('0');
+
+        const auto tgcGuess =
+            static_cast<int>(std::floor(windowSize / digitSize / std::abs(3) / 2.0));
+        const auto divGuess =
+            findDivisions(viewStart / widthPerSecond, viewEnd / widthPerSecond, tgcGuess);
+        const auto digits = divGuess.integerDigits + divGuess.fractionalDigits +
+                            (divGuess.fractionalDigits == 0 ? 0 : 1);
+        const auto tgc = static_cast<int>(std::floor(windowSize / ((3 + digits) * digitSize)));
+        const auto div = findDivisions(viewStart / widthPerSecond, viewEnd / widthPerSecond, tgc);
+
+        return div;
+    }
+
     virtual void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
 
@@ -266,6 +289,16 @@ void AnimationViewQt::mouseReleaseEvent(QMouseEvent* e) {
     QGraphicsView::mouseReleaseEvent(e);
 }
 
+void AnimationViewQt::mouseDoubleClickEvent(QMouseEvent*) {
+    const auto bounds = sceneRect();
+    const auto sceneWidth = transform().mapRect(bounds).width();
+    const auto viewWidth = viewport()->width() - 4;
+    if (bounds.isEmpty() || sceneWidth <= 0.0 || viewWidth <= 0) return;
+
+    scale(viewWidth / sceneWidth, 1.0);
+    const auto offset = mapFromScene(bounds.center()).x() - viewport()->rect().center().x();
+    horizontalScrollBar()->setValue(horizontalScrollBar()->value() + offset);
+}
 void AnimationViewQt::wheelEvent(QWheelEvent* e) {
     const QPointF numPixels = e->pixelDelta() / 5.0;
     const QPointF numDegrees = e->angleDelta() / 8.0 / 15;

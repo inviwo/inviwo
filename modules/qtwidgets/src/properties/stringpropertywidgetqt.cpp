@@ -67,11 +67,9 @@ StringPropertyWidgetQt::StringPropertyWidgetQt(StringProperty* property)
 
     {
         hWidgetLayout_->setContentsMargins(0, 0, 0, 0);
-        auto widget = new QWidget();
+        auto* widget = new QWidget();
         widget->setLayout(hWidgetLayout_);
-        auto sp = widget->sizePolicy();
-        sp.setHorizontalStretch(3);
-        widget->setSizePolicy(sp);
+        setHorizontalStretch(widget);
         hLayout->addWidget(widget);
     }
 
@@ -104,7 +102,7 @@ StringPropertyWidgetQt::StringPropertyWidgetQt(StringProperty* property)
 }
 
 void StringPropertyWidgetQt::setPropertyValue() {
-    std::string valueStr = utilqt::fromQString(lineEdit_->text());
+    const auto valueStr = utilqt::fromQString(lineEdit_->text());
     property_->setInitiatingWidget(this);
     util::exceptionGuard([&]() { property_->set(valueStr); });
     property_->clearInitiatingWidget();

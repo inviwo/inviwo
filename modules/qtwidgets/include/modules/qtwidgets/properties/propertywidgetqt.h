@@ -75,6 +75,7 @@ public:
 
     void setSpacingAndMargins(QLayout* layout);
     static void setSpacingAndMargins(QWidget* w, QLayout* layout);
+    static void setHorizontalStretch(QWidget* w, int stretch = 3);
 
     virtual void onChildVisibilityChange(PropertyWidgetQt* child);
 
@@ -127,7 +128,8 @@ private:
 
     PropertyWidgetQt* parent_;
 
-    const int maxNumNestedShades_;  //< This number has do match the number of shades in the qss.
+    // This number has do match the number of shades in the qss.
+    static constexpr int maxNumNestedShades_ = 4;  
     int nestedDepth_;
 };
 

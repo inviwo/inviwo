@@ -117,9 +117,7 @@ StringsPropertyWidgetQt<N>::StringsPropertyWidgetQt(StringsProperty<N>* property
         hWidgetLayout_->setContentsMargins(0, 0, 0, 0);
         auto widget = new QWidget();
         widget->setLayout(hWidgetLayout_);
-        auto sp = widget->sizePolicy();
-        sp.setHorizontalStretch(3);
-        widget->setSizePolicy(sp);
+        setHorizontalStretch(widget);
         hLayout->addWidget(widget);
     }
 

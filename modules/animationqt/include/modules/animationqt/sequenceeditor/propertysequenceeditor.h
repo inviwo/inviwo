@@ -52,7 +52,8 @@ class Track;
 class IVW_MODULE_ANIMATIONQT_API PropertySequenceEditor : public SequenceEditorWidget,
                                                           public ValueKeyframeSequenceObserver {
 public:
-    PropertySequenceEditor(KeyframeSequence& sequence, Track& track, AnimationManager& manager);
+    PropertySequenceEditor(KeyframeSequence& sequence, Track& track, AnimationManager& manager,
+                           QWidget* parent);
     virtual ~PropertySequenceEditor();
 
     static std::string classIdentifier();

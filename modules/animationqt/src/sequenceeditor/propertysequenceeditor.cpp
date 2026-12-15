@@ -83,8 +83,7 @@ public:
         : QWidget(parent)
         , keyframe_(keyframe)
         , sequenceEditorWidget_(parent)
-        , time_(new NumberWidget<double>{NumberWidgetConfig{
-              .interaction = NumberWidgetConfig::Interaction::Dragging, .barVisible = false}}) {
+        , time_(SequenceEditorWidget::makeTime(keyframe_)) {
 
         auto& propTrack = dynamic_cast<BasePropertyTrack&>(parent->getTrack());
 
@@ -92,26 +91,8 @@ public:
         setVisible(keyframe_.isSelected());
         keyframe.addObserver(this);
 
-        auto* outerLayout = new QVBoxLayout();
-        outerLayout->setContentsMargins(0, 0, 0, 0);
-        outerLayout->setSpacing(utilqt::refSpacePx(this));
-
-        auto* layout = new QHBoxLayout();
-        layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(utilqt::refSpacePx(this));
-
-        time_->setValue(keyframe.getTime().count());
-        time_->setIncrement(0.01);
-        time_->setMinValue(0.0, ConstraintBehavior::Immutable);
-        time_->setMaxValue(1000.0, ConstraintBehavior::Ignore);
-        time_->setToolTip("Time [s]");
-
-        connect(time_, &NumberWidget<double>::valueChanged, this,
-                [this]() { keyframe_.setTime(Seconds{time_->getValue()}); });
-        connect(time_, &NumberWidget<double>::editingFinished, this,
-                [this]() { keyframe_.setTime(Seconds{time_->getValue()}); });
-
-        layout->addWidget(time_);
+        const auto space = utilqt::refSpacePx(this);
+        setContentsMargins(space, space, space, space);
 
         property_.reset(propTrack.getProperty()->clone());
         propTrack.setPropertyFromKeyframe(property_.get(), &keyframe);
@@ -126,14 +107,8 @@ public:
             throw Exception{SourceContext{}, "Failed to create property widget for '{}'",
                             property_->getClassIdentifier()};
         }
+        propertyWidget_->setNestedDepth(1);
 
-        layout->addWidget(propertyWidget_.get());
-        propertyWidget_->initState();
-
-        if (auto* label = propertyWidget_->findChild<EditableLabelQt*>()) {
-            // Do not repeat information (Track name in PropertySequenceEditor) for each property
-            label->setVisible(false);
-        }
         if (auto* cameraProperty = dynamic_cast<CameraProperty*>(property_.get())) {
             // HACK: Only show relevant properties for the CameraTrack
             // We should delegate this in case more properties need this
@@ -148,7 +123,10 @@ public:
             }
         }
 
-        outerLayout->addLayout(layout);
+        auto* layout = new QVBoxLayout();
+        PropertyWidgetQt::setSpacingAndMargins(this, layout);
+        layout->addLayout(SequenceEditorWidget::makeRow(this, "Time", time_));
+        layout->addWidget(propertyWidget_.get());
 
         // Per-keyframe easing controls
         if (baseKeyframe_) {
@@ -181,17 +159,19 @@ public:
             });
 
             auto* easingLayout = new QHBoxLayout();
+            const auto space = utilqt::refSpacePx(this);
             easingLayout->setContentsMargins(0, 0, 0, 0);
-            easingLayout->setSpacing(utilqt::refSpacePx(this));
+            easingLayout->setSpacing(space);
             easingLayout->addWidget(new QLabel("Ease Out"));
             easingLayout->addWidget(easingOut_);
             easingLayout->addWidget(new QLabel("Ease In"));
             easingLayout->addWidget(easingIn_);
-            easingLayout->addStretch();
-            outerLayout->addLayout(easingLayout);
+            layout->addLayout(easingLayout);
         }
 
-        setLayout(outerLayout);
+        setLayout(layout);
+
+        propertyWidget_->initState();
     }
 
     virtual ~PropertyEditorWidget() = default;
@@ -250,39 +230,8 @@ private:
 }  // namespace
 
 PropertySequenceEditor::PropertySequenceEditor(KeyframeSequence& sequence, Track& track,
-                                               AnimationManager& manager)
-    : SequenceEditorWidget(sequence, track, manager), interpolation_(new QComboBox()) {
-
-    sequence.addObserver(this);
-
-    const auto space = utilqt::refSpacePx(this);
-    setContentsMargins(space, space, 0, space);
-
-    auto* layout = new QVBoxLayout();
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(space);
-
-    setLayout(layout);
-
-    auto* label = new QLabel(utilqt::toQString(track_.getName()));
-    auto font = label->font();
-    font.setBold(true);
-    label->setFont(font);
-    layout->addWidget(label);
-
-    keyframesLayout_ = new QVBoxLayout();
-    keyframesLayout_->setContentsMargins(0, 0, 0, 0);
-    keyframesLayout_->setSpacing(space);
-
-    layout->addLayout(keyframesLayout_);
-
-    auto* sublayout = new QGridLayout();
-    layout->addLayout(sublayout);
-    sublayout->setContentsMargins(0, 0, 0, 0);
-    sublayout->setSpacing(7);
-
-    sublayout->addWidget(new QLabel("Interpolation"), 0, 0);
-    sublayout->addWidget(interpolation_, 0, 1);
+                                               AnimationManager& manager, QWidget* parent)
+    : SequenceEditorWidget(sequence, track, manager, parent), interpolation_(new QComboBox()) {
 
     auto& valseq = dynamic_cast<ValueKeyframeSequence&>(sequence);
     for (auto* interpObj : valseq.getSupportedInterpolations(manager.getInterpolationFactory())) {
@@ -294,24 +243,28 @@ PropertySequenceEditor::PropertySequenceEditor(KeyframeSequence& sequence, Track
         }
     }
 
-    connect(interpolation_, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
-            this, [this, &valseq, &manager](int) {
-                const auto id = utilqt::fromQString(interpolation_->currentData().toString());
-                valseq.setInterpolation(manager.getInterpolationFactory().create(id));
-            });
+    connect(interpolation_, &QComboBox::currentIndexChanged, this, [this, &valseq, &manager](int) {
+        const auto id = utilqt::fromQString(interpolation_->currentData().toString());
+        valseq.setInterpolation(manager.getInterpolationFactory().create(id));
+    });
 
     widgets_ = std::make_unique<CollapsibleGroupBoxWidgetQt>(nullptr, &valseq.getInterpolation(),
                                                              "Settings", false);
-    layout->addWidget(widgets_.get());
+
     for (auto* prop : valseq.getInterpolation().getProperties()) {
         widgets_->addProperty(prop);
     }
 
-    valseq.addObserver(this);
-
     for (size_t i = 0; i < sequence_.size(); i++) {
         onKeyframeAdded(&sequence_[i], &sequence_);
     }
+
+    auto* layout = makeLayout();
+    layout->addWidget(makeTitle(fmt::format("Track: {}", track_.getName())));
+    layout->addWidget(makeKeyframesWidget());
+    layout->addLayout(makeRow(this, "Interpolation", interpolation_));
+    layout->addWidget(widgets_.get());
+    setLayout(layout);
 
     updateVisibility();
 }

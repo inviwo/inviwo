@@ -37,6 +37,11 @@
 
 class QStandardItemModel;
 
+class QDragEnterEvent;
+class QDragMoveEvent;
+class QDropEvent;
+class QDragLeaveEvent;
+
 namespace inviwo::animation {
 
 class AnimationController;
@@ -55,6 +60,12 @@ public:
 
     // AnimationControllerObserver overload
     void onAnimationChanged(AnimationController*, Animation* oldAnim, Animation* newAnim) override;
+
+    // Drag and drop event
+    virtual void dragEnterEvent(QDragEnterEvent* event) override;
+    virtual void dragLeaveEvent(QDragLeaveEvent* event) override;
+    virtual void dragMoveEvent(QDragMoveEvent* event) override;
+    virtual void dropEvent(QDropEvent* event) override;
 
     AnimationController& controller_;
     QStandardItemModel* model_;

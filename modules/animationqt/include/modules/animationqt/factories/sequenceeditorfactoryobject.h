@@ -45,7 +45,7 @@ public:
     virtual ~SequenceEditorFactoryObject() = default;
 
     virtual std::unique_ptr<SequenceEditorWidget> create(KeyframeSequence&, Track&,
-                                                         AnimationManager&) const = 0;
+                                                         AnimationManager&, QWidget*) const = 0;
     const std::string& getClassIdentifier() const;
 
 protected:
@@ -63,8 +63,9 @@ public:
     virtual ~SequenceEditorFactoryObjectTemplate() = default;
 
     virtual std::unique_ptr<SequenceEditorWidget> create(KeyframeSequence& sequence, Track& track,
-                                                         AnimationManager& manager) const override {
-        return std::make_unique<T>(sequence, track, manager);
+                                                         AnimationManager& manager,
+                                                         QWidget* parent) const override {
+        return std::make_unique<T>(sequence, track, manager, parent);
     }
 };
 
