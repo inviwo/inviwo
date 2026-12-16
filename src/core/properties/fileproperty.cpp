@@ -395,12 +395,12 @@ Document FileProperty::getDescription() const {
         case FileMode::AnyFile:
         case FileMode::ExistingFile:
         case FileMode::ExistingFiles: {
-            tb(H("File"), file_.value);
+            tb(H("File"), file_.value.generic_string());
             break;
         }
 
         case FileMode::Directory: {
-            tb(H("Directory"), file_.value);
+            tb(H("Directory"), file_.value.generic_string());
             break;
         }
         default: break;

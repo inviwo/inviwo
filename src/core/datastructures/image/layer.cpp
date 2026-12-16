@@ -38,6 +38,9 @@
 #include <inviwo/core/io/datawriterfactory.h>
 #include <inviwo/core/io/datawriterexception.h>
 #include <inviwo/core/util/document.h>
+#include <inviwo/core/util/caseconvertion.h>
+
+#include <glm/gtx/norm.hpp>
 
 namespace inviwo {
 

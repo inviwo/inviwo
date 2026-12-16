@@ -11,6 +11,15 @@
 #include <ostream>
 #include <cstring>
 
+std::ostream& operator<<(std::ostream& out, const TiXmlNode& base) {
+    std::pmr::string xml;
+    xml.reserve(4096);
+    TiXmlPrinter printer{xml, TiXmlStreamPrint::Yes};
+    base.Accept(&printer);
+    out << xml;
+    return out;
+}
+
 TiXmlNode::TiXmlNode(NodeType _type, std::string_view _value, allocator_type alloc)
     : TiXmlBase()
     , value{_value, alloc}

@@ -70,8 +70,8 @@ void OpenCL::initialize(bool glSharing) {
         getBestGPUDeviceOnSystem(device, platform);
         setDevice(device, glSharing);
     } catch (cl::Error& err) {
-        throw OpenCLException("Failed to initialize OpenCL. " + std::string(err.what()) + "(" +
-                              toString(err.err()) + "), " + errorCodeToString(err.err()));
+        throw OpenCLException(SourceContext{}, "Failed to initialize OpenCL. {} ({}), {}",
+                              err.what(), err.err(), errorCodeToString(err.err()));
     }
 }
 bool OpenCL::isValidImageFormat(const cl::Context& context, const cl::ImageFormat& format) {
@@ -273,7 +273,7 @@ cl::Program OpenCL::buildProgram(const std::filesystem::path& fileName, const st
         using iter = std::istreambuf_iterator<char>;
         auto file = std::ifstream(fileName);
         if (!file.is_open()) {
-            throw FileException(SourceContext{}, "Could not open file: {}", filePath_);
+            throw FileException(SourceContext{}, "Could not open file: {}", fileName);
         }
         filesystem::skipByteOrderMark(file);
         prog = std::string{iter{file}, iter{}};

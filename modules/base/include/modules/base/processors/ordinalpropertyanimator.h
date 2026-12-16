@@ -48,7 +48,6 @@
 #include <inviwo/core/util/timer.h>
 
 #include <functional>
-#include <iosfwd>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -67,7 +66,6 @@ public:
 };
 
 enum class BoundaryType { Stop, Periodic, Mirror };
-IVW_MODULE_BASE_API std::ostream& operator<<(std::ostream& ss, BoundaryType bt);
 
 template <typename T>
 class OrdinalAnimationProperty : public BaseOrdinalAnimationProperty {
@@ -100,7 +98,10 @@ OrdinalAnimationProperty<T>::OrdinalAnimationProperty(std::string_view identifie
     , value_("value", "Value")
     , delta_("delta", "Delta")
     , boundary_("boundary", "Boundary",
-                {BoundaryType::Stop, BoundaryType::Periodic, BoundaryType::Mirror}, 0)
+                {{"Stop", "Stop", BoundaryType::Stop},
+                 {"Periodic", "Periodic", BoundaryType::Periodic},
+                 {"Mirror", "Mirror", BoundaryType::Mirror}},
+                0)
     , active_("active", "Active", true) {
 
     addProperty(value_);

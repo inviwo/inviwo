@@ -33,6 +33,7 @@
 #include <inviwo/core/util/buildinfo.h>
 #include <inviwo/core/common/modulemanager.h>
 #include <inviwo/core/common/inviwomodule.h>
+#include <inviwo/core/util/stringconversion.h>
 
 #include <modules/qtwidgets/inviwoqtutils.h>
 

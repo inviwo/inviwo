@@ -35,10 +35,6 @@ namespace inviwo {
 
 Tags Tag::operator|(const Tag& rhs) const { return Tags{std::vector<Tag>{*this, rhs}}; }
 
-std::ostream& operator<<(std::ostream& os, const Tag& obj) {
-    os << obj.getString();
-    return os;
-}
 Tags::Tags(const Tag& tag) : tags_{tag} {}
 
 Tags::Tags(std::vector<Tag> tags) : tags_{std::move(tags)} {}
@@ -77,11 +73,7 @@ size_t Tags::size() const { return tags_.size(); }
 
 bool Tags::empty() const { return tags_.empty(); }
 
-std::string Tags::getString() const {
-    std::stringstream ss;
-    ss << *this;
-    return ss.str();
-}
+std::string Tags::getString() const { return fmt::to_string(*this); }
 
 int Tags::getMatches(const Tags& input) const {
     int matches = 0;
@@ -93,16 +85,6 @@ int Tags::getMatches(const Tags& input) const {
         }
     }
     return matches;
-}
-
-std::ostream& operator<<(std::ostream& os, const Tags& obj) {
-    for (auto it = obj.tags_.begin(); it != obj.tags_.end(); ++it) {
-        os << *it;
-        if (std::distance(it, obj.tags_.end()) > 1) {
-            os << ", ";
-        }
-    }
-    return os;
 }
 
 namespace util {

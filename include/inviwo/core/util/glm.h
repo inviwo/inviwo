@@ -50,13 +50,13 @@
 #include <glm/gtx/compatibility.hpp>
 #include <glm/gtx/component_wise.hpp>
 #include <glm/gtx/hash.hpp>
-#include <glm/gtx/io.hpp>
 #include <glm/gtx/matrix_operation.hpp>
 #include <glm/gtx/rotate_vector.hpp>
 #include <glm/gtx/string_cast.hpp>
 #include <glm/gtx/transform.hpp>
 #include <glm/gtx/scalar_relational.hpp>
 #include <glm/gtx/scalar_multiplication.hpp>
+#include <glm/gtx/norm.hpp>
 
 #include <glm/ext/scalar_relational.hpp>
 #include <glm/ext/vector_relational.hpp>

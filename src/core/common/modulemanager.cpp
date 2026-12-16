@@ -37,6 +37,7 @@
 #include <inviwo/core/util/vectoroperations.h>
 #include <inviwo/core/util/utilities.h>
 #include <inviwo/core/util/capabilities.h>
+#include <inviwo/core/util/stringconversion.h>
 #include <inviwo/core/network/processornetwork.h>
 #include <inviwo/core/common/inviwocommondefines.h>
 #include <inviwo/core/network/workspacemanager.h>

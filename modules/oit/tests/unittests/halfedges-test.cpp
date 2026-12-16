@@ -38,6 +38,7 @@
 #include <inviwo/core/datastructures/buffer/bufferramprecision.h>
 
 #include <inviwo/core/util/indexmapper.h>
+#include <inviwo/core/util/glm.h>
 
 #include <modules/base/algorithm/meshutils.h>
 
@@ -302,7 +303,7 @@ TEST(HalfEdges, indexbufferAdjacency) {
                                  ? glm::ivec2{v3}
                                  : ub12;
 
-            EXPECT_EQ(b12, glm::ivec2{a12}) << "V1 " << v1 << " V2 " << v2 << " V3 " << v3;
+            EXPECT_EQ(b12, glm::ivec2{a12}) << fmt::format("V1 {} V2 {} V3 {}", v1, v2, v3);
         }
 
         {
@@ -314,7 +315,7 @@ TEST(HalfEdges, indexbufferAdjacency) {
                                  ? glm::ivec2{v1}
                                  : ub23;
 
-            EXPECT_EQ(b23, glm::ivec2{a23}) << "V1 " << v1 << " V2 " << v2 << " V3 " << v3;
+            EXPECT_EQ(b23, glm::ivec2{a23}) << fmt::format("V1 {} V2 {} V3 {}", v1, v2, v3);
         }
         {
 
@@ -326,7 +327,7 @@ TEST(HalfEdges, indexbufferAdjacency) {
                                  ? glm::ivec2{v2}
                                  : ub31;
 
-            EXPECT_EQ(b31, glm::ivec2{a31}) << "V1 " << v1 << " V2 " << v2 << " V3 " << v3;
+            EXPECT_EQ(b31, glm::ivec2{a31}) << fmt::format("V1 {} V2 {} V3 {}", v1, v2, v3);
         }
     }
 }

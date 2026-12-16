@@ -29,10 +29,8 @@
 
 #pragma once
 
-#include <inviwo/core/util/ostreamjoiner.h>
-#include <inviwo/core/util/fmtutils.h>
+#include <inviwo/core/common/inviwocoredefine.h>
 
-#include <iosfwd>
 #include <cstdint>
 #include <string_view>
 
@@ -76,17 +74,11 @@ enum class ConnectivityType : std::uint8_t {
     StripAdjacency
 };
 
-IVW_CORE_API std::string_view enumToStr(DrawType dt);
-IVW_CORE_API std::string_view enumToStr(ConnectivityType ct);
-IVW_CORE_API std::string_view enumToStr(BufferType bt);
-IVW_CORE_API std::string_view enumToStr(BufferUsage bu);
-IVW_CORE_API std::string_view enumToStr(BufferTarget bt);
-
-IVW_CORE_API std::ostream& operator<<(std::ostream& ss, DrawType dt);
-IVW_CORE_API std::ostream& operator<<(std::ostream& ss, ConnectivityType ct);
-IVW_CORE_API std::ostream& operator<<(std::ostream& ss, BufferType bt);
-IVW_CORE_API std::ostream& operator<<(std::ostream& ss, BufferUsage bu);
-IVW_CORE_API std::ostream& operator<<(std::ostream& ss, BufferTarget bt);
+IVW_CORE_API std::string_view format_as(DrawType dt);
+IVW_CORE_API std::string_view format_as(ConnectivityType ct);
+IVW_CORE_API std::string_view format_as(BufferType bt);
+IVW_CORE_API std::string_view format_as(BufferUsage bu);
+IVW_CORE_API std::string_view format_as(BufferTarget bt);
 
 namespace util {
 
@@ -96,17 +88,3 @@ IVW_CORE_API size_t numberOfVerticesForPrimitive(DrawType dt);
 }  // namespace util
 
 }  // namespace inviwo
-
-#ifndef DOXYGEN_SHOULD_SKIP_THIS
-template <>
-struct fmt::formatter<inviwo::DrawType> : inviwo::FlagFormatter<inviwo::DrawType> {};
-template <>
-struct fmt::formatter<inviwo::ConnectivityType> : inviwo::FlagFormatter<inviwo::ConnectivityType> {
-};
-template <>
-struct fmt::formatter<inviwo::BufferType> : inviwo::FlagFormatter<inviwo::BufferType> {};
-template <>
-struct fmt::formatter<inviwo::BufferUsage> : inviwo::FlagFormatter<inviwo::BufferUsage> {};
-template <>
-struct fmt::formatter<inviwo::BufferTarget> : inviwo::FlagFormatter<inviwo::BufferTarget> {};
-#endif

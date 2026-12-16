@@ -61,11 +61,7 @@ void exposeMesh(pybind11::module& m) {
         .def(py::init<>())
         .def(py::init<DrawType, ConnectivityType>(), py::arg("dt"), py::arg("ct"))
         .def("__repr__",
-             [](Mesh::MeshInfo& mi) {
-                 std::ostringstream oss;
-                 oss << "MeshInfo (" << mi.dt << ", " << mi.ct << ")";
-                 return oss.str();
-             })
+             [](Mesh::MeshInfo& mi) { return fmt::format("MeshInfo ({}, {})", mi.dt, mi.ct); })
         .def_readwrite("dt", &Mesh::MeshInfo::dt)
         .def_readwrite("ct", &Mesh::MeshInfo::ct);
 

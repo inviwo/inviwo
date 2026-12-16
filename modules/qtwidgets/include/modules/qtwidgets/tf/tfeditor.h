@@ -204,7 +204,7 @@ private:
 
     bool selectNewPrimitives_;
     std::optional<dvec2> range_;
-    bool bulkUpdate_;
+    int bulkUpdateDepth_;
 };
 
 }  // namespace inviwo

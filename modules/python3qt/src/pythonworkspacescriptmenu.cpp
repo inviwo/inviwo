@@ -28,8 +28,13 @@
  *********************************************************************************/
 
 #include <modules/python3qt/pythonworkspacescriptmenu.h>
+
+#include <inviwo/core/util/stringconversion.h>
+
 #include <modules/qtwidgets/inviwoqtutils.h>
+
 #include <QInputDialog>
+
 namespace inviwo {
 
 namespace {
