@@ -31,6 +31,7 @@
 
 #include <inviwo/core/properties/constraintbehavior.h>
 #include <inviwo/core/properties/property.h>
+#include <inviwo/core/metadata/metadata.h>
 #include <inviwo/core/util/glmcomp.h>
 #include <inviwo/core/util/glmutils.h>
 #include <inviwo/core/util/glmvec.h>
@@ -281,6 +282,16 @@ void OrdinalLikePropertyWidgetQt<Prop, Sem>::updateFromProperty() {
         editors_[i]->setIncrement(util::glmcomp(inc, i));
         editors_[i]->initValue(util::glmcomp(val, i));
     }
+
+    if constexpr (Sem == OrdinalPropertyWidgetQtSemantics::Text ||
+                  Sem == OrdinalPropertyWidgetQtSemantics::Default) {
+        if (const auto* postfix = ordinal_->template getMetaData<StringMetaData>("postfix")) {
+            for (auto* editor : editors_) {
+                auto& widget = dynamic_cast<NumberWidget<BT>&>(*editor);
+                widget.setPostfix(postfix->get());
+            }
+        }
+    }
 }
 
 template <typename Prop, OrdinalPropertyWidgetQtSemantics Sem>
@@ -452,6 +463,13 @@ void OrdinalOptPropertyWidgetQt<T, Sem>::updateFromProperty() {
             editors_[i]->initValueOptional(util::glmcomp(*val, i));
         } else {
             editors_[i]->initValueOptional(std::nullopt);
+        }
+    }
+
+    if (const auto* postfix = ordinal_->template getMetaData<StringMetaData>("postfix")) {
+        for (auto* editor : editors_) {
+            auto& widget = dynamic_cast<NumberWidget<BT>&>(*editor);
+            widget.setPostfix(postfix->get());
         }
     }
 }
