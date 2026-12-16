@@ -41,6 +41,7 @@
 class QPaintEvent;
 class QVBoxLayout;
 class QHBoxLayout;
+class QLabel;
 
 namespace inviwo::animation {
 

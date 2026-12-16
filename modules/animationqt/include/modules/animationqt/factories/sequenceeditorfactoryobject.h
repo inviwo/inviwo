@@ -33,6 +33,8 @@
 #include <memory>
 #include <string>
 
+class QWidget;
+
 namespace inviwo::animation {
 class AnimationManager;
 class KeyframeSequence;
