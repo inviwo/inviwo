@@ -67,6 +67,7 @@ OptionPropertyState<CaptionType> captionTypeState() {
 OptionPropertyState<LabelScale> labelScaleState() {
     return {.options = {{"none", "None", LabelScale::None},
                         {"tens", "Tens", LabelScale::Tens},
+                        {"hundreds", "Hundreds", LabelScale::Hundreds},
                         {"thousands", "Thousands", LabelScale::Thousands}},
             .selectedIndex = 0};
 }
