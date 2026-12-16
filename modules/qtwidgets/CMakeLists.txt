@@ -86,6 +86,7 @@ set(HEADER_FILES
     include/modules/qtwidgets/qtwidgetsmoduledefine.h
     include/modules/qtwidgets/rawdatareaderdialogqt.h
     include/modules/qtwidgets/textlabeloverlay.h
+    include/modules/qtwidgets/tf/resampletf.h
     include/modules/qtwidgets/tf/tfcontrolpointconnection.h
     include/modules/qtwidgets/tf/tfeditorcontrolpoint.h
     include/modules/qtwidgets/tf/tfeditorisovalue.h
@@ -169,6 +170,7 @@ set(SOURCE_FILES
     src/sliderwidgetqt.cpp
     src/syntaxhighlighter.cpp
     src/textlabeloverlay.cpp
+    src/tf/resampletf.cpp
     src/tf/tfcoloredit.cpp
     src/tf/tfcontrolpointconnection.cpp
     src/tf/tfeditor.cpp

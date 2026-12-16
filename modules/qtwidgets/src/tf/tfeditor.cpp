@@ -48,6 +48,7 @@
 #include <modules/qtwidgets/tf/tfeditorisovalue.h>
 #include <modules/qtwidgets/tf/tfeditorprimitive.h>
 #include <modules/qtwidgets/tf/tfpropertyconcept.h>
+#include <modules/qtwidgets/tf/resampletf.h>
 #include <modules/qtwidgets/tf/tfutils.h>
 
 #include <inviwo/core/io/serialization/serializer.h>
@@ -83,6 +84,7 @@
 #include <QTransform>
 #include <QWidget>
 #include <Qt>
+
 #include <fmt/base.h>
 #include <glm/common.hpp>
 #include <glm/vec2.hpp>
@@ -519,6 +521,9 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
         transformMenu->addSeparator();
         const auto* flipPositions = transformMenu->addAction("&Horizontal Flip");
         const auto* interpolateAlpha = transformMenu->addAction("&Interpolate Alpha");
+        transformMenu->addSeparator();
+        auto* resample = transformMenu->addAction("Resample...");
+        auto* editResample = transformMenu->addAction("Edit Resample...");
 
         connect(distributeAlphaEvenly, &QAction::triggered, this, [this]() {
             const NetworkLock lock(concept_->getProperty());
@@ -569,6 +574,33 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
             const NetworkLock lock(concept_->getProperty());
             util::interpolateAlpha(getAllOrSelectedPrimitives());
         });
+
+        if (auto* tfProp = concept_->getTFProperty()) {
+            resample->setEnabled(true);
+            connect(resample, &QAction::triggered, this, [tfProp, e]() {
+                auto* resample = new ResampleTF(*tfProp, e->widget());
+                resample->setWindowModality(Qt::WindowModal);
+                resample->setModal(false);
+                resample->setAttribute(Qt::WA_DeleteOnClose);
+                resample->open();
+            });
+
+            if (auto state = ResampleTF::load(*tfProp)) {
+                editResample->setEnabled(true);
+                connect(editResample, &QAction::triggered, this, [e, tfProp, s = *state]() {
+                    auto* resample = new ResampleTF(s, *tfProp, e->widget());
+                    resample->setWindowModality(Qt::WindowModal);
+                    resample->setModal(false);
+                    resample->setAttribute(Qt::WA_DeleteOnClose);
+                    resample->open();
+                });
+            } else {
+                editResample->setEnabled(false);
+            }
+        } else {
+            resample->setEnabled(false);
+            editResample->setEnabled(false);
+        }
     }
 
     menu.addSeparator();

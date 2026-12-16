@@ -107,6 +107,8 @@ void ColorLineEdit::setColor(dvec4 v, ColorRepresentation rep) {
     updateText();
 }
 
+dvec4 ColorLineEdit::getColor() const { return color_; }
+
 bool ColorLineEdit::hasAlpha() const { return hasAlpha_; }
 
 void ColorLineEdit::setRepresentation(ColorRepresentation rep) {
