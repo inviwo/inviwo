@@ -35,6 +35,7 @@
 #include <inviwo/core/datastructures/bitset.h>
 #include <inviwo/core/io/serialization/serializer.h>
 #include <inviwo/core/io/serialization/deserializer.h>
+#include <inviwo/core/util/exception.h>
 
 #include <span>
 #include <vector>
@@ -217,6 +218,33 @@ TEST(bitset, binarySerialization) {
     BitSet result;
     result.readData(ss);
     EXPECT_EQ(b, result);
+}
+
+TEST(bitset, toBytesFromBytesRoundTrip) {
+    const auto roundTrip = [](const BitSet& b) {
+        const std::vector<std::byte> bytes = b.toBytes();
+        const BitSet result = BitSet::fromBytes(bytes);
+        EXPECT_EQ(b, result);
+    };
+
+    roundTrip(BitSet{});          // empty
+    roundTrip(BitSet{1, 2, 4});   // sparse
+
+    const std::vector<std::uint32_t> scattered = getIndices(200);
+    roundTrip(BitSet(scattered.begin(), scattered.end()));
+
+    BitSet contiguous;
+    contiguous.addRange(0, 1000);
+    roundTrip(contiguous);
+}
+
+TEST(bitset, fromBytesTruncatedBufferThrows) {
+    const auto b = BitSet(getIndices(50).begin(), getIndices(50).end());
+    std::vector<std::byte> bytes = b.toBytes();
+    ASSERT_GT(bytes.size(), 1u);
+    bytes.resize(bytes.size() / 2);
+
+    EXPECT_THROW(BitSet::fromBytes(bytes), Exception);
 }
 
 TEST(bitset, iterators) {

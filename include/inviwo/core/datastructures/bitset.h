@@ -35,6 +35,7 @@
 
 #include <span>
 
+#include <cstddef>
 #include <memory>
 #include <vector>
 #include <array>
@@ -378,6 +379,23 @@ public:
      * @throw Exception
      */
     void readData(std::istream& is);
+
+    /**
+     * Serialize this bitset to a compact portable binary representation, see getSizeInBytes().
+     * Intended for transferring a BitSet over a network or other binary channel without the
+     * overhead of the XML/base64 encoding used by serialize().
+     * @see fromBytes()
+     */
+    std::vector<std::byte> toBytes() const;
+
+    /**
+     * Reconstruct a BitSet from the binary representation produced by toBytes(). The decode is
+     * bounds-checked against the size of \p bytes.
+     *
+     * @throw Exception if \p bytes does not contain a valid, complete encoding
+     * @see toBytes()
+     */
+    static BitSet fromBytes(std::span<const std::byte> bytes);
 
     friend std::ostream& operator<<(std::ostream& os, const BitSet& b) {
         os << b.toString();

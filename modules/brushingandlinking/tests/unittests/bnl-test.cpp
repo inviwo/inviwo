@@ -30,6 +30,7 @@
 #include <inviwo/core/common/inviwoapplication.h>
 #include <inviwo/core/processors/processor.h>
 #include <inviwo/core/network/processornetwork.h>
+#include <inviwo/core/util/exception.h>
 
 #include <modules/brushingandlinking/brushingandlinkingmanager.h>
 #include <modules/brushingandlinking/ports/brushingandlinkingports.h>
@@ -466,6 +467,151 @@ TEST(BnlPropagationTree, SelectFromSiblings) {
     EXPECT_TRUE(snk1.outport.getManager().getSelectedIndices().empty());
     EXPECT_TRUE(src.inport.getManager().getSelectedIndices().empty());
     EXPECT_TRUE(snk2.inport.getManager().getSelectedIndices().empty());
+}
+
+using SyncEvent = BrushingAndLinkingManager::BrushingSyncEvent;
+using SyncOp = BrushingAndLinkingManager::BrushingSyncOp;
+
+TEST(BrushingManagerSync, FiresOnceForDirectSelect) {
+    BrushingAndLinkingInport inport{"in"};
+    BrushingAndLinkingManager bnlManager{&inport};
+
+    int callCount = 0;
+    SyncEvent lastEvent{};
+    const auto handle = bnlManager.onBrushingSync([&](const SyncEvent& e) {
+        ++callCount;
+        lastEvent = e;
+    });
+
+    const BitSet selection{1, 2, 4};
+    bnlManager.select(selection, BrushingTarget::Row);
+
+    EXPECT_EQ(callCount, 1);
+    EXPECT_EQ(lastEvent.op, SyncOp::Brush);
+    EXPECT_EQ(lastEvent.action, BrushingAction::Select);
+    EXPECT_EQ(lastEvent.target, BrushingTarget::Row);
+    ASSERT_NE(lastEvent.indices, nullptr);
+    EXPECT_EQ(*lastEvent.indices, selection);
+    EXPECT_TRUE(lastEvent.source.empty());
+}
+
+TEST(BrushingManagerSync, FiresOnceForClear) {
+    BrushingAndLinkingInport inport{"in"};
+    BrushingAndLinkingManager bnlManager{&inport};
+    bnlManager.select(BitSet{1, 2, 4}, BrushingTarget::Row);
+
+    int callCount = 0;
+    SyncEvent lastEvent{};
+    const auto handle = bnlManager.onBrushingSync([&](const SyncEvent& e) {
+        ++callCount;
+        lastEvent = e;
+    });
+
+    bnlManager.clearSelected(BrushingTarget::Row);
+
+    EXPECT_EQ(callCount, 1);
+    EXPECT_EQ(lastEvent.op, SyncOp::Clear);
+    EXPECT_EQ(lastEvent.action, BrushingAction::Select);
+    EXPECT_EQ(lastEvent.target, BrushingTarget::Row);
+    EXPECT_EQ(lastEvent.indices, nullptr);
+}
+
+TEST(BrushingManagerSync, CarriesFilterSource) {
+    BrushingAndLinkingInport inport{"in"};
+    BrushingAndLinkingManager bnlManager{&inport};
+
+    std::string lastSource;
+    const auto handle = bnlManager.onBrushingSync(
+        [&](const SyncEvent& e) { lastSource = std::string{e.source}; });
+
+    bnlManager.filter(BitSet{3, 5}, BrushingTarget::Row, "mySource");
+
+    EXPECT_EQ(lastSource, "mySource");
+}
+
+TEST(BrushingManagerSync, SupportsMultipleListeners) {
+    BrushingAndLinkingInport inport{"in"};
+    BrushingAndLinkingManager bnlManager{&inport};
+
+    int firstCalls = 0;
+    int secondCalls = 0;
+    const auto h1 = bnlManager.onBrushingSync([&](const SyncEvent&) { ++firstCalls; });
+    const auto h2 = bnlManager.onBrushingSync([&](const SyncEvent&) { ++secondCalls; });
+
+    bnlManager.select(BitSet{1}, BrushingTarget::Row);
+
+    EXPECT_EQ(firstCalls, 1);
+    EXPECT_EQ(secondCalls, 1);
+}
+
+TEST(BrushingManagerSync, StopsAfterHandleDestroyed) {
+    BrushingAndLinkingInport inport{"in"};
+    BrushingAndLinkingManager bnlManager{&inport};
+
+    int calls = 0;
+    {
+        const auto handle = bnlManager.onBrushingSync([&](const SyncEvent&) { ++calls; });
+        bnlManager.select(BitSet{1}, BrushingTarget::Row);
+    }
+    EXPECT_EQ(calls, 1);
+
+    bnlManager.select(BitSet{2}, BrushingTarget::Row);
+    EXPECT_EQ(calls, 1);  // handle destroyed, listener should no longer fire
+}
+
+TEST(BrushingManagerSync, NotFiredWhenFilterWithoutSourceThrows) {
+    BrushingAndLinkingInport inport{"in"};
+    BrushingAndLinkingManager bnlManager{&inport};
+
+    int calls = 0;
+    const auto handle = bnlManager.onBrushingSync([&](const SyncEvent&) { ++calls; });
+
+    EXPECT_THROW(bnlManager.brush(BrushingAction::Filter, BrushingTarget::Row, BitSet{1}, ""),
+                 Exception);
+    EXPECT_EQ(calls, 0);
+}
+
+TEST(BrushingManagerSync, NotFiredWhenClearFilterThrows) {
+    BrushingAndLinkingInport inport{"in"};
+    BrushingAndLinkingManager bnlManager{&inport};
+
+    int calls = 0;
+    const auto handle = bnlManager.onBrushingSync([&](const SyncEvent&) { ++calls; });
+
+    EXPECT_THROW(bnlManager.clearIndices(BrushingAction::Filter, BrushingTarget::Row), Exception);
+    EXPECT_EQ(calls, 0);
+}
+
+TEST(BrushingManagerSync, NotFiredByPropagation) {
+    ProcessorNetwork network{InviwoApplication::getPtr()};
+
+    auto source = createProcessor("source");
+    auto sink = createSink("sink");
+
+    auto& src = *source;
+    auto& snk = *sink;
+
+    network.addProcessor(std::move(source));
+    network.addProcessor(std::move(sink));
+    network.addConnection(&src.outport, &snk.inport);
+
+    int sourceOutportCalls = 0;
+    int sourceInportCalls = 0;
+    int sinkCalls = 0;
+    const auto outHandle =
+        src.outport.getManager().onBrushingSync([&](const SyncEvent&) { ++sourceOutportCalls; });
+    const auto inHandle =
+        src.inport.getManager().onBrushingSync([&](const SyncEvent&) { ++sourceInportCalls; });
+    const auto sinkHandle =
+        snk.inport.getManager().onBrushingSync([&](const SyncEvent&) { ++sinkCalls; });
+
+    // External call happens directly on the sink's inport manager; this should propagate up
+    // through source's outport and inport managers without re-firing their sync dispatchers.
+    snk.inport.getManager().select(BitSet{1, 2, 4}, BrushingTarget::Row);
+
+    EXPECT_EQ(sourceOutportCalls, 0);
+    EXPECT_EQ(sourceInportCalls, 0);
+    EXPECT_EQ(sinkCalls, 1);
 }
 
 }  // namespace inviwo
