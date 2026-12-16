@@ -105,7 +105,10 @@ AnimationController::AnimationController(Animation& animation, AnimationManager&
                       {1000.0, ConstraintBehavior::Immutable}, 1.0,
                       InvalidationLevel::InvalidOutput, PropertySemantics::Text)
     , playbackSpeed("PlaybackSpeed", "Playback Speed (1x)",
-                    util::ordinalScale(1.0, 10.0).set("Speeds up or slows down the playback"_help))
+                    util::ordinalScale(1.0, 10.0)
+                        .set("Speeds up or slows down the playback"_help)
+                        .setMin(0.01)
+                        .setInc(0.1))
     , playMode("PlayMode", "Mode",
                {{"Once", "Play once", PlaybackMode::Once},
                 {"Loop", "Loop animation", PlaybackMode::Loop},
@@ -175,6 +178,8 @@ AnimationController::AnimationController(Animation& animation, AnimationManager&
         timer_.setInterval(std::chrono::duration_cast<std::chrono::milliseconds>(
             Seconds(1.0 / framesPerSecond.get())));
     });
+
+    playbackSpeed.setMetaData<StringMetaData>("postfix", "x");
 
     // Rendering Settings
     renderWindow.readonlyDependsOn(renderWindowMode, [](auto& prop) { return prop.get() == 0; });
