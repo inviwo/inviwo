@@ -69,12 +69,15 @@ struct Update {
 struct Stats {
     bool show = false;
 };
+struct SelectCanvas {
+    std::string identifier;
+};
 }  // namespace command
 
 using SgctCommand =
     std::variant<command::Nop, command::AddProcessor, command::RemoveProcessor,
                  command::AddConnection, command::RemoveConnection, command::AddLink,
-                 command::RemoveLink, command::Update, command::Stats>;
+                 command::RemoveLink, command::Update, command::Stats, command::SelectCanvas>;
 
 namespace util {
 
@@ -102,7 +105,10 @@ inline auto encode(const std::vector<SgctCommand>& commands) -> std::vector<std:
                     sgct::serializeObject(bytes, update.data);
                 },
                 [&](const command::Update& update) { sgct::serializeObject(bytes, update.data); },
-                [&](const command::Stats& stats) { sgct::serializeObject(bytes, stats.show); }},
+                [&](const command::Stats& stats) { sgct::serializeObject(bytes, stats.show); },
+                [&](const command::SelectCanvas& canvas) {
+                    sgct::serializeObject(bytes, canvas.identifier);
+                }},
             command);
     }
     return bytes;
@@ -164,6 +170,12 @@ inline void decode(const std::vector<std::byte>& bytes, std::vector<SgctCommand>
                 bool show = false;
                 sgct::deserializeObject(bytes, pos, show);
                 commands.emplace_back(command::Stats{show});
+                break;
+            }
+            case 9: {  // SelectCanvas
+                std::string identifier;
+                sgct::deserializeObject(bytes, pos, identifier);
+                commands.emplace_back(command::SelectCanvas{std::move(identifier)});
                 break;
             }
             default: {

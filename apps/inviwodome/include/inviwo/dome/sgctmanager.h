@@ -60,7 +60,7 @@ struct SGCTManager : public ProcessorNetworkObserver {
     SGCTManager& operator=(SGCTManager&&) = delete;
     ~SGCTManager();
 
-    CanvasProcessor* getCanvas() { return canvases.empty() ? nullptr : canvases.front(); }
+    CanvasProcessor* getCanvas() const;
     CameraProperty* getCamera() { return cameras.empty() ? nullptr : cameras.front(); }
 
     void setupInteraction(GLFWwindow* win);
@@ -70,6 +70,7 @@ struct SGCTManager : public ProcessorNetworkObserver {
 
     void createShader();
     void copy();
+    void updateCanvas();
 
     virtual void onProcessorNetworkDidAddProcessor(Processor*) override;
     virtual void onProcessorNetworkWillRemoveProcessor(Processor*) override;
