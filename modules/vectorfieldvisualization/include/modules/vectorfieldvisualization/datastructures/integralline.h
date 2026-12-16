@@ -211,6 +211,19 @@ T IntegralLine::getMetaDataAtDistance(std::string md, double d) const {
         Interpolation<TV, double>::linear(static_cast<TV>(*prevMD), static_cast<TV>(*nextMD), x));
 }
 
+constexpr std::string_view format_as(IntegralLine::TerminationReason reason) {
+    switch (reason) {
+        using enum IntegralLine::TerminationReason;
+        case StartPoint:   return "Seed Point";
+        case OutOfBounds:  return "Out of Bounds";
+        case ZeroVelocity: return "Zero Velocity";
+        case Steps:        return "Steps";
+        case Unknown:      return "Unknown";
+    }
+    throw Exception(SourceContext{}, "Got invalid IntegralLine::TerminationReason {}",
+                    static_cast<int>(reason));
+}
+
 IVW_MODULE_VECTORFIELDVISUALIZATION_API std::ostream& operator<<(
     std::ostream& os, IntegralLine::TerminationReason reason);
 
