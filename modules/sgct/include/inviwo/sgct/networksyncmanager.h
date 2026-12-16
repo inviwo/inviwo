@@ -63,6 +63,7 @@ public:
     std::vector<std::byte> getEncodedCommandsAndClear();
 
     void showStats(bool show);
+    void selectCanvas(std::string_view identifier);
 
     void setSettings(const SGCTSettings* settings) { settings_ = settings; }
 

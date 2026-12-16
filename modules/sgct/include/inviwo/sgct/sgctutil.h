@@ -34,7 +34,19 @@
 
 #include <sgct/sgct.h>
 
+#include <span>
+
+namespace inviwo {
+class CanvasProcessor;
+class ProcessorNetwork;
+}
+
 namespace inviwo::util {
+
+IVW_MODULE_SGCT_API bool isSGCTCanvas(const CanvasProcessor& canvas);
+IVW_MODULE_SGCT_API CanvasProcessor* getSGCTCanvas(std::span<CanvasProcessor* const> canvases);
+IVW_MODULE_SGCT_API void selectSGCTCanvas(ProcessorNetwork& network, CanvasProcessor& canvas);
+IVW_MODULE_SGCT_API void clearSGCTCanvas(ProcessorNetwork& network);
 
 inline auto sgctToInviwo(sgct::Log::Level level) -> inviwo::LogLevel {
     switch (level) {

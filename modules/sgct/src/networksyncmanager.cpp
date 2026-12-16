@@ -30,9 +30,11 @@
 #include <inviwo/sgct/networksyncmanager.h>
 
 #include <inviwo/core/processors/processor.h>
+#include <inviwo/core/processors/canvasprocessor.h>
 #include <inviwo/core/network/networkedge.h>
 #include <inviwo/core/network/processornetwork.h>
 #include <inviwo/sgct/io/communication.h>
+#include <inviwo/sgct/sgctutil.h>
 #include <inviwo/core/common/inviwoapplication.h>
 #include <inviwo/core/network/workspacemanager.h>
 #include <inviwo/core/util/rendercontext.h>
@@ -118,6 +120,11 @@ void NetworkSyncServer::onProcessorNetworkDidRemoveLink(const PropertyLink& link
 void NetworkSyncServer::showStats(bool show) {
     const std::scoped_lock lock{commandsMutex_};
     commands_.emplace_back(command::Stats{show});
+}
+
+void NetworkSyncServer::selectCanvas(std::string_view identifier) {
+    const std::scoped_lock lock{commandsMutex_};
+    commands_.emplace_back(command::SelectCanvas{std::string{identifier}});
 }
 
 void NetworkSyncServer::onAboutPropertyChange(Property* property) {
@@ -280,7 +287,21 @@ void NetworkSyncClient::applyCommands(const std::vector<SgctCommand>& commands) 
                                             }
                                             d.deserialize("modified", modifiedProps);
                                         },
-                                        [&](const command::Stats& stats) { onStats(stats.show); }},
+                                        [&](const command::Stats& stats) { onStats(stats.show); },
+                                        [&](const command::SelectCanvas& selection) {
+                                            if (selection.identifier.empty()) {
+                                                util::clearSGCTCanvas(net_);
+                                                return;
+                                            }
+                                            auto* canvas = dynamic_cast<CanvasProcessor*>(
+                                                net_.getProcessorByIdentifier(selection.identifier));
+                                            if (!canvas) {
+                                                throw Exception(SourceContext{},
+                                                                "SGCT canvas '{}' not found",
+                                                                selection.identifier);
+                                            }
+                                            util::selectSGCTCanvas(net_, *canvas);
+                                        }},
 
                        command);
         } catch (const Exception& e) {

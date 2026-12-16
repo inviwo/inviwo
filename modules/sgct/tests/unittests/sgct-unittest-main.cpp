@@ -36,15 +36,123 @@
 
 #include <inviwo/core/util/logcentral.h>
 #include <inviwo/core/util/consolelogger.h>
+#include <inviwo/core/common/inviwoapplication.h>
+#include <inviwo/core/common/coremodulesharedlibrary.h>
+#include <inviwo/core/common/inviwomodulefactoryobject.h>
+#include <inviwo/core/network/processornetwork.h>
+#include <inviwo/core/network/workspacemanager.h>
+#include <inviwo/core/processors/canvasprocessor.h>
+#include <inviwo/core/io/serialization/deserializer.h>
+#include <inviwo/core/io/serialization/serializer.h>
 #include <inviwo/testutil/configurablegtesteventlistener.h>
 #include <inviwo/sgct/io/communication.h>
+#include <inviwo/sgct/networksyncmanager.h>
+#include <inviwo/sgct/sgctmodule.h>
+#include <inviwo/sgct/sgctutil.h>
 
 #include <sgct/config.h>
+
+#include <sstream>
 
 #include <warn/push>
 #include <warn/ignore/all>
 #include <gtest/gtest.h>
 #include <warn/pop>
+
+namespace {
+class TestCanvas : public inviwo::CanvasProcessor {
+public:
+    using CanvasProcessor::CanvasProcessor;
+    virtual const inviwo::ProcessorInfo& getProcessorInfo() const override {
+        static const inviwo::ProcessorInfo info{"org.inviwo.TestCanvas", "Test Canvas", "Test",
+                                                 inviwo::CodeState::Experimental, inviwo::Tags::CPU};
+        return info;
+    }
+};
+}  // namespace
+
+TEST(SGCT, CanvasSelectionAndSynchronization) {
+    inviwo::InviwoApplication app{"SGCT canvas test"};
+    std::vector<std::unique_ptr<inviwo::InviwoModuleFactoryObject>> modules;
+    modules.emplace_back(inviwo::createInviwoCore());
+    app.registerModules(std::move(modules));
+
+    inviwo::ProcessorNetwork network{&app};
+    inviwo::NetworkSyncServer server{network};
+    inviwo::NetworkSyncClient client{network};
+    auto first = std::make_shared<TestCanvas>(&app);
+    auto second = std::make_shared<TestCanvas>(&app);
+    first->setIdentifier("first");
+    second->setIdentifier("second");
+    network.addProcessor(first);
+    network.addProcessor(second);
+    server.clearCommands();
+
+    std::vector<inviwo::CanvasProcessor*> canvases{first.get(), second.get()};
+    EXPECT_EQ(inviwo::util::getSGCTCanvas({}), nullptr);
+    EXPECT_EQ(inviwo::util::getSGCTCanvas(canvases), first.get());
+    EXPECT_FALSE(inviwo::util::isSGCTCanvas(*first));
+    EXPECT_FALSE(inviwo::util::isSGCTCanvas(*second));
+    inviwo::util::selectSGCTCanvas(network, *second);
+    EXPECT_FALSE(inviwo::util::isSGCTCanvas(*first));
+    EXPECT_TRUE(inviwo::util::isSGCTCanvas(*second));
+    EXPECT_EQ(inviwo::util::getSGCTCanvas(canvases), second.get());
+    EXPECT_EQ(inviwo::util::getSGCTCanvas(std::span{canvases}.first(1)), first.get());
+
+    inviwo::Serializer serializer{""};
+    serializer.serialize("canvas", *second);
+    std::stringstream stream;
+    serializer.writeFile(stream);
+    TestCanvas restored{&app};
+    auto deserializer = app.getWorkspaceManager()->createWorkspaceDeserializer(stream, "");
+    deserializer.deserialize("canvas", restored);
+    EXPECT_TRUE(inviwo::util::isSGCTCanvas(restored));
+    EXPECT_THROW(inviwo::util::selectSGCTCanvas(network, restored), inviwo::Exception);
+
+    server.selectCanvas("first");
+    std::vector<inviwo::SgctCommand> commands;
+    inviwo::util::decode(server.getEncodedCommandsAndClear(), commands);
+    client.applyCommands(commands);
+    EXPECT_TRUE(inviwo::util::isSGCTCanvas(*first));
+    EXPECT_FALSE(inviwo::util::isSGCTCanvas(*second));
+    EXPECT_EQ(inviwo::util::getSGCTCanvas(canvases), first.get());
+
+    server.selectCanvas("");
+    commands.clear();
+    inviwo::util::decode(server.getEncodedCommandsAndClear(), commands);
+    client.applyCommands(commands);
+    EXPECT_FALSE(inviwo::util::isSGCTCanvas(*first));
+    EXPECT_EQ(inviwo::util::getSGCTCanvas(canvases), first.get());
+}
+
+TEST(SGCT, CanvasSelectionWorkspaceUndo) {
+    inviwo::InviwoApplication app{"SGCT workspace test"};
+    std::vector<std::unique_ptr<inviwo::InviwoModuleFactoryObject>> modules;
+    modules.emplace_back(inviwo::createInviwoCore());
+    app.registerModules(std::move(modules));
+    inviwo::SGCTModule module{&app};
+    auto& network = *app.getProcessorNetwork();
+    auto first = std::make_shared<TestCanvas>(&app);
+    auto second = std::make_shared<TestCanvas>(&app);
+    first->setIdentifier("first");
+    second->setIdentifier("second");
+    network.addProcessor(first);
+    network.addProcessor(second);
+
+    auto& workspace = *app.getWorkspaceManager();
+    const auto rethrow = [](inviwo::SourceContext) { throw; };
+    std::pmr::string unselected;
+    workspace.save(unselected, "", rethrow, inviwo::WorkspaceSaveMode::Undo);
+    inviwo::util::selectSGCTCanvas(network, *second);
+    std::pmr::string selected;
+    workspace.save(selected, "", rethrow, inviwo::WorkspaceSaveMode::Undo);
+
+    workspace.load(unselected, "", rethrow, inviwo::WorkspaceSaveMode::Undo);
+    EXPECT_FALSE(inviwo::util::isSGCTCanvas(*second));
+    workspace.load(selected, "", rethrow, inviwo::WorkspaceSaveMode::Undo);
+    EXPECT_TRUE(inviwo::util::isSGCTCanvas(*second));
+    EXPECT_FALSE(inviwo::util::isSGCTCanvas(*first));
+}
 
 TEST(SGCT, CommandRoundTrip) {
     const std::vector<inviwo::SgctCommand> commands{
@@ -57,6 +165,7 @@ TEST(SGCT, CommandRoundTrip) {
         inviwo::command::RemoveLink{"link"},
         inviwo::command::Update{"property"},
         inviwo::command::Stats{true},
+        inviwo::command::SelectCanvas{"canvas2"},
     };
     std::vector<inviwo::SgctCommand> decoded;
     inviwo::util::decode(inviwo::util::encode(commands), decoded);
@@ -70,6 +179,7 @@ TEST(SGCT, CommandRoundTrip) {
     EXPECT_EQ(std::get<inviwo::command::RemoveLink>(decoded[5]).data, "link");
     EXPECT_EQ(std::get<inviwo::command::Update>(decoded[6]).data, "property");
     EXPECT_TRUE(std::get<inviwo::command::Stats>(decoded[7]).show);
+    EXPECT_EQ(std::get<inviwo::command::SelectCanvas>(decoded[8]).identifier, "canvas2");
 }
 
 TEST(SGCT, LegacyClusterConfiguration) {
