@@ -57,7 +57,6 @@ MainAnimation::MainAnimation(InviwoApplication* app, Animation& animation,
     });
     app->addModuleAction({.name = "Add Key Frame",
                           .group = "Animation",
-                          .state = ModuleAction::State::Enabled,
                           .callback = addKeyframeHandle_});
 
     addSequenceHandle_ = std::make_shared<std::function<void(Property&)>>([this](Property& p) {
@@ -65,7 +64,6 @@ MainAnimation::MainAnimation(InviwoApplication* app, Animation& animation,
     });
     app->addModuleAction({.name = "Add Sequence",
                           .group = "Animation",
-                          .state = ModuleAction::State::Enabled,
                           .callback = addSequenceHandle_});
 
     animationControllerClearHandle_ =

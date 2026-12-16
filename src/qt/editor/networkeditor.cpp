@@ -30,6 +30,7 @@
 #include <inviwo/qt/editor/networkeditor.h>
 
 #include <inviwo/core/common/inviwoapplication.h>
+#include <inviwo/core/common/moduleaction.h>
 
 #include <inviwo/core/interaction/events/keyboardevent.h>
 #include <inviwo/core/io/serialization/deserializer.h>
@@ -106,6 +107,10 @@
 #include <QInputDialog>
 
 #include <fmt/std.h>
+
+#include <functional>
+#include <map>
+#include <vector>
 
 namespace inviwo {
 
@@ -835,6 +840,33 @@ void NetworkEditor::addProcessorMenuItems(QMenu& menu, ProcessorGraphicsItem* pr
                      .web = QApplication::keyboardModifiers().testFlag(Qt::ControlModifier),
                      .manager = &mainWindow_->getInviwoApplication()->getModuleManager()});
             }));
+
+    using ActionAndState =
+        std::pair<std::reference_wrapper<const ModuleAction>, ModuleAction::State>;
+    std::map<std::string, std::vector<ActionAndState>> groupedActions;
+    for (const auto& action : mainWindow_->getInviwoApplication()->getModuleActions()) {
+        if (action.type() == ModuleAction::Type::Processor && !action.expired()) {
+            const auto state = action.state(*processor->getProcessor());
+            if (state != ModuleAction::State::Unavailable) {
+                groupedActions[action.group].emplace_back(std::cref(action), state);
+            }
+        }
+    }
+    if (!groupedActions.empty()) menu.addSeparator();
+    for (const auto& [group, actions] : groupedActions) {
+        auto* submenu = menu.addMenu(utilqt::toQString(group));
+        for (const auto& [actionRef, state] : actions) {
+            const ModuleAction& moduleAction = actionRef;
+            auto* action = submenu->addAction(utilqt::toQString(moduleAction.name));
+            action->setDisabled(state == ModuleAction::State::Disabled);
+            connect(action, &QAction::triggered, this,
+                    util::exceptionGuarded([processor, moduleAction]() {
+                        if (auto callback = moduleAction.get<ModuleAction::Type::Processor>()) {
+                            (*callback)(*processor->getProcessor());
+                        }
+                    }));
+        }
+    }
 }
 
 void NetworkEditor::addCompositeMenuItems(

@@ -280,19 +280,23 @@ std::unique_ptr<QMimeData> PropertyWidgetQt::getPropertyMimeData() const {
 int PropertyWidgetQt::getSpacing() const { return utilqt::emToPx(this, spacingEm); }
 
 void PropertyWidgetQt::addModuleMenuActions(QMenu* menu, InviwoApplication* app) {
-    std::map<std::string, std::vector<std::reference_wrapper<const ModuleAction>>>
-        groupedModuleActions;
+    using ActionAndState = std::pair<std::reference_wrapper<const ModuleAction>, ModuleAction::State>;
+    std::map<std::string, std::vector<ActionAndState>> groupedModuleActions;
     for (auto& moduleAction : app->getModuleActions()) {
-        if (moduleAction.type() == ModuleAction::Type::Property && !moduleAction.expired()) {
-            groupedModuleActions[moduleAction.group].push_back(std::ref(moduleAction));
+        if (property_ && moduleAction.type() == ModuleAction::Type::Property &&
+            !moduleAction.expired()) {
+            const auto state = moduleAction.state(*property_);
+            if (state != ModuleAction::State::Unavailable) {
+                groupedModuleActions[moduleAction.group].emplace_back(std::cref(moduleAction), state);
+            }
         }
     }
 
     for (const auto& [group, actions] : groupedModuleActions) {
         auto* submenu = menu->addMenu(QString::fromStdString(group));
-        for (const auto& moduleAction : actions) {
+        for (const auto& [moduleAction, state] : actions) {
             auto* action = submenu->addAction(utilqt::toQString(moduleAction.get().name));
-            action->setDisabled(moduleAction.get().state == ModuleAction::State::Disabled);
+            action->setDisabled(state == ModuleAction::State::Disabled);
             connect(action, &QAction::triggered, this,
                     [this, ma = moduleAction.get()](bool /*checked*/) {
                         if (property_) {
