@@ -91,18 +91,30 @@ std::unique_ptr<OptionKeyframe> OptionTrack::createKeyframe(Seconds time) const 
 
 std::unique_ptr<OptionKeyframe> OptionTrack::createKeyframe(const BaseOptionProperty* property,
                                                             Seconds time) const {
+    if (!property || property->getSelectedIndex() >= property->size()) {
+        throw Exception(SourceContext{},
+                        "Cannot create an option keyframe without a selected option");
+    }
     return std::make_unique<OptionKeyframe>(time, property->getSelectedIndex());
 }
 
 void OptionTrack::setPropertyFromKeyframe(Property* dstProperty, const Keyframe* keyframe) const {
     auto prop = dynamic_cast<BaseOptionProperty*>(dstProperty);
     IVW_ASSERT(prop, "Invalid Property type");
-    prop->setSelectedIndex(static_cast<const OptionKeyframe*>(keyframe)->getIndex());
+    const auto index = static_cast<const OptionKeyframe*>(keyframe)->getIndex();
+    if (index >= prop->size() || !prop->setSelectedIndex(index)) {
+        throw Exception(SourceContext{}, "Option keyframe index {} is invalid for property '{}'",
+                        index, prop->getPath());
+    }
 }
 
 void OptionTrack::setKeyframeFromProperty(const Property* srcProperty, Keyframe* keyframe) {
     auto prop = dynamic_cast<const BaseOptionProperty*>(srcProperty);
     IVW_ASSERT(prop, "Invalid Property type");
+    if (prop->getSelectedIndex() >= prop->size()) {
+        throw Exception(SourceContext{},
+                        "Cannot update an option keyframe without a selected option");
+    }
     static_cast<OptionKeyframe*>(keyframe)->setIndex(prop->getSelectedIndex());
 }
 
@@ -129,7 +141,11 @@ AnimationTimeState OptionTrack::operator()(Seconds from, Seconds to, AnimationSt
         if (to < seq1.getLastTime()) {  // case 2a
             size_t index = property_->getSelectedIndex();
             seq1(from, to, index);
-            property_->setSelectedIndex(index);
+            if (index >= property_->size() || !property_->setSelectedIndex(index)) {
+                throw Exception(SourceContext{},
+                                "Option keyframe index {} is invalid for property '{}'", index,
+                                property_->getPath());
+            }
         } else {  // case 2b
             if (from < seq1.getLastTime()) {
                 // We came from before the previous key

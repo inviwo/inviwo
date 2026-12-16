@@ -41,6 +41,7 @@
 #include <inviwo/core/properties/fileproperty.h>
 #include <inviwo/core/properties/isovalueproperty.h>
 #include <inviwo/core/properties/minmaxproperty.h>
+#include <inviwo/core/properties/optionproperty.h>
 #include <inviwo/core/properties/ordinalproperty.h>
 #include <inviwo/core/properties/ordinalrefproperty.h>
 #include <inviwo/core/properties/property.h>
@@ -161,6 +162,16 @@ AnimationModule::AnimationModule(InviwoApplication* app)
     // types.
     registerTrack<OptionTrack>();
 
+    // Keep value-based tracks available for deserializing existing animations. New tracks use
+    // OptionTrack via the factory fallback instead of a property-to-track connection.
+    util::for_each_type<std::tuple<float, double, int, unsigned int, size_t, std::string>>{}(
+        [&]<typename T>() {
+            using PropertyType = OptionProperty<T>;
+            using Key = ValueKeyframe<T>;
+            registerTrack<PropertyTrack<PropertyType, Key>>();
+            interpolationHelper<PropertyType, ConstantInterpolation<Key>>();
+        });
+
     // Camera property
     propertyHelper<CameraProperty, CameraKeyframe>();
     interpolationHelper<CameraProperty, CameraSphericalInterpolation>();
@@ -270,31 +281,6 @@ bool AnimationModule::Converter::convert(TxElement* root) {
                      xml::Kind::property("org.inviwo.DoubleProperty")},
                     "type", "org.inviwo.DoubleProperty", "org.inviwo.DoubleRefProperty");
             }
-            [[fallthrough]];
-        }
-        case 3: {
-            // OptionProperties are now animated with the index-based OptionTrack instead of a
-            // value-based PropertyTrack registered per value type. The old keyframes stored the
-            // selected value, which cannot be converted to an index without the list of options.
-            // Remove the old option-property tracks so that loading does not fail; the user has to
-            // recreate them.
-            constexpr std::string_view oldOptionTrackPrefix =
-                "org.inviwo.animation.PropertyTrack.for.org.inviwo.OptionProperty";
-            xml::visitMatchingNodesRecursive(
-                root, xml::ElementMatcher{"tracks", {}}, [&](TxElement* tracks) {
-                    std::vector<TxElement*> toRemove;
-                    for (TiXmlElement* track = tracks->FirstChildElement("track"); track;
-                         track = track->NextSiblingElement("track")) {
-                        if (const auto type = track->Attribute("type");
-                            type && type->starts_with(oldOptionTrackPrefix)) {
-                            toRemove.push_back(track);
-                        }
-                    }
-                    for (auto* track : toRemove) {
-                        tracks->RemoveChild(track);
-                        res |= true;
-                    }
-                });
             [[fallthrough]];
         }
         default:

@@ -62,6 +62,8 @@ set(SOURCE_FILES
 )
 ivw_group("Source Files" ${SOURCE_FILES})
 
+ivw_add_unittest(${CMAKE_CURRENT_SOURCE_DIR}/tests/unittests/optioneditor-test.cpp)
+
 # Add some qt specific things
 qt_add_resources(QRC_FILE "${CMAKE_CURRENT_SOURCE_DIR}/resources/animation.qrc")
 source_group("Resource Files" FILES ${CMAKE_CURRENT_SOURCE_DIR}/resources/animation.qrc ${QRC_FILE})

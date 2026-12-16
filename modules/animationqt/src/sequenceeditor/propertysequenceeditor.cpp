@@ -32,6 +32,7 @@
 #include <inviwo/core/algorithm/easing.h>
 #include <inviwo/core/common/factoryutil.h>
 #include <inviwo/core/properties/cameraproperty.h>
+#include <inviwo/core/properties/optionproperty.h>
 #include <inviwo/core/properties/property.h>
 #include <inviwo/core/properties/propertywidgetfactory.h>
 #include <inviwo/core/util/logcentral.h>
@@ -42,6 +43,7 @@
 #include <modules/animation/datastructures/keyframe.h>
 #include <modules/animation/datastructures/keyframeobserver.h>
 #include <modules/animation/datastructures/keyframesequence.h>
+#include <modules/animation/datastructures/optiontrack.h>
 #include <modules/animation/datastructures/propertytrack.h>
 #include <modules/animation/datastructures/track.h>
 #include <modules/animation/datastructures/valuekeyframesequence.h>
@@ -52,6 +54,7 @@
 #include <modules/qtwidgets/editablelabelqt.h>
 #include <modules/qtwidgets/inviwoqtutils.h>
 #include <modules/qtwidgets/properties/collapsiblegroupboxwidgetqt.h>
+#include <modules/qtwidgets/properties/optionpropertywidgetqt.h>
 #include <modules/qtwidgets/properties/propertywidgetqt.h>
 #include <modules/qtwidgets/numberwidget.h>
 
@@ -101,8 +104,14 @@ public:
         });
         property_->setOwner(nullptr);
 
-        auto propWidget = util::getPropertyWidgetFactory()->create(property_.get());
-        propertyWidget_ = util::dynamic_unique_ptr_cast<PropertyWidgetQt>(std::move(propWidget));
+        if (dynamic_cast<OptionTrack*>(&parent->getTrack())) {
+            propertyWidget_ = std::make_unique<OptionPropertyWidgetQt>(
+                &dynamic_cast<BaseOptionProperty&>(*property_));
+        } else {
+            auto propWidget = util::getPropertyWidgetFactory()->create(property_.get());
+            propertyWidget_ =
+                util::dynamic_unique_ptr_cast<PropertyWidgetQt>(std::move(propWidget));
+        }
         if (!propertyWidget_) {
             throw Exception{SourceContext{}, "Failed to create property widget for '{}'",
                             property_->getClassIdentifier()};
@@ -129,7 +138,7 @@ public:
         layout->addWidget(propertyWidget_.get());
 
         // Per-keyframe easing controls
-        if (baseKeyframe_) {
+        if (baseKeyframe_ && !dynamic_cast<OptionTrack*>(&parent->getTrack())) {
 
             easingOut_ = new QComboBox();
             easingIn_ = new QComboBox();
@@ -231,39 +240,47 @@ private:
 
 PropertySequenceEditor::PropertySequenceEditor(KeyframeSequence& sequence, Track& track,
                                                AnimationManager& manager, QWidget* parent)
-    : SequenceEditorWidget(sequence, track, manager, parent), interpolation_(new QComboBox()) {
+    : SequenceEditorWidget(sequence, track, manager, parent) {
 
-    auto& valseq = dynamic_cast<ValueKeyframeSequence&>(sequence);
-    for (auto* interpObj : valseq.getSupportedInterpolations(manager.getInterpolationFactory())) {
-        auto ip = interpObj->create(nullptr);
-        interpolation_->addItem(utilqt::toQString(ip->getDisplayName()),
-                                QVariant(utilqt::toQString(ip->getClassIdentifier())));
-        if (valseq.getInterpolation().getClassIdentifier() == ip->getClassIdentifier()) {
-            interpolation_->setCurrentIndex(interpolation_->count() - 1);
-        }
-    }
-
-    connect(interpolation_, &QComboBox::currentIndexChanged, this, [this, &valseq, &manager](int) {
-        const auto id = utilqt::fromQString(interpolation_->currentData().toString());
-        valseq.setInterpolation(manager.getInterpolationFactory().create(id));
-    });
-
-    widgets_ = std::make_unique<CollapsibleGroupBoxWidgetQt>(nullptr, &valseq.getInterpolation(),
-                                                             "Settings", false);
-
-    for (auto* prop : valseq.getInterpolation().getProperties()) {
-        widgets_->addProperty(prop);
-    }
+    auto* layout = makeLayout();
+    layout->addWidget(makeTitle(fmt::format("Track: {}", track_.getName())));
 
     for (size_t i = 0; i < sequence_.size(); i++) {
         onKeyframeAdded(&sequence_[i], &sequence_);
     }
-
-    auto* layout = makeLayout();
-    layout->addWidget(makeTitle(fmt::format("Track: {}", track_.getName())));
     layout->addWidget(makeKeyframesWidget());
-    layout->addLayout(makeRow(this, "Interpolation", interpolation_));
-    layout->addWidget(widgets_.get());
+
+    if (auto* valseq = dynamic_cast<ValueKeyframeSequence*>(&sequence)) {
+        interpolation_ = new QComboBox();
+        for (auto* interpObj :
+             valseq->getSupportedInterpolations(manager.getInterpolationFactory())) {
+            auto ip = interpObj->create(nullptr);
+            interpolation_->addItem(utilqt::toQString(ip->getDisplayName()),
+                                    QVariant(utilqt::toQString(ip->getClassIdentifier())));
+            if (valseq->getInterpolation().getClassIdentifier() == ip->getClassIdentifier()) {
+                interpolation_->setCurrentIndex(interpolation_->count() - 1);
+            }
+        }
+
+        connect(interpolation_, &QComboBox::currentIndexChanged, this,
+                [this, valseq, &manager](int) {
+                    const auto id = utilqt::fromQString(interpolation_->currentData().toString());
+                    valseq->setInterpolation(manager.getInterpolationFactory().create(id));
+                });
+
+        widgets_ = std::make_unique<CollapsibleGroupBoxWidgetQt>(
+            nullptr, &valseq->getInterpolation(), "Settings", false);
+        for (auto* prop : valseq->getInterpolation().getProperties()) {
+            widgets_->addProperty(prop);
+        }
+
+        layout->addLayout(makeRow(this, "Interpolation", interpolation_));
+        layout->addWidget(widgets_.get());
+    } else if (!dynamic_cast<OptionTrack*>(&track)) {
+        delete layout;
+        throw Exception{SourceContext{}, "Unsupported property keyframe sequence"};
+    }
+
     setLayout(layout);
 
     updateVisibility();

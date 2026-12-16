@@ -66,6 +66,8 @@ class Track;
  * types.
  *
  * The index is held constant between keyframes since option properties only have discrete states.
+ * Changing the order of options changes the states selected by existing keyframes. A keyframe
+ * whose index is no longer available reports an error when evaluated.
  *
  * @see BaseOptionProperty
  * @see OptionKeyframe

@@ -244,9 +244,7 @@ AnimationQtModule::AnimationQtModule(InviwoApplication* app)
     registerTrackToWidgetMap(CallbackTrack::classIdentifier(),
                              PropertyTrackWidgetQt::classIdentifier());
 
-    // A single OptionTrack handles all OptionProperty<T> regardless of the value type T. It derives
-    // from BasePropertyTrack and exposes a BaseOptionProperty, so it reuses the generic property
-    // track widget and sequence editor.
+    // The property sequence editor also supports discrete option sequences.
     registerTrackToWidgetMap(OptionTrack::classIdentifier(),
                              PropertyTrackWidgetQt::classIdentifier());
 
