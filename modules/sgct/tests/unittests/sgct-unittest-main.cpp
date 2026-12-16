@@ -49,6 +49,10 @@
 #include <inviwo/sgct/networksyncmanager.h>
 #include <inviwo/sgct/sgctmodule.h>
 #include <inviwo/sgct/sgctutil.h>
+#include <inviwo/core/datastructures/bitset.h>
+#include <modules/brushingandlinking/brushingandlinkingmanager.h>
+#include <modules/brushingandlinking/datastructures/brushingaction.h>
+#include <modules/brushingandlinking/ports/brushingandlinkingports.h>
 
 #include <sgct/config.h>
 
@@ -68,6 +72,23 @@ public:
                                                  inviwo::CodeState::Experimental, inviwo::Tags::CPU};
         return info;
     }
+};
+
+class TestBnlProcessor : public inviwo::Processor {
+public:
+    explicit TestBnlProcessor(std::string_view identifier)
+        : inviwo::Processor{identifier, identifier}, inport{"in"}, outport{"out"} {
+        addPort(inport);
+        addPort(outport);
+    }
+    virtual const inviwo::ProcessorInfo& getProcessorInfo() const override {
+        static const inviwo::ProcessorInfo info{"org.inviwo.TestBnlProcessor", "Test BnL", "Test",
+                                                 inviwo::CodeState::Experimental, inviwo::Tags::CPU};
+        return info;
+    }
+
+    inviwo::BrushingAndLinkingInport inport;
+    inviwo::BrushingAndLinkingOutport outport;
 };
 }  // namespace
 
@@ -166,6 +187,9 @@ TEST(SGCT, CommandRoundTrip) {
         inviwo::command::Update{"property"},
         inviwo::command::Stats{true},
         inviwo::command::SelectCanvas{"canvas2"},
+        inviwo::command::Brush{"proc.port", 1, "row", "mySource",
+                               {std::byte{1}, std::byte{2}, std::byte{3}}},
+        inviwo::command::ClearBrush{"proc.port", 1, "row"},
     };
     std::vector<inviwo::SgctCommand> decoded;
     inviwo::util::decode(inviwo::util::encode(commands), decoded);
@@ -180,6 +204,138 @@ TEST(SGCT, CommandRoundTrip) {
     EXPECT_EQ(std::get<inviwo::command::Update>(decoded[6]).data, "property");
     EXPECT_TRUE(std::get<inviwo::command::Stats>(decoded[7]).show);
     EXPECT_EQ(std::get<inviwo::command::SelectCanvas>(decoded[8]).identifier, "canvas2");
+
+    const auto& brush = std::get<inviwo::command::Brush>(decoded[9]);
+    EXPECT_EQ(brush.managerPath, "proc.port");
+    EXPECT_EQ(brush.action, 1);
+    EXPECT_EQ(brush.target, "row");
+    EXPECT_EQ(brush.source, "mySource");
+    EXPECT_EQ(brush.bitmap, (std::vector<std::byte>{std::byte{1}, std::byte{2}, std::byte{3}}));
+
+    const auto& clear = std::get<inviwo::command::ClearBrush>(decoded[10]);
+    EXPECT_EQ(clear.managerPath, "proc.port");
+    EXPECT_EQ(clear.action, 1);
+    EXPECT_EQ(clear.target, "row");
+}
+
+TEST(SGCT, BrushingSyncServerEmitsCommand) {
+    inviwo::InviwoApplication app{"SGCT brush server test"};
+    std::vector<std::unique_ptr<inviwo::InviwoModuleFactoryObject>> modules;
+    modules.emplace_back(inviwo::createInviwoCore());
+    app.registerModules(std::move(modules));
+
+    inviwo::ProcessorNetwork network{&app};
+    inviwo::NetworkSyncServer server{network};
+    auto proc = std::make_shared<TestBnlProcessor>("proc");
+    network.addProcessor(proc);
+    server.clearCommands();
+
+    const inviwo::BitSet selection{1, 2, 4};
+    proc->inport.select(selection, inviwo::BrushingTarget::Row);
+
+    std::vector<inviwo::SgctCommand> commands;
+    inviwo::util::decode(server.getEncodedCommandsAndClear(), commands);
+
+    ASSERT_EQ(commands.size(), 1u);
+    const auto& brush = std::get<inviwo::command::Brush>(commands[0]);
+    EXPECT_EQ(brush.managerPath, "proc.in");
+    EXPECT_EQ(brush.action, static_cast<int>(inviwo::BrushingAction::Select));
+    EXPECT_EQ(brush.target, inviwo::BrushingTarget::Row.getString());
+    EXPECT_TRUE(brush.source.empty());
+    EXPECT_EQ(inviwo::BitSet::fromBytes(brush.bitmap), selection);
+
+    // clearing selection produces a ClearBrush command
+    proc->inport.getManager().clearSelected(inviwo::BrushingTarget::Row);
+    commands.clear();
+    inviwo::util::decode(server.getEncodedCommandsAndClear(), commands);
+    ASSERT_EQ(commands.size(), 1u);
+    const auto& clear = std::get<inviwo::command::ClearBrush>(commands[0]);
+    EXPECT_EQ(clear.managerPath, "proc.in");
+    EXPECT_EQ(clear.action, static_cast<int>(inviwo::BrushingAction::Select));
+    EXPECT_EQ(clear.target, inviwo::BrushingTarget::Row.getString());
+
+    // removing the processor stops further sync; drain the resulting RemoveProcessor command
+    // first so it does not get mistaken for leftover brushing sync.
+    network.removeProcessor(proc.get());
+    server.clearCommands();
+
+    proc->inport.getManager().select(selection, inviwo::BrushingTarget::Row);
+    commands.clear();
+    inviwo::util::decode(server.getEncodedCommandsAndClear(), commands);
+    EXPECT_TRUE(commands.empty());
+}
+
+TEST(SGCT, BrushingSyncClientAppliesCommand) {
+    inviwo::InviwoApplication app{"SGCT brush client test"};
+    std::vector<std::unique_ptr<inviwo::InviwoModuleFactoryObject>> modules;
+    modules.emplace_back(inviwo::createInviwoCore());
+    app.registerModules(std::move(modules));
+
+    inviwo::ProcessorNetwork network{&app};
+    inviwo::NetworkSyncClient client{network};
+    auto proc = std::make_shared<TestBnlProcessor>("proc");
+    network.addProcessor(proc);
+
+    const inviwo::BitSet selection{1, 2, 4};
+    const std::vector<inviwo::SgctCommand> commands{inviwo::command::Brush{
+        "proc.in", static_cast<int>(inviwo::BrushingAction::Select),
+        std::string{inviwo::BrushingTarget::Row.getString()}, "", selection.toBytes()}};
+    client.applyCommands(commands);
+
+    EXPECT_EQ(proc->inport.getSelectedIndices(inviwo::BrushingTarget::Row), selection);
+
+    const std::vector<inviwo::SgctCommand> clearCommands{inviwo::command::ClearBrush{
+        "proc.in", static_cast<int>(inviwo::BrushingAction::Select),
+        std::string{inviwo::BrushingTarget::Row.getString()}}};
+    client.applyCommands(clearCommands);
+
+    EXPECT_TRUE(proc->inport.getSelectedIndices(inviwo::BrushingTarget::Row).empty());
+}
+
+TEST(SGCT, BrushingSyncClientHandlesUnknownPortGracefully) {
+    inviwo::InviwoApplication app{"SGCT brush unknown port test"};
+    std::vector<std::unique_ptr<inviwo::InviwoModuleFactoryObject>> modules;
+    modules.emplace_back(inviwo::createInviwoCore());
+    app.registerModules(std::move(modules));
+
+    inviwo::ProcessorNetwork network{&app};
+    inviwo::NetworkSyncClient client{network};
+
+    const std::vector<inviwo::SgctCommand> commands{
+        inviwo::command::Brush{"missing.port", 1, "row", "", {}}};
+    EXPECT_NO_THROW(client.applyCommands(commands));
+}
+
+TEST(SGCT, BrushingSyncEndToEndOnSharedNetwork) {
+    inviwo::InviwoApplication app{"SGCT brush end-to-end test"};
+    std::vector<std::unique_ptr<inviwo::InviwoModuleFactoryObject>> modules;
+    modules.emplace_back(inviwo::createInviwoCore());
+    app.registerModules(std::move(modules));
+
+    inviwo::ProcessorNetwork network{&app};
+    inviwo::NetworkSyncServer server{network};
+    inviwo::NetworkSyncClient client{network};
+    auto proc = std::make_shared<TestBnlProcessor>("proc");
+    network.addProcessor(proc);
+    server.clearCommands();
+
+    const inviwo::BitSet selection{3, 7, 9};
+    proc->outport.getManager().select(selection, inviwo::BrushingTarget::Row);
+
+    std::vector<inviwo::SgctCommand> commands;
+    inviwo::util::decode(server.getEncodedCommandsAndClear(), commands);
+    client.applyCommands(commands);
+
+    EXPECT_EQ(proc->outport.getManager().getSelectedIndices(inviwo::BrushingTarget::Row),
+              selection);
+
+    proc->outport.getManager().clearSelected(inviwo::BrushingTarget::Row);
+    commands.clear();
+    inviwo::util::decode(server.getEncodedCommandsAndClear(), commands);
+    client.applyCommands(commands);
+
+    EXPECT_TRUE(
+        proc->outport.getManager().getSelectedIndices(inviwo::BrushingTarget::Row).empty());
 }
 
 TEST(SGCT, LegacyClusterConfiguration) {

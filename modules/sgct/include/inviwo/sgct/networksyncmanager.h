@@ -32,15 +32,18 @@
 
 #include <inviwo/core/network/processornetworkobserver.h>
 #include <inviwo/core/processors/processorobserver.h>
+#include <inviwo/core/util/dispatcher.h>
 #include <inviwo/sgct/io/communication.h>
 
 #include <inviwo/sgct/sgctsettings.h>
+#include <modules/brushingandlinking/brushingandlinkingmanager.h>
 
 #include <iostream>
 #include <vector>
 #include <functional>
 #include <string_view>
 #include <mutex>
+#include <unordered_map>
 
 namespace inviwo {
 
@@ -78,6 +81,10 @@ private:
     virtual void onAboutPropertyChange(Property*) override;
 
     void collectPropertyChanges();
+    //! Registers onBrushingSync listeners for every BrushingAndLinking in-/outport of \p
+    //! processor so that externally triggered brushing operations are turned into
+    //! command::Brush/command::ClearBrush commands.
+    void observeBrushingManagers(Processor* processor);
 
     std::mutex modifiedMutex_;
     std::vector<Property*> modified_;
@@ -86,6 +93,10 @@ private:
     std::vector<SgctCommand> commands_;
     ProcessorNetwork& net_;
     const SGCTSettings* settings_;
+    std::unordered_map<Processor*,
+                       std::vector<DispatcherHandle<
+                           void(const BrushingAndLinkingManager::BrushingSyncEvent&)>>>
+        brushingSyncHandles_;
 };
 
 class IVW_MODULE_SGCT_API NetworkSyncClient {
