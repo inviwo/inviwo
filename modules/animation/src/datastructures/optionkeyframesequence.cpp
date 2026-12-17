@@ -49,8 +49,8 @@ OptionKeyframeSequence* OptionKeyframeSequence::clone() const {
 
 void OptionKeyframeSequence::operator()(Seconds, Seconds to, size_t& index) const {
     // 'it' will be the first keyframe with a time larger than 'to'.
-    auto it = std::ranges::upper_bound(
-        keyframes_, to, [](const auto& time, const auto& key) { return time < key->getTime(); });
+    auto it = std::ranges::upper_bound(keyframes_, to, std::ranges::less{},
+                                       [](const auto& key) { return key->getTime(); });
 
     if (it == keyframes_.begin()) {
         index = (*it)->getIndex();

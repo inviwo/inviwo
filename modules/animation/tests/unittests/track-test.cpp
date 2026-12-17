@@ -639,10 +639,6 @@ OptionPropertyInt makeOptionProperty() {
         "option", "Option", {{"a", "A", 10}, {"b", "B", 20}, {"c", "C", 30}, {"d", "D", 40}}, 0};
 }
 
-}  // namespace
-
-namespace {
-
 struct OptionTestProcessor : Processor {
     inline static const ProcessorInfo processorInfo_{
         "org.inviwo.animation.OptionTestProcessor",
@@ -652,15 +648,15 @@ struct OptionTestProcessor : Processor {
         Tags::CPU,
     };
 
+    virtual const ProcessorInfo& getProcessorInfo() const override { return processorInfo_; }
+    OptionTestProcessor(std::string_view id, std::string_view name) : Processor{id, name} {
+        addProperty(option);
+    }
+    OptionPropertyInt option{
+        "option", "Option", {{"a", "A", 10}, {"b", "B", 20}, {"c", "C", 30}}, 0};
+};
+
 }  // namespace
-virtual const ProcessorInfo& getProcessorInfo() const override {
-    return processorInfo_;
-}
-OptionTestProcessor(std::string_view id, std::string_view name) : Processor{id, name} {
-    addProperty(option);
-}
-OptionPropertyInt option{"option", "Option", {{"a", "A", 10}, {"b", "B", 20}, {"c", "C", 30}}, 0};
-};  // namespace
 
 TEST(OptionTrackTests, IndexAnimation) {
     auto option = makeOptionProperty();

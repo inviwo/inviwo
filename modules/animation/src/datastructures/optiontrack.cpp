@@ -129,8 +129,8 @@ AnimationTimeState OptionTrack::operator()(Seconds from, Seconds to, AnimationSt
     if (!this->isEnabled() || this->empty()) return {.time = to, .state = state};
 
     // 'it' will be the first seq. with a first time larger then 'to'.
-    auto it =
-        std::ranges::upper_bound(this, to, [](const auto& a, const auto& b) { return a < b; });
+    auto it = std::ranges::upper_bound(*this, to, std::ranges::less{},
+                                       [](const auto& seq) { return seq.getFirstTime(); });
 
     if (it == this->begin()) {
         if (from > it->getFirstTime()) {  // case 1
