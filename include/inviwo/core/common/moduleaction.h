@@ -35,34 +35,48 @@
 #include <inviwo/core/ports/port.h>
 #include <inviwo/core/processors/processor.h>
 #include <inviwo/core/processors/processorwidget.h>
+#include <inviwo/core/network/processornetwork.h>
 
 #include <cstdint>
 #include <string>
 #include <functional>
 #include <memory>
-#include <cstdint>
 #include <variant>
 
 namespace inviwo {
 
 /**
- * A Module can register ModuleAction with the InviwoApplication. These action will the
- * Be added a some places, for example as property widget context menu options.
+ * A Module can register ModuleAction with the InviwoApplication. These actions are added in
+ * various places, for example as property widget context menu options. Network actions
+ * are, for example, shown in an "Action" menu in the menu bar of the Inviwo editor.
  */
 struct IVW_CORE_API ModuleAction {
-    enum class Type : std::uint8_t { Property, Port, Processor, ProcessorWidget };
-    enum class State : std::uint8_t { Default = 0, Enabled = 1, Disabled = 2, Custom = 3 };
+    enum class Type : std::uint8_t { Property, Port, Processor, ProcessorWidget, Network };
+    enum class State : std::uint8_t { Enabled, Disabled, Unavailable };
 
     std::string name;
     std::string group;
-    State state = State::Disabled;
     std::variant<std::weak_ptr<std::function<void(Property&)>>,
                  std::weak_ptr<std::function<void(Port&)>>,
                  std::weak_ptr<std::function<void(Processor&)>>,
-                 std::weak_ptr<std::function<void(ProcessorWidget&)>>>
+                 std::weak_ptr<std::function<void(ProcessorWidget&)>>,
+                 std::weak_ptr<std::function<void(ProcessorNetwork&)>>>
         callback;
 
+    // When omitted, the action is enabled. Unavailable actions are omitted from menus.
+    // The callback type must match the action type.
+    std::variant<std::monostate, std::function<State(const Property&)>,
+                 std::function<State(const Port&)>, std::function<State(const Processor&)>,
+                 std::function<State(const ProcessorWidget&)>,
+                 std::function<State(const ProcessorNetwork&)>>
+        stateCallback;
+
     constexpr Type type() const { return static_cast<Type>(callback.index()); }
+    State state(const Property& object) const { return getState(object); }
+    State state(const Port& object) const { return getState(object); }
+    State state(const Processor& object) const { return getState(object); }
+    State state(const ProcessorWidget& object) const { return getState(object); }
+    State state(const ProcessorNetwork& object) const { return getState(object); }
     bool expired() const {
         return std::visit([&](const auto& item) { return item.expired(); }, callback);
     }
@@ -74,6 +88,13 @@ struct IVW_CORE_API ModuleAction {
             }
         }
         return nullptr;
+    }
+
+private:
+    template <typename T>
+    State getState(const T& object) const {
+        if (std::holds_alternative<std::monostate>(stateCallback)) return State::Enabled;
+        return std::get<std::function<State(const T&)>>(stateCallback)(object);
     }
 };
 

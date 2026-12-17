@@ -299,6 +299,12 @@ QMenu::separator {
     border-top: 0.125em groove #383838;
     margin-left: 1.5675em;
 }
+QMenu::right-arrow {
+   image: url(:/svgicons/arrow-right-enabled.svg);
+}
+QMenu::right-arrow::disabled {
+   image: url(:/svgicons/arrow-right-disabled.svg);
+}
 
 /************************ 
 QScrollBar 

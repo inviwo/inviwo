@@ -33,6 +33,7 @@
 #include <warn/pop>
 
 #include <inviwo/core/common/inviwoapplication.h>
+#include <inviwo/core/common/moduleaction.h>
 
 #include <inviwo/core/processors/processor.h>
 #include <inviwo/core/network/processornetwork.h>
@@ -605,6 +606,55 @@ TEST(NetworkEvaluator, UpwardsPropertyLinkWithError) {
         EXPECT_EQ(throwCount[&prc], 0);
         EXPECT_EQ(throwCount[&snk], 6);
     }
+}
+
+TEST(ModuleAction, StateDefaultsToEnabled) {
+    const IntProperty property{"property", "Property"};
+    const ModuleAction action{};
+
+    EXPECT_EQ(action.state(property), ModuleAction::State::Enabled);
+}
+
+TEST(ModuleAction, StateCallbackReceivesObjectAndIsReevaluated) {
+    IntProperty property{"property", "Property"};
+    auto result = ModuleAction::State::Enabled;
+    const ModuleAction action{.name = "Property action",
+                              .group = "",
+                              .callback = {},
+                              .stateCallback = [&](const Property& p) {
+                                  EXPECT_EQ(&p, &property);
+                                  return result;
+                              }};
+
+    EXPECT_EQ(action.state(property), ModuleAction::State::Enabled);
+    result = ModuleAction::State::Disabled;
+    EXPECT_EQ(action.state(property), ModuleAction::State::Disabled);
+    result = ModuleAction::State::Unavailable;
+    EXPECT_EQ(action.state(property), ModuleAction::State::Unavailable);
+}
+
+TEST(ModuleAction, NetworkStateCallbackReceivesNetwork) {
+    ProcessorNetwork network{InviwoApplication::getPtr()};
+    const ModuleAction action{.name = "Network action",
+                              .group = "",
+                              .callback = {},
+                              .stateCallback = [&](const ProcessorNetwork& n) {
+                                  EXPECT_EQ(&n, &network);
+                                  return ModuleAction::State::Disabled;
+                              }};
+
+    EXPECT_EQ(action.state(network), ModuleAction::State::Disabled);
+}
+
+TEST(ModuleAction, MismatchedStateCallbackFails) {
+    const IntProperty property{"property", "Property"};
+    const ModuleAction action{
+        .name = "Network action",
+        .group = "",
+        .callback = {},
+        .stateCallback = [](const ProcessorNetwork&) { return ModuleAction::State::Enabled; }};
+
+    EXPECT_THROW(action.state(property), std::bad_variant_access);
 }
 
 }  // namespace inviwo
