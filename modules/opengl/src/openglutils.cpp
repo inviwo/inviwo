@@ -31,8 +31,10 @@
 
 #include <inviwo/core/datastructures/image/imagetypes.h>
 #include <inviwo/core/util/glmvec.h>
+#include <inviwo/core/util/exception.h>
 #include <inviwo/core/util/moveonlyvalue.h>
 #include <inviwo/core/util/sourcecontext.h>
+#include <inviwo/core/util/raiiutils.h>
 #include <modules/opengl/openglexception.h>
 #include <modules/opengl/texture/textureunit.h>
 
@@ -116,6 +118,31 @@ SwizzleMask convertSwizzleMaskFromGL(const std::array<GLint, 4>& maskGL) {
     SwizzleMask mask;
     std::ranges::transform(maskGL, mask.begin(), convertFromGL);
     return mask;
+}
+
+void fenceSync() {
+    auto* syncObj = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!syncObj) {
+        throw Exception{"OpenGL glFenceSync failed"};
+    }
+    const util::OnScopeExit onExit{[syncObj]() { glDeleteSync(syncObj); }};
+
+    const GLuint64 timeoutInNanoSec = 50'000'000;  // 50ms
+
+    auto res = glClientWaitSync(syncObj, GL_SYNC_FLUSH_COMMANDS_BIT, timeoutInNanoSec);
+    while (res == GL_TIMEOUT_EXPIRED) {
+        res = glClientWaitSync(syncObj, GL_SYNC_FLUSH_COMMANDS_BIT, timeoutInNanoSec);
+    }
+    switch (res) {
+        case GL_WAIT_FAILED: throw Exception{"Error syncing with OpenGL 'GL_WAIT_FAILED'"}; break;
+        case GL_ALREADY_SIGNALED:  // No queue to wait for
+            [[fallthrough]];
+        case GL_TIMEOUT_EXPIRED:  // Handled above
+            [[fallthrough]];
+        case GL_CONDITION_SATISFIED:  // Queue done.
+            [[fallthrough]];
+        default: break;
+    }
 }
 
 PolygonModeState& PolygonModeState::operator=(PolygonModeState&& that) {
