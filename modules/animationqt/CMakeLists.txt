@@ -70,6 +70,17 @@ source_group("Resource Files" FILES ${CMAKE_CURRENT_SOURCE_DIR}/resources/animat
 
 # Create module
 ivw_create_module(QT ${SOURCE_FILES} ${HEADER_FILES} ${QRC_FILE})
+if(TARGET inviwo-unittests-animationqt)
+    if(NOT TARGET Qt6::QOffscreenIntegrationPlugin)
+        message(FATAL_ERROR "The animation Qt unit test requires Qt's offscreen platform plugin.")
+    endif()
+    qt_import_plugins(inviwo-unittests-animationqt INCLUDE Qt6::QOffscreenIntegrationPlugin)
+    get_target_property(offscreen_plugin_type Qt6::QOffscreenIntegrationPlugin TYPE)
+    if(NOT offscreen_plugin_type STREQUAL "STATIC_LIBRARY")
+        set_tests_properties(inviwo-unittests-animationqt PROPERTIES ENVIRONMENT
+            "QT_QPA_PLATFORM_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::QOffscreenIntegrationPlugin>")
+    endif()
+endif()
 target_link_libraries(inviwo-module-animationqt PUBLIC 
     Qt6::Core 
     Qt6::Gui
