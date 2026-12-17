@@ -280,14 +280,16 @@ std::unique_ptr<QMimeData> PropertyWidgetQt::getPropertyMimeData() const {
 int PropertyWidgetQt::getSpacing() const { return utilqt::emToPx(this, spacingEm); }
 
 void PropertyWidgetQt::addModuleMenuActions(QMenu* menu, InviwoApplication* app) {
-    using ActionAndState = std::pair<std::reference_wrapper<const ModuleAction>, ModuleAction::State>;
+    using ActionAndState =
+        std::pair<std::reference_wrapper<const ModuleAction>, ModuleAction::State>;
     std::map<std::string, std::vector<ActionAndState>> groupedModuleActions;
     for (auto& moduleAction : app->getModuleActions()) {
         if (property_ && moduleAction.type() == ModuleAction::Type::Property &&
             !moduleAction.expired()) {
             const auto state = moduleAction.state(*property_);
             if (state != ModuleAction::State::Unavailable) {
-                groupedModuleActions[moduleAction.group].emplace_back(std::cref(moduleAction), state);
+                groupedModuleActions[moduleAction.group].emplace_back(std::cref(moduleAction),
+                                                                      state);
             }
         }
     }
@@ -399,9 +401,9 @@ void PropertyWidgetQt::addPresetMenuActions(QMenu* menu, InviwoApplication* app)
                 case PropertyPresetType::Property:
                     presetManager->clearPropertyPresets(property);
                     break;
-                case PropertyPresetType::Workspace: presetManager->clearWorkspacePresets(); break;
+                case PropertyPresetType::Workspace:   presetManager->clearWorkspacePresets(); break;
                 case PropertyPresetType::Application: break;
-                default: return;
+                default:                              return;
             }
         };
         std::array<PropertyPresetType, 3> types = {PropertyPresetType::Property,

@@ -609,7 +609,7 @@ TEST(NetworkEvaluator, UpwardsPropertyLinkWithError) {
 }
 
 TEST(ModuleAction, StateDefaultsToEnabled) {
-    IntProperty property{"property", "Property"};
+    const IntProperty property{"property", "Property"};
     const ModuleAction action{};
 
     EXPECT_EQ(action.state(property), ModuleAction::State::Enabled);
@@ -618,10 +618,13 @@ TEST(ModuleAction, StateDefaultsToEnabled) {
 TEST(ModuleAction, StateCallbackReceivesObjectAndIsReevaluated) {
     IntProperty property{"property", "Property"};
     auto result = ModuleAction::State::Enabled;
-    const ModuleAction action{.stateCallback = [&](const Property& p) {
-        EXPECT_EQ(&p, &property);
-        return result;
-    }};
+    const ModuleAction action{.name = "Property action",
+                              .group = "",
+                              .callback = {},
+                              .stateCallback = [&](const Property& p) {
+                                  EXPECT_EQ(&p, &property);
+                                  return result;
+                              }};
 
     EXPECT_EQ(action.state(property), ModuleAction::State::Enabled);
     result = ModuleAction::State::Disabled;
@@ -632,17 +635,23 @@ TEST(ModuleAction, StateCallbackReceivesObjectAndIsReevaluated) {
 
 TEST(ModuleAction, NetworkStateCallbackReceivesNetwork) {
     ProcessorNetwork network{InviwoApplication::getPtr()};
-    const ModuleAction action{.stateCallback = [&](const ProcessorNetwork& n) {
-        EXPECT_EQ(&n, &network);
-        return ModuleAction::State::Disabled;
-    }};
+    const ModuleAction action{.name = "Network action",
+                              .group = "",
+                              .callback = {},
+                              .stateCallback = [&](const ProcessorNetwork& n) {
+                                  EXPECT_EQ(&n, &network);
+                                  return ModuleAction::State::Disabled;
+                              }};
 
     EXPECT_EQ(action.state(network), ModuleAction::State::Disabled);
 }
 
 TEST(ModuleAction, MismatchedStateCallbackFails) {
-    IntProperty property{"property", "Property"};
+    const IntProperty property{"property", "Property"};
     const ModuleAction action{
+        .name = "Network action",
+        .group = "",
+        .callback = {},
         .stateCallback = [](const ProcessorNetwork&) { return ModuleAction::State::Enabled; }};
 
     EXPECT_THROW(action.state(property), std::bad_variant_access);

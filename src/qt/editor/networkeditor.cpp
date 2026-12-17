@@ -704,6 +704,7 @@ void NetworkEditor::editLabel(std::string_view type, const std::function<std::st
     }
 }
 
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 void NetworkEditor::addProcessorMenuItems(QMenu& menu, ProcessorGraphicsItem* processor) {
     if (auto* widget = processor->getProcessor()->getProcessorWidget()) {
         QAction* showAction = menu.addAction(tr("&Show Widget"));

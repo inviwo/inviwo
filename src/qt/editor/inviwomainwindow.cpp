@@ -1114,7 +1114,7 @@ void InviwoMainWindow::addActions() {  // NOLINT
                 std::pair<std::reference_wrapper<const ModuleAction>, ModuleAction::State>;
             std::map<std::string, std::vector<ActionAndState>> groupedModuleActions;
             auto* network = app_->getProcessorNetwork();
-            for (auto& moduleAction : app_->getModuleActions()) {
+            for (const auto& moduleAction : app_->getModuleActions()) {
                 if (network && moduleAction.type() == ModuleAction::Type::Network &&
                     !moduleAction.expired()) {
                     const auto state = moduleAction.state(*network);

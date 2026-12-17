@@ -46,8 +46,8 @@
 namespace inviwo {
 
 /**
- * A Module can register ModuleAction with the InviwoApplication. These action will the
- * Be added a some places, for example as property widget context menu options. Network actions
+ * A Module can register ModuleAction with the InviwoApplication. These actions are added in
+ * various places, for example as property widget context menu options. Network actions
  * are, for example, shown in an "Action" menu in the menu bar of the Inviwo editor.
  */
 struct IVW_CORE_API ModuleAction {
