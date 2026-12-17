@@ -104,6 +104,11 @@ AnimationController::AnimationController(Animation& animation, AnimationManager&
                       {0.001, ConstraintBehavior::Immutable},
                       {1000.0, ConstraintBehavior::Immutable}, 1.0,
                       InvalidationLevel::InvalidOutput, PropertySemantics::Text)
+    , playbackSpeed("PlaybackSpeed", "Playback Speed (1x)",
+                    util::ordinalScale(1.0, 10.0)
+                        .set("Speeds up or slows down the playback"_help)
+                        .setMin(0.01)
+                        .setInc(0.1))
     , playMode("PlayMode", "Mode",
                {{"Once", "Play once", PlaybackMode::Once},
                 {"Loop", "Loop animation", PlaybackMode::Loop},
@@ -166,13 +171,15 @@ AnimationController::AnimationController(Animation& animation, AnimationManager&
     // Play Settings
     playWindow.readonlyDependsOn(playWindowMode, [](auto& prop) { return prop.get() == 0; });
 
-    playOptions.addProperties(playWindowMode, playWindow, framesPerSecond, playMode);
+    playOptions.addProperties(playWindowMode, playWindow, framesPerSecond, playbackSpeed, playMode);
     playOptions.setCollapsed(true);
 
     framesPerSecond.onChange([this]() {
-        timer_.setInterval(
-            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::abs(deltaTime())));
+        timer_.setInterval(std::chrono::duration_cast<std::chrono::milliseconds>(
+            Seconds(1.0 / framesPerSecond.get())));
     });
+
+    playbackSpeed.setMetaData<StringMetaData>("postfix", "x");
 
     // Rendering Settings
     renderWindow.readonlyDependsOn(renderWindowMode, [](auto& prop) { return prop.get() == 0; });
@@ -521,9 +528,9 @@ void AnimationController::setPlaybackDirection(PlaybackDirection newDirection) {
 
 Seconds AnimationController::deltaTime() const {
     if (direction_ == PlaybackDirection::Forward) {
-        return Seconds{1.0 / framesPerSecond.get()};
+        return Seconds{playbackSpeed.get() / framesPerSecond.get()};
     } else {
-        return Seconds{-1.0 / framesPerSecond.get()};
+        return Seconds{-playbackSpeed.get() / framesPerSecond.get()};
     }
 }
 

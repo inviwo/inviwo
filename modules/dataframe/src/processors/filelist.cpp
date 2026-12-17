@@ -29,6 +29,7 @@
 
 #include <inviwo/dataframe/processors/filelist.h>
 #include <inviwo/core/util/raiiutils.h>
+#include <inviwo/core/util/filesystem.h>
 #include <inviwo/core/common/inviwoapplication.h>
 #include <inviwo/core/network/processornetwork.h>
 
@@ -65,6 +66,18 @@ struct fmt::formatter<std::filesystem::file_time_type, char> {
 };
 
 namespace inviwo {
+
+namespace {
+
+std::optional<std::string_view> toOpt(const StringProperty& prop) {
+    if (prop.get().empty()) {
+        return std::nullopt;
+    } else {
+        return prop.get();
+    }
+}
+
+}  // namespace
 
 // The Class Identifier has to be globally unique. Use a reverse DNS naming scheme
 const ProcessorInfo FileList::processorInfo_{
@@ -111,6 +124,8 @@ FileList::FileList()
     selected_.setReadOnly(true);
     highlight_.setReadOnly(true);
 
+    isSink_.setUpdate([]() { return true; });
+
     bnlOutport_.getManager().setParent(&bnlInport_.getManager());
     bnlOutport_.getManager().onBrush([this](BrushingAction action, const BrushingTarget& target,
                                             const BitSet& indices,
@@ -142,6 +157,19 @@ FileList::FileList()
         bnlOutport_.getManager().brush(BrushingAction::Highlight, BrushingTarget::Row,
                                        {highlightIndex_.get()});
     });
+
+    isReady_.setUpdate([this]() -> ProcessorStatus {
+        if (directory_.get().empty()) {
+            return {ProcessorStatus::NotReady, "No folder selected"};
+        }
+        if (auto file =
+                filesystem::getFilesInFolder(directory_.get(), toOpt(filter_), std::nullopt)) {
+            return ProcessorStatus::Ready;
+        } else {
+            return {ProcessorStatus::Error, file.error()};
+        }
+    });
+    directory_.onChange([this]() { isReady_.update(); });
 }
 
 FileList::~FileList() { running_ = false; }

@@ -80,7 +80,7 @@ constexpr auto rangeView(const LinearRange& range) {
 }
 
 constexpr LabelingAlgorithm defaultLabeling = LabelingAlgorithm::Matplotlib;
-constexpr std::string_view defaultFormat = "{:.1f}";
+constexpr std::string_view defaultFormat = "{:.3g}";
 
 // set of nice numbers suggested by Talbot et al. for their labeling (Extended Wilkinson)
 constexpr std::array stepsTalbot = {1.0, 5.0, 2.0, 2.5, 4.0, 3.0};
