@@ -45,11 +45,10 @@
 
 #include <algorithm>
 #include <iterator>
+#include <ranges>
 #include <vector>
 
-namespace inviwo {
-
-namespace animation {
+namespace inviwo::animation {
 
 OptionTrack::OptionTrack(ProcessorNetwork* net)
     : BaseTrack<OptionKeyframeSequence>{"", 100}, property_{nullptr}, network_{net} {}
@@ -75,7 +74,7 @@ const BaseOptionProperty* OptionTrack::getProperty() const { return property_; }
 BaseOptionProperty* OptionTrack::getProperty() { return property_; }
 
 void OptionTrack::setProperty(Property* property) {
-    if (auto prop = dynamic_cast<BaseOptionProperty*>(property)) {
+    if (auto* prop = dynamic_cast<BaseOptionProperty*>(property)) {
         property_ = prop;
         this->setName(property_->getDisplayName());
     } else {
@@ -90,7 +89,7 @@ std::unique_ptr<OptionKeyframe> OptionTrack::createKeyframe(Seconds time) const 
 }
 
 std::unique_ptr<OptionKeyframe> OptionTrack::createKeyframe(const BaseOptionProperty* property,
-                                                            Seconds time) const {
+                                                            Seconds time) {
     if (!property || property->getSelectedIndex() >= property->size()) {
         throw Exception(SourceContext{},
                         "Cannot create an option keyframe without a selected option");
@@ -99,9 +98,11 @@ std::unique_ptr<OptionKeyframe> OptionTrack::createKeyframe(const BaseOptionProp
 }
 
 void OptionTrack::setPropertyFromKeyframe(Property* dstProperty, const Keyframe* keyframe) const {
-    auto prop = dynamic_cast<BaseOptionProperty*>(dstProperty);
+    auto* prop = dynamic_cast<BaseOptionProperty*>(dstProperty);
     IVW_ASSERT(prop, "Invalid Property type");
-    const auto index = static_cast<const OptionKeyframe*>(keyframe)->getIndex();
+    const auto* optionKeyframe = dynamic_cast<const OptionKeyframe*>(keyframe);
+    IVW_ASSERT(optionKeyframe, "Invalid Keyframe type");
+    const auto index = optionKeyframe->getIndex();
     if (index >= prop->size() || !prop->setSelectedIndex(index)) {
         throw Exception(SourceContext{}, "Option keyframe index {} is invalid for property '{}'",
                         index, prop->getPath());
@@ -109,7 +110,7 @@ void OptionTrack::setPropertyFromKeyframe(Property* dstProperty, const Keyframe*
 }
 
 void OptionTrack::setKeyframeFromProperty(const Property* srcProperty, Keyframe* keyframe) {
-    auto prop = dynamic_cast<const BaseOptionProperty*>(srcProperty);
+    const auto* prop = dynamic_cast<const BaseOptionProperty*>(srcProperty);
     IVW_ASSERT(prop, "Invalid Property type");
     if (prop->getSelectedIndex() >= prop->size()) {
         throw Exception(SourceContext{},
@@ -125,18 +126,18 @@ void OptionTrack::setKeyframeFromProperty(const Property* srcProperty, Keyframe*
  *           |-case 2a---|-case 2b---|
  */
 AnimationTimeState OptionTrack::operator()(Seconds from, Seconds to, AnimationState state) const {
-    if (!this->isEnabled() || this->empty()) return {to, state};
+    if (!this->isEnabled() || this->empty()) return {.time = to, .state = state};
 
     // 'it' will be the first seq. with a first time larger then 'to'.
-    auto it = std::upper_bound(this->begin(), this->end(), to,
-                               [](const auto& a, const auto& b) { return a < b; });
+    auto it =
+        std::ranges::upper_bound(this, to, [](const auto& a, const auto& b) { return a < b; });
 
     if (it == this->begin()) {
         if (from > it->getFirstTime()) {  // case 1
             setPropertyFromKeyframe(property_, &(it->getFirst()));
         }
     } else {  // case 2
-        auto& seq1 = *std::prev(it);
+        const auto& seq1 = *std::prev(it);
 
         if (to < seq1.getLastTime()) {  // case 2a
             size_t index = property_->getSelectedIndex();
@@ -157,12 +158,12 @@ AnimationTimeState OptionTrack::operator()(Seconds from, Seconds to, AnimationSt
             // we moved in an unmarked region, do nothing.
         }
     }
-    return {to, state};
+    return {.time = to, .state = state};
 }
 
 OptionKeyframe* OptionTrack::addKeyFrameUsingPropertyValue(const Property* property, Seconds time,
                                                            std::unique_ptr<Interpolation>) {
-    auto prop = dynamic_cast<const BaseOptionProperty*>(property);
+    const auto* prop = dynamic_cast<const BaseOptionProperty*>(property);
     if (!prop) {
         throw Exception(SourceContext{}, "Cannot add key frame from property type '{}' for '{}'.",
                         (property ? property->getClassIdentifier() : "null"),
@@ -172,11 +173,12 @@ OptionKeyframe* OptionTrack::addKeyFrameUsingPropertyValue(const Property* prope
         std::vector<std::unique_ptr<OptionKeyframe>> keys;
         keys.push_back(createKeyframe(prop, time));
         auto sequence = std::make_unique<OptionKeyframeSequence>(std::move(keys));
-        if (auto se = this->add(std::move(sequence))) {
+        if (auto* se = this->add(std::move(sequence))) {
             return &se->getFirst();
         }
     } else {
-        return static_cast<OptionKeyframe*>(this->addToClosestSequence(createKeyframe(prop, time)));
+        return dynamic_cast<OptionKeyframe*>(
+            this->addToClosestSequence(createKeyframe(prop, time)));
     }
     return nullptr;
 }
@@ -215,6 +217,4 @@ void OptionTrack::deserialize(Deserializer& d) {
     }
 }
 
-}  // namespace animation
-
-}  // namespace inviwo
+}  // namespace inviwo::animation

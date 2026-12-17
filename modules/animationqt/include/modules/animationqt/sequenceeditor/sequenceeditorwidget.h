@@ -36,6 +36,7 @@
 
 #include <unordered_map>
 
+#include <QLabel>
 #include <QWidget>
 
 class QPaintEvent;

@@ -54,10 +54,12 @@ public:
     using value_type = size_t;  ///< make it possible to use with BaseKeyframeSequence
 
     OptionKeyframe() = default;
-    OptionKeyframe(Seconds time);
+    explicit OptionKeyframe(Seconds time);
     OptionKeyframe(Seconds time, size_t index);
     OptionKeyframe(const OptionKeyframe& rhs) = default;
     OptionKeyframe& operator=(const OptionKeyframe& that);
+    OptionKeyframe(OptionKeyframe&&) = default;
+    OptionKeyframe& operator=(OptionKeyframe&&) = default;
     virtual ~OptionKeyframe() = default;
 
     virtual OptionKeyframe* clone() const override;

@@ -61,6 +61,7 @@ public:
     // AnimationControllerObserver overload
     void onAnimationChanged(AnimationController*, Animation* oldAnim, Animation* newAnim) override;
 
+protected:
     // Drag and drop event
     virtual void dragEnterEvent(QDragEnterEvent* event) override;
     virtual void dragLeaveEvent(QDragLeaveEvent* event) override;

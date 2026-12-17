@@ -200,8 +200,10 @@ void AnimationLabelViewQt::dragEnterEvent(QDragEnterEvent* event) {
     event->setAccepted(source != nullptr && source->getProperty() != nullptr &&
                        source->getProperty()->getOwner()->getProcessor() != nullptr);
 }
-void AnimationLabelViewQt::dragLeaveEvent(QDragLeaveEvent* event) {}
-void AnimationLabelViewQt::dragMoveEvent(QDragMoveEvent* event) {}
+void AnimationLabelViewQt::dragLeaveEvent(QDragLeaveEvent* event) {
+    QListView::dragLeaveEvent(event);
+}
+void AnimationLabelViewQt::dragMoveEvent(QDragMoveEvent* event) { QListView::dragMoveEvent(event); }
 void AnimationLabelViewQt::dropEvent(QDropEvent* event) {
     if (auto* source = dynamic_cast<PropertyWidget*>(event->source())) {
         if (event->modifiers() & Qt::ControlModifier) {

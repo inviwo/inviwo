@@ -151,7 +151,7 @@ AnimationController::AnimationController(Animation& animation, AnimationManager&
           [this]() {
               animation_->add(std::make_unique<InvalidationTrack>(app_->getProcessorNetwork()));
           })
-    , settings{"settigs", "Settings"}
+    , settings{"settings", "Settings"}
     , parentWidget{"parentWidget", "Parent Widget"}
     , animation_(&animation)
     , manager_{&manager}

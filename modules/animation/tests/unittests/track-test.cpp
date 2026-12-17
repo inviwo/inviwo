@@ -641,6 +641,8 @@ OptionPropertyInt makeOptionProperty() {
 
 }  // namespace
 
+namespace {
+
 struct OptionTestProcessor : Processor {
     inline static const ProcessorInfo processorInfo_{
         "org.inviwo.animation.OptionTestProcessor",
@@ -649,13 +651,16 @@ struct OptionTestProcessor : Processor {
         CodeState::Stable,
         Tags::CPU,
     };
-    virtual const ProcessorInfo& getProcessorInfo() const override { return processorInfo_; }
-    OptionTestProcessor(std::string_view id, std::string_view name) : Processor{id, name} {
-        addProperty(option);
-    }
-    OptionPropertyInt option{
-        "option", "Option", {{"a", "A", 10}, {"b", "B", 20}, {"c", "C", 30}}, 0};
-};
+
+}  // namespace
+virtual const ProcessorInfo& getProcessorInfo() const override {
+    return processorInfo_;
+}
+OptionTestProcessor(std::string_view id, std::string_view name) : Processor{id, name} {
+    addProperty(option);
+}
+OptionPropertyInt option{"option", "Option", {{"a", "A", 10}, {"b", "B", 20}, {"c", "C", 30}}, 0};
+};  // namespace
 
 TEST(OptionTrackTests, IndexAnimation) {
     auto option = makeOptionProperty();
@@ -701,8 +706,8 @@ TEST(OptionTrackTests, AddKeyFrameUsingPropertyValue) {
     ASSERT_EQ(1u, track.size());
     ASSERT_EQ(2u, track[0].size());
 
-    EXPECT_EQ(2u, static_cast<const OptionKeyframe&>(track[0][0]).getIndex());
-    EXPECT_EQ(1u, static_cast<const OptionKeyframe&>(track[0][1]).getIndex());
+    EXPECT_EQ(2u, dynamic_cast<const OptionKeyframe&>(track[0][0]).getIndex());
+    EXPECT_EQ(1u, dynamic_cast<const OptionKeyframe&>(track[0][1]).getIndex());
 }
 
 TEST(OptionTrackTests, EditKeyframeUsingPropertyClone) {
@@ -820,7 +825,7 @@ TEST(OptionTrackTests, SerializationTest) {
         TrackFactoryObjectTemplate<OptionTrack> optionTFO;
         trackFactory.registerObject(&optionTFO);
 
-        auto proc = static_cast<OptionTestProcessor*>(
+        auto* proc = dynamic_cast<OptionTestProcessor*>(
             net.addProcessor(std::make_unique<OptionTestProcessor>("option", "Option")));
 
         std::vector<std::unique_ptr<OptionKeyframe>> keys;
@@ -858,11 +863,11 @@ TEST(OptionTrackTests, SerializationTest) {
     }
 
     ASSERT_EQ(1u, animation2.size());
-    auto& track2 = static_cast<OptionTrack&>(animation2[0]);
+    auto& track2 = dynamic_cast<OptionTrack&>(animation2[0]);
     ASSERT_EQ(1u, track2.size());
     ASSERT_EQ(2u, track2[0].size());
-    EXPECT_EQ(0u, static_cast<const OptionKeyframe&>(track2[0][0]).getIndex());
-    EXPECT_EQ(2u, static_cast<const OptionKeyframe&>(track2[0][1]).getIndex());
+    EXPECT_EQ(0u, dynamic_cast<const OptionKeyframe&>(track2[0][0]).getIndex());
+    EXPECT_EQ(2u, dynamic_cast<const OptionKeyframe&>(track2[0][1]).getIndex());
 
     auto& option2 = net2.getProcessorsByType<OptionTestProcessor>().front()->option;
     animation2(Seconds{0.0}, Seconds{2.5}, AnimationState::Playing);

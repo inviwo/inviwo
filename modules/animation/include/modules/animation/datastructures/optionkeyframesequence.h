@@ -38,9 +38,7 @@
 #include <memory>
 #include <vector>
 
-namespace inviwo {
-
-namespace animation {
+namespace inviwo::animation {
 
 /**
  * KeyframeSequence for a BaseOptionProperty. The selected index is held constant between keyframes,
@@ -52,12 +50,14 @@ namespace animation {
 class IVW_MODULE_ANIMATION_API OptionKeyframeSequence
     : public BaseKeyframeSequence<OptionKeyframe> {
 public:
-    using key_type = typename BaseKeyframeSequence<OptionKeyframe>::key_type;
+    using key_type = BaseKeyframeSequence<OptionKeyframe>::key_type;
 
     OptionKeyframeSequence() = default;
-    OptionKeyframeSequence(std::vector<std::unique_ptr<OptionKeyframe>> keyframes);
+    explicit OptionKeyframeSequence(std::vector<std::unique_ptr<OptionKeyframe>> keyframes);
     OptionKeyframeSequence(const OptionKeyframeSequence& rhs) = default;
     OptionKeyframeSequence& operator=(const OptionKeyframeSequence& that) = default;
+    OptionKeyframeSequence(OptionKeyframeSequence&&) = default;
+    OptionKeyframeSequence& operator=(OptionKeyframeSequence&&) = default;
     virtual ~OptionKeyframeSequence() = default;
 
     virtual OptionKeyframeSequence* clone() const override;
@@ -68,6 +68,4 @@ public:
     void operator()(Seconds from, Seconds to, size_t& index) const;
 };
 
-}  // namespace animation
-
-}  // namespace inviwo
+}  // namespace inviwo::animation

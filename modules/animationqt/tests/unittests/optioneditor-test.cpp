@@ -62,7 +62,7 @@ TEST(OptionEditorTests, EditKeyframeWithoutChangingProperty) {
     ASSERT_NE(key, nullptr);
     key->setSelected(true);
 
-    PropertySequenceEditor editor{track[0], track, manager, nullptr};
+    const PropertySequenceEditor editor{track[0], track, manager, nullptr};
     const auto combos = editor.findChildren<QComboBox*>();
     ASSERT_EQ(combos.size(), 1);
     EXPECT_EQ(combos[0]->currentIndex(), 0);

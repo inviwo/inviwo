@@ -77,8 +77,8 @@ class Track;
 class IVW_MODULE_ANIMATION_API OptionTrack : public BaseTrack<OptionKeyframeSequence>,
                                              public BasePropertyTrack {
 public:
-    OptionTrack(ProcessorNetwork* network);
-    OptionTrack(BaseOptionProperty* property);
+    explicit OptionTrack(ProcessorNetwork* network);
+    explicit OptionTrack(BaseOptionProperty* property);
     OptionTrack(BaseOptionProperty* property, ProcessorNetwork* network);
 
     /**
@@ -104,12 +104,11 @@ public:
     virtual void deserialize(Deserializer& d) override;
 
     virtual OptionKeyframe* addKeyFrameUsingPropertyValue(
-        const Property* property, Seconds time,
-        std::unique_ptr<Interpolation> interpolation = nullptr) override;
+        const Property* property, Seconds time, std::unique_ptr<Interpolation> = nullptr) override;
     virtual OptionKeyframe* addKeyFrameUsingPropertyValue(
-        Seconds time, std::unique_ptr<Interpolation> interpolation = nullptr) override;
+        Seconds time, std::unique_ptr<Interpolation> = nullptr) override;
     virtual OptionKeyframeSequence* addSequenceUsingPropertyValue(
-        Seconds time, std::unique_ptr<Interpolation> interpolation = nullptr) override;
+        Seconds time, std::unique_ptr<Interpolation> = nullptr) override;
 
     // BasePropertyTrack overload
     virtual Track* toTrack() override;
@@ -144,12 +143,14 @@ public:
 protected:
     OptionTrack(const OptionTrack& other) = default;
     OptionTrack(OptionTrack&& other) = default;
+    OptionTrack& operator=(const OptionTrack&) = default;
+    OptionTrack& operator=(OptionTrack&&) = default;
 
     /*
      * Create a Keyframe using the selected index of the provided property.
      */
-    std::unique_ptr<OptionKeyframe> createKeyframe(const BaseOptionProperty* property,
-                                                   Seconds time) const;
+    static std::unique_ptr<OptionKeyframe> createKeyframe(const BaseOptionProperty* property,
+                                                          Seconds time);
 
 private:
     BaseOptionProperty* property_;  ///< non-owning reference

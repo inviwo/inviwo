@@ -77,18 +77,15 @@ public:
         setFixedHeight(timelineHeight);
     }
 
-    FindDivisionsResult divisions(const QFontMetrics fm) const {
-        auto fontHeight = fm.lineSpacing();
-
-        const auto gridSpacing = widthPerSecond;
+    FindDivisionsResult divisions(const QFontMetrics& fm) const {
         const auto viewStart = view_->mapToScene(view_->viewport()->rect().left(), 0).x();
         const auto viewEnd = view_->mapToScene(view_->viewport()->rect().right(), 0).x();
 
         const auto windowSize = rect().width();
         const auto digitSize = fm.horizontalAdvance('0');
 
-        const auto tgcGuess =
-            static_cast<int>(std::floor(windowSize / digitSize / std::abs(3) / 2.0));
+        const auto tgcGuess = static_cast<int>(
+            std::floor(static_cast<double>(windowSize) / digitSize / std::abs(3) / 2.0));
         const auto divGuess =
             findDivisions(viewStart / widthPerSecond, viewEnd / widthPerSecond, tgcGuess);
         const auto digits = divGuess.integerDigits + divGuess.fractionalDigits +

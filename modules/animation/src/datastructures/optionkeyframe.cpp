@@ -35,9 +35,7 @@
 #include <modules/animation/datastructures/animationtime.h>
 #include <modules/animation/datastructures/basekeyframe.h>
 
-namespace inviwo {
-
-namespace animation {
+namespace inviwo::animation {
 
 OptionKeyframe::OptionKeyframe(Seconds time) : BaseKeyframe{time} {}
 
@@ -73,6 +71,4 @@ bool operator==(const OptionKeyframe& a, const OptionKeyframe& b) {
 
 bool operator!=(const OptionKeyframe& a, const OptionKeyframe& b) { return !(a == b); }
 
-}  // namespace animation
-
-}  // namespace inviwo
+}  // namespace inviwo::animation

@@ -155,7 +155,7 @@ void FilePropertyWidgetQt::setPropertyValue() {
 }
 
 void FilePropertyWidgetQt::dropEvent(QDropEvent* drop) {
-    auto* mimeData = drop->mimeData();
+    const auto* mimeData = drop->mimeData();
     if (!mimeData->urls().empty()) {
         auto url = mimeData->urls().front();
         util::exceptionGuard([&]() { property_->set(utilqt::toPath(url.toLocalFile())); });

@@ -81,7 +81,7 @@
 #include <QMenu>
 #include <Qt>
 #include <QtGlobal>
-#include <QScrollbar>
+#include <QScrollBar>
 
 #include <fmt/base.h>
 

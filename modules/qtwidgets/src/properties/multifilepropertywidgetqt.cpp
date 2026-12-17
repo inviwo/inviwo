@@ -135,7 +135,7 @@ void MultiFilePropertyWidgetQt::setPropertyValue() {
 }
 
 void MultiFilePropertyWidgetQt::dropEvent(QDropEvent* drop) {
-    auto* mimeData = drop->mimeData();
+    const auto* mimeData = drop->mimeData();
     if (!mimeData->urls().empty()) {
         std::vector<std::filesystem::path> paths;
         for (auto&& url : mimeData->urls()) {
@@ -149,7 +149,7 @@ void MultiFilePropertyWidgetQt::dropEvent(QDropEvent* drop) {
 }
 
 void MultiFilePropertyWidgetQt::dragEnterEvent(QDragEnterEvent* event) {
-    auto* mimeData = event->mimeData();
+    const auto* mimeData = event->mimeData();
     bool matches = !mimeData->urls().empty();
     for (auto&& url : mimeData->urls()) {
         const auto file = utilqt::toPath(url.toLocalFile());
