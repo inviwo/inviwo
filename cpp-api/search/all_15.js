@@ -2,7 +2,7 @@ var searchData=
 [
   ['validateidentifier_0',['validateIdentifier',['../namespaceinviwo_1_1util.html#aa2bb2a87355c0aa175f5dc794164c129',1,'inviwo::util']]],
   ['value_1',['value',['../classinviwo_1_1OrdinalOptProperty.html#a5f24b7706afe9ec3940ad6a920f7d9c2',1,'inviwo::OrdinalOptProperty']]],
-  ['value_5ftype_2',['value_type',['../structinviwo_1_1util_1_1value__type.html',1,'inviwo::util']]],
+  ['value_5ftype_2',['value_type',['../structinviwo_1_1util_1_1value__type.html',1,'inviwo::util::value_type&lt; T &gt;'],['../classinviwo_1_1animation_1_1OptionKeyframe.html#a0a2d928a9612fd596b6af2052f7e9fe0',1,'inviwo::animation::OptionKeyframe::value_type']]],
   ['valueaxis_3',['valueAxis',['../classinviwo_1_1DataMapper.html#a28fe98d1a4bc03db93227f42e4189d89',1,'inviwo::DataMapper']]],
   ['valueaxisproperty_4',['ValueAxisProperty',['../classinviwo_1_1ValueAxisProperty.html',1,'inviwo']]],
   ['valuechanged_5',['valueChanged',['../classinviwo_1_1TFLineEdit.html#a155aa5e85f6fcd9da803c18745296b96',1,'inviwo::TFLineEdit']]],

@@ -180,6 +180,10 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>erase</b> (<a class="
 <tr class="memitem:a87cc569601b30a6d0e1da188f23e6bc1" id="r_a87cc569601b30a6d0e1da188f23e6bc1"><td class="memItemLeft" align="right" valign="top"><a id="a87cc569601b30a6d0e1da188f23e6bc1" name="a87cc569601b30a6d0e1da188f23e6bc1"></a>
 const <a class="el" href="classinviwo_1_1animation_1_1MainAnimation.html">MainAnimation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>getMainAnimation</b> () const</td></tr>
 <tr class="separator:a87cc569601b30a6d0e1da188f23e6bc1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af535b59437b0097dbf4e505dcf0151b8" id="r_af535b59437b0097dbf4e505dcf0151b8"><td class="memTemplParams" colspan="2"><a id="af535b59437b0097dbf4e505dcf0151b8" name="af535b59437b0097dbf4e505dcf0151b8"></a>
+template&lt;typename T &gt; </td></tr>
+<tr class="memitem:af535b59437b0097dbf4e505dcf0151b8"><td class="memTemplItemLeft" align="right" valign="top">std::optional&lt; T &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><b>getMetaData</b> (std::string_view key) const</td></tr>
+<tr class="separator:af535b59437b0097dbf4e505dcf0151b8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa7d5dd53c317f8042b19eb8cd9a9f9b6" id="r_aa7d5dd53c317f8042b19eb8cd9a9f9b6"><td class="memItemLeft" align="right" valign="top"><a id="aa7d5dd53c317f8042b19eb8cd9a9f9b6" name="aa7d5dd53c317f8042b19eb8cd9a9f9b6"></a>
 <a class="el" href="classinviwo_1_1animation_1_1Animation.html">Animation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>insert</b> (<a class="el" href="structinviwo_1_1util_1_1IndirectIterator.html">const_iterator</a> position, std::string_view name)</td></tr>
 <tr class="separator:aa7d5dd53c317f8042b19eb8cd9a9f9b6"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -198,10 +202,17 @@ const <a class="el" href="classinviwo_1_1animation_1_1MainAnimation.html">MainAn
 <tr class="memitem:ab5c21d6e72e1f9790cb4ad4bb9a04b19" id="r_ab5c21d6e72e1f9790cb4ad4bb9a04b19"><td class="memItemLeft" align="right" valign="top"><a id="ab5c21d6e72e1f9790cb4ad4bb9a04b19" name="ab5c21d6e72e1f9790cb4ad4bb9a04b19"></a>
 const <a class="el" href="classinviwo_1_1animation_1_1Animation.html">Animation</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator[]</b> (size_t i) const</td></tr>
 <tr class="separator:ab5c21d6e72e1f9790cb4ad4bb9a04b19"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a68a89102dce70b01da17a51869196e38" id="r_a68a89102dce70b01da17a51869196e38"><td class="memItemLeft" align="right" valign="top"><a id="a68a89102dce70b01da17a51869196e38" name="a68a89102dce70b01da17a51869196e38"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>removeMetaData</b> (std::string_view key)</td></tr>
+<tr class="separator:a68a89102dce70b01da17a51869196e38"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0aba91da17b61d95985e32247ec8ce29" id="r_a0aba91da17b61d95985e32247ec8ce29"><td class="memItemLeft" align="right" valign="top"><a id="a0aba91da17b61d95985e32247ec8ce29" name="a0aba91da17b61d95985e32247ec8ce29"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>setMainAnimation</b> (<a class="el" href="classinviwo_1_1animation_1_1Animation.html">Animation</a> &amp;anim)</td></tr>
 <tr class="memdesc:a0aba91da17b61d95985e32247ec8ce29"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set specified <a class="el" href="classinviwo_1_1animation_1_1Animation.html" title="Animation data structure, owns a list of tracks. Each Track usually represents a value to be animated...">Animation</a> to be the <a class="el" href="classinviwo_1_1animation_1_1MainAnimation.html" title="Responsible for the main AnimationController and saving it in the workspace.">MainAnimation</a>. A copy of the <a class="el" href="classinviwo_1_1animation_1_1Animation.html" title="Animation data structure, owns a list of tracks. Each Track usually represents a value to be animated...">Animation</a> will be added in case the it has not been added before. The <a class="el" href="classinviwo_1_1animation_1_1AnimationController.html">AnimationController</a> in <a class="el" href="classinviwo_1_1animation_1_1MainAnimation.html" title="Responsible for the main AnimationController and saving it in the workspace.">MainAnimation</a> will notify its observers of the animation change. <br /></td></tr>
 <tr class="separator:a0aba91da17b61d95985e32247ec8ce29"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a39a5716c5d85ec011bcb1cb58bf24695" id="r_a39a5716c5d85ec011bcb1cb58bf24695"><td class="memTemplParams" colspan="2"><a id="a39a5716c5d85ec011bcb1cb58bf24695" name="a39a5716c5d85ec011bcb1cb58bf24695"></a>
+template&lt;typename T &gt; </td></tr>
+<tr class="memitem:a39a5716c5d85ec011bcb1cb58bf24695"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><b>setMetaData</b> (std::string_view key, T val)</td></tr>
+<tr class="separator:a39a5716c5d85ec011bcb1cb58bf24695"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aef061fd8aa48a4dbbea6e4c1335f2de9" id="r_aef061fd8aa48a4dbbea6e4c1335f2de9"><td class="memItemLeft" align="right" valign="top"><a id="aef061fd8aa48a4dbbea6e4c1335f2de9" name="aef061fd8aa48a4dbbea6e4c1335f2de9"></a>
 size_t&#160;</td><td class="memItemRight" valign="bottom"><b>size</b> () const</td></tr>
 <tr class="separator:aef061fd8aa48a4dbbea6e4c1335f2de9"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -262,9 +273,9 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>onKeyframeEas
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:a1124b7f8d4d005b2e266d602443ccba7" id="r_a1124b7f8d4d005b2e266d602443ccba7"><td class="memItemLeft" align="right" valign="top"><a id="a1124b7f8d4d005b2e266d602443ccba7" name="a1124b7f8d4d005b2e266d602443ccba7"></a>
-<a class="el" href="#a997b3ae57696abf6c3244bbab12b2be8">OnChangedDispatcher</a>&#160;</td><td class="memItemRight" valign="bottom"><b>onChanged_</b></td></tr>
-<tr class="separator:a1124b7f8d4d005b2e266d602443ccba7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a23fcdaf0076f6feed68c2da0867e4001" id="r_a23fcdaf0076f6feed68c2da0867e4001"><td class="memItemLeft" align="right" valign="top"><a id="a23fcdaf0076f6feed68c2da0867e4001" name="a23fcdaf0076f6feed68c2da0867e4001"></a>
+<a class="el" href="#a997b3ae57696abf6c3244bbab12b2be8">OnChangedDispatcher</a>&#160;</td><td class="memItemRight" valign="bottom"><b>onChanged</b></td></tr>
+<tr class="separator:a23fcdaf0076f6feed68c2da0867e4001"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>

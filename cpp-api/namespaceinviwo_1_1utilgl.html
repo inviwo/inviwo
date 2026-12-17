@@ -493,6 +493,9 @@ IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><b
 <tr class="memitem:a5fb075af88bd159b837ff41987ca5c06" id="r_a5fb075af88bd159b837ff41987ca5c06"><td class="memItemLeft" align="right" valign="top"><a id="a5fb075af88bd159b837ff41987ca5c06" name="a5fb075af88bd159b837ff41987ca5c06"></a>
 IVW_MODULE_OPENGL_API std::string_view&#160;</td><td class="memItemRight" valign="bottom"><b>enumToStr</b> (<a class="el" href="#a43bb6c7f9844cc242c455e6d96e44edf">StorageFormat</a> format)</td></tr>
 <tr class="separator:a5fb075af88bd159b837ff41987ca5c06"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5c98493980d01272f138e024609d1358" id="r_a5c98493980d01272f138e024609d1358"><td class="memItemLeft" align="right" valign="top">IVW_MODULE_OPENGL_API void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5c98493980d01272f138e024609d1358">fenceSync</a> ()</td></tr>
+<tr class="memdesc:a5c98493980d01272f138e024609d1358"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates an OpenGL sync object with <code>GL_SYNC_GPU_COMMANDS_COMPLETE</code> and waits for it to be signaled on the client side with glClientWaitSync.  <br /></td></tr>
+<tr class="separator:a5c98493980d01272f138e024609d1358"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4373a8e6d9ecd3d55ef9db80ca599774" id="r_a4373a8e6d9ecd3d55ef9db80ca599774"><td class="memItemLeft" align="right" valign="top"><a id="a4373a8e6d9ecd3d55ef9db80ca599774" name="a4373a8e6d9ecd3d55ef9db80ca599774"></a>
 IVW_MODULE_OPENGL_API std::shared_ptr&lt; const <a class="el" href="classinviwo_1_1ShaderResource.html">ShaderResource</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>findShaderResource</b> (std::string_view fileName)</td></tr>
 <tr class="separator:a4373a8e6d9ecd3d55ef9db80ca599774"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -972,6 +975,31 @@ template&lt;typename Tex , typename RAM &gt; </div>
       </table>
 </div><div class="memdoc">
 <p>Download the data of <code>texture</code> to the RAM representation <code>dst</code>. OpenGL converts the data from the internal format of the texture, except for Float64 data which is converted from the Float32 client format of the texture on the CPU, see convertFloatPrecision. </p>
+
+</div>
+</div>
+<a id="a5c98493980d01272f138e024609d1358" name="a5c98493980d01272f138e024609d1358"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5c98493980d01272f138e024609d1358">&#9670;&#160;</a></span>fenceSync()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">IVW_MODULE_OPENGL_API void inviwo::utilgl::fenceSync </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Creates an OpenGL sync object with <code>GL_SYNC_GPU_COMMANDS_COMPLETE</code> and waits for it to be signaled on the client side with glClientWaitSync. </p>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname"><a class="el" href="classinviwo_1_1Exception.html">Exception</a></td><td>if either glFenceSync failed or an error (GL_WAIT_FAILED) occurred in glClientWaitSync </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>

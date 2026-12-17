@@ -53,6 +53,7 @@ var hierarchy =
       [ "inviwo::TFData::Implementation< T >", "structinviwo_1_1TFData_1_1Implementation.html", null ]
     ] ],
     [ "inviwo::animation::BasePropertyTrack", "classinviwo_1_1animation_1_1BasePropertyTrack.html", [
+      [ "inviwo::animation::OptionTrack", "classinviwo_1_1animation_1_1OptionTrack.html", null ],
       [ "inviwo::animation::PropertyTrack< Prop, Key, Seq >", "classinviwo_1_1animation_1_1PropertyTrack.html", null ]
     ] ],
     [ "inviwo::BaseRepresentationConverter", "classinviwo_1_1BaseRepresentationConverter.html", [
@@ -319,9 +320,6 @@ var hierarchy =
       ] ]
     ] ],
     [ "inviwo::DataInfo", "structinviwo_1_1DataInfo.html", null ],
-    [ "inviwo::DataInport< T, 0, true >< inviwo::GizmoData >", "classinviwo_1_1DataInport.html", null ],
-    [ "inviwo::DataInport< T, 0, true >< inviwo::Histogram1D >", "classinviwo_1_1DataInport.html", null ],
-    [ "inviwo::DataInport< T, 0, true >< inviwo::Plane >", "classinviwo_1_1DataInport.html", null ],
     [ "inviwo::DataMapper", "classinviwo_1_1DataMapper.html", null ],
     [ "inviwo::utilgl::DataMinMaxGL", "classinviwo_1_1utilgl_1_1DataMinMaxGL.html", null ],
     [ "inviwo::detail::DataOutportFlat< T >", "structinviwo_1_1detail_1_1DataOutportFlat.html", null ],
@@ -462,7 +460,10 @@ var hierarchy =
     [ "inviwo::DataOutportInterface< IntegralLineSet >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::DataFrame >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::DataSequence< inviwo::Image > >", "structinviwo_1_1DataOutportInterface.html", null ],
+    [ "inviwo::DataOutportInterface< inviwo::GizmoData >", "structinviwo_1_1DataOutportInterface.html", null ],
+    [ "inviwo::DataOutportInterface< inviwo::Histogram1D >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::LightSource >", "structinviwo_1_1DataOutportInterface.html", null ],
+    [ "inviwo::DataOutportInterface< inviwo::Plane >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::Spatial4DSampler< dvec3 > >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::SpatialEntity >", "structinviwo_1_1DataOutportInterface.html", null ],
     [ "inviwo::DataOutportInterface< inviwo::SpatialSampler< dvec3 > >", "structinviwo_1_1DataOutportInterface.html", null ],
@@ -1231,7 +1232,7 @@ var hierarchy =
       [ "inviwo::StandardFactory< Recorder, RecorderFactory, std::string_view, const RecorderOptions & >", "classinviwo_1_1StandardFactory.html", [
         [ "inviwo::animation::RecorderFactories", "classinviwo_1_1animation_1_1RecorderFactories.html", null ]
       ] ],
-      [ "inviwo::StandardFactory< SequenceEditorWidget, SequenceEditorFactoryObject, std::string_view, KeyframeSequence &, Track &, AnimationManager & >", "classinviwo_1_1StandardFactory.html", [
+      [ "inviwo::StandardFactory< SequenceEditorWidget, SequenceEditorFactoryObject, std::string_view, KeyframeSequence &, Track &, AnimationManager &, QWidget * >", "classinviwo_1_1StandardFactory.html", [
         [ "inviwo::animation::SequenceEditorFactory", "classinviwo_1_1animation_1_1SequenceEditorFactory.html", null ]
       ] ],
       [ "inviwo::StandardFactory< Track, TrackFactoryObject, std::string_view, ProcessorNetwork * >", "classinviwo_1_1StandardFactory.html", [
@@ -1538,6 +1539,7 @@ var hierarchy =
     [ "inviwo::InviwoDefaults< int >", "structinviwo_1_1InviwoDefaults_3_01int_01_4.html", null ],
     [ "inviwo::InviwoDefaults< short >", "structinviwo_1_1InviwoDefaults_3_01short_01_4.html", null ],
     [ "inviwo::InviwoDefaults< size_t >", "structinviwo_1_1InviwoDefaults_3_01size__t_01_4.html", null ],
+    [ "inviwo::InviwoDefaults< std::pmr::string >", "structinviwo_1_1InviwoDefaults_3_01std_1_1pmr_1_1string_01_4.html", null ],
     [ "inviwo::InviwoDefaults< std::string >", "structinviwo_1_1InviwoDefaults_3_01std_1_1string_01_4.html", null ],
     [ "inviwo::InviwoDefaults< unsigned char >", "structinviwo_1_1InviwoDefaults_3_01unsigned_01char_01_4.html", null ],
     [ "inviwo::InviwoDefaults< unsigned int >", "structinviwo_1_1InviwoDefaults_3_01unsigned_01int_01_4.html", null ],
@@ -2246,6 +2248,7 @@ var hierarchy =
               [ "inviwo::animation::CameraKeyframe", "classinviwo_1_1animation_1_1CameraKeyframe.html", null ],
               [ "inviwo::animation::ControlKeyframe", "classinviwo_1_1animation_1_1ControlKeyframe.html", null ],
               [ "inviwo::animation::InvalidationKeyframe", "classinviwo_1_1animation_1_1InvalidationKeyframe.html", null ],
+              [ "inviwo::animation::OptionKeyframe", "classinviwo_1_1animation_1_1OptionKeyframe.html", null ],
               [ "inviwo::animation::ValueKeyframe< T >", "classinviwo_1_1animation_1_1ValueKeyframe.html", null ]
             ] ]
           ] ]
@@ -2265,6 +2268,9 @@ var hierarchy =
             ] ],
             [ "inviwo::animation::BaseKeyframeSequence< InvalidationKeyframe >", "classinviwo_1_1animation_1_1BaseKeyframeSequence.html", [
               [ "inviwo::animation::InvalidationKeyframeSequence", "classinviwo_1_1animation_1_1InvalidationKeyframeSequence.html", null ]
+            ] ],
+            [ "inviwo::animation::BaseKeyframeSequence< OptionKeyframe >", "classinviwo_1_1animation_1_1BaseKeyframeSequence.html", [
+              [ "inviwo::animation::OptionKeyframeSequence", "classinviwo_1_1animation_1_1OptionKeyframeSequence.html", null ]
             ] ],
             [ "inviwo::animation::BaseKeyframeSequence< Key >", "classinviwo_1_1animation_1_1BaseKeyframeSequence.html", [
               [ "inviwo::animation::KeyframeSequenceTyped< Key >", "classinviwo_1_1animation_1_1KeyframeSequenceTyped.html", null ]
@@ -2286,6 +2292,9 @@ var hierarchy =
             ] ],
             [ "inviwo::animation::BaseTrack< InvalidationKeyframeSequence >", "classinviwo_1_1animation_1_1BaseTrack.html", [
               [ "inviwo::animation::InvalidationTrack", "classinviwo_1_1animation_1_1InvalidationTrack.html", null ]
+            ] ],
+            [ "inviwo::animation::BaseTrack< OptionKeyframeSequence >", "classinviwo_1_1animation_1_1BaseTrack.html", [
+              [ "inviwo::animation::OptionTrack", "classinviwo_1_1animation_1_1OptionTrack.html", null ]
             ] ],
             [ "inviwo::animation::BaseTrack< KeyframeSequenceTyped< Key > >", "classinviwo_1_1animation_1_1BaseTrack.html", null ],
             [ "inviwo::animation::BaseTrack< Seq >", "classinviwo_1_1animation_1_1BaseTrack.html", [
@@ -2331,7 +2340,7 @@ var hierarchy =
             [ "inviwo::StandardFactory< Representation, RepresentationFactoryObject< Representation >, std::type_index, const Representation::ReprOwner * >", "classinviwo_1_1StandardFactory.html", null ],
             [ "inviwo::StandardFactory< Interpolation, InterpolationFactoryObject >", "classinviwo_1_1StandardFactory.html", null ],
             [ "inviwo::StandardFactory< Recorder, RecorderFactory, std::string_view, const RecorderOptions & >", "classinviwo_1_1StandardFactory.html", null ],
-            [ "inviwo::StandardFactory< SequenceEditorWidget, SequenceEditorFactoryObject, std::string_view, KeyframeSequence &, Track &, AnimationManager & >", "classinviwo_1_1StandardFactory.html", null ],
+            [ "inviwo::StandardFactory< SequenceEditorWidget, SequenceEditorFactoryObject, std::string_view, KeyframeSequence &, Track &, AnimationManager &, QWidget * >", "classinviwo_1_1StandardFactory.html", null ],
             [ "inviwo::StandardFactory< Track, TrackFactoryObject, std::string_view, ProcessorNetwork * >", "classinviwo_1_1StandardFactory.html", null ],
             [ "inviwo::StandardFactory< TrackWidgetQt, TrackWidgetQtFactoryObject, std::string_view, Track & >", "classinviwo_1_1StandardFactory.html", null ],
             [ "inviwo::StandardFactory< Element, WidgetFactoryObject, std::string_view, Property &, Processor &, Renderer & >", "classinviwo_1_1StandardFactory.html", null ],
@@ -2585,8 +2594,8 @@ var hierarchy =
         [ "inviwo::animation::BaseKeyframeSequence< CallbackKeyframe >", "classinviwo_1_1animation_1_1BaseKeyframeSequence.html", null ],
         [ "inviwo::animation::BaseKeyframeSequence< ControlKeyframe >", "classinviwo_1_1animation_1_1BaseKeyframeSequence.html", null ],
         [ "inviwo::animation::BaseKeyframeSequence< InvalidationKeyframe >", "classinviwo_1_1animation_1_1BaseKeyframeSequence.html", null ],
+        [ "inviwo::animation::BaseKeyframeSequence< OptionKeyframe >", "classinviwo_1_1animation_1_1BaseKeyframeSequence.html", null ],
         [ "inviwo::animation::BaseKeyframeSequence< Key >", "classinviwo_1_1animation_1_1BaseKeyframeSequence.html", null ],
-        [ "inviwo::animation::KeyframeEditorWidget", "classinviwo_1_1animation_1_1KeyframeEditorWidget.html", null ],
         [ "inviwo::animation::KeyframeWidgetQt", "classinviwo_1_1animation_1_1KeyframeWidgetQt.html", null ],
         [ "inviwo::animation::WorkspaceAnimations", "classinviwo_1_1animation_1_1WorkspaceAnimations.html", null ]
       ] ],
@@ -2594,6 +2603,7 @@ var hierarchy =
         [ "inviwo::animation::BaseTrack< CallbackKeyframeSequence >", "classinviwo_1_1animation_1_1BaseTrack.html", null ],
         [ "inviwo::animation::BaseTrack< ControlKeyframeSequence >", "classinviwo_1_1animation_1_1BaseTrack.html", null ],
         [ "inviwo::animation::BaseTrack< InvalidationKeyframeSequence >", "classinviwo_1_1animation_1_1BaseTrack.html", null ],
+        [ "inviwo::animation::BaseTrack< OptionKeyframeSequence >", "classinviwo_1_1animation_1_1BaseTrack.html", null ],
         [ "inviwo::animation::BaseTrack< KeyframeSequenceTyped< Key > >", "classinviwo_1_1animation_1_1BaseTrack.html", null ],
         [ "inviwo::animation::BaseTrack< Seq >", "classinviwo_1_1animation_1_1BaseTrack.html", null ],
         [ "inviwo::animation::KeyframeSequenceWidgetQt", "classinviwo_1_1animation_1_1KeyframeSequenceWidgetQt.html", null ],
@@ -2871,7 +2881,8 @@ var hierarchy =
       [ "inviwo::MinMaxPropertySettingsWidgetQt< T >", "classinviwo_1_1MinMaxPropertySettingsWidgetQt.html", null ],
       [ "inviwo::OrdinalLikePropertySettingsWidgetQt< Prop >", "classinviwo_1_1OrdinalLikePropertySettingsWidgetQt.html", null ],
       [ "inviwo::PropertySelectionTreeDialog", "classinviwo_1_1PropertySelectionTreeDialog.html", null ],
-      [ "inviwo::RawDataReaderDialogQt", "classinviwo_1_1RawDataReaderDialogQt.html", null ]
+      [ "inviwo::RawDataReaderDialogQt", "classinviwo_1_1RawDataReaderDialogQt.html", null ],
+      [ "inviwo::ResampleTF", "structinviwo_1_1ResampleTF.html", null ]
     ] ],
     [ "QDockWidget", null, [
       [ "inviwo::InviwoDockWidget", "classinviwo_1_1InviwoDockWidget.html", [
@@ -3093,7 +3104,6 @@ var hierarchy =
       [ "inviwo::TFLineEdit", "classinviwo_1_1TFLineEdit.html", null ],
       [ "inviwo::ValueDragSpinBox", "classinviwo_1_1ValueDragSpinBox.html", null ],
       [ "inviwo::ValueDragger", "classinviwo_1_1ValueDragger.html", null ],
-      [ "inviwo::animation::KeyframeEditorWidget", "classinviwo_1_1animation_1_1KeyframeEditorWidget.html", null ],
       [ "inviwo::animation::SequenceEditorWidget", "classinviwo_1_1animation_1_1SequenceEditorWidget.html", null ],
       [ "inviwo::animation::TrackControlsWidgetQt", "classinviwo_1_1animation_1_1TrackControlsWidgetQt.html", null ]
     ] ],
@@ -3342,6 +3352,7 @@ var hierarchy =
           [ "inviwo::DataInport< Rasterization, 0 >", "classinviwo_1_1DataInport.html", [
             [ "inviwo::RasterizationInport", "classinviwo_1_1RasterizationInport.html", null ]
           ] ],
+          [ "inviwo::DataInport< inviwo::Plane >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< Volume >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< Image, N >", "classinviwo_1_1DataInport.html", [
             [ "inviwo::BaseImageInport< 1 >", "classinviwo_1_1BaseImageInport.html", null ],
@@ -3357,7 +3368,9 @@ var hierarchy =
           [ "inviwo::DataInport< T, 0, true >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< IntegralLineSet >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< Eigen::MatrixXf >", "classinviwo_1_1DataInport.html", null ],
+          [ "inviwo::DataInport< inviwo::GizmoData >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< Layer >", "classinviwo_1_1DataInport.html", null ],
+          [ "inviwo::DataInport< inviwo::Histogram1D >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< typename Tracer::Sampler >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< Tracer::Sampler::SpatialDimensions >", "classinviwo_1_1DataInport.html", null ],
           [ "inviwo::DataInport< typename Tracer::Sampler, 0 >", "classinviwo_1_1DataInport.html", null ],
@@ -3472,6 +3485,7 @@ var hierarchy =
       [ "inviwo::SphericalComponent", "classinviwo_1_1SphericalComponent.html", null ],
       [ "inviwo::SphericalEntryExitPoints", "classinviwo_1_1SphericalEntryExitPoints.html", null ],
       [ "inviwo::TFComponent", "classinviwo_1_1TFComponent.html", null ],
+      [ "inviwo::TemporalMaskedVolumeComponent", "classinviwo_1_1TemporalMaskedVolumeComponent.html", null ],
       [ "inviwo::TemporalVolumeComponent", "classinviwo_1_1TemporalVolumeComponent.html", null ],
       [ "inviwo::TexturedIsoSurfaceComponent", "classinviwo_1_1TexturedIsoSurfaceComponent.html", null ],
       [ "inviwo::TexturedVolumeComponent", "classinviwo_1_1TexturedVolumeComponent.html", null ],
@@ -3571,6 +3585,7 @@ var hierarchy =
     [ "inviwo::pool::detail::State", "structinviwo_1_1pool_1_1detail_1_1State.html", [
       [ "inviwo::pool::detail::StateTemplate< Result, Done >", "structinviwo_1_1pool_1_1detail_1_1StateTemplate.html", null ]
     ] ],
+    [ "inviwo::ResampleTF::State", "structinviwo_1_1ResampleTF_1_1State.html", null ],
     [ "inviwo::StateCoordinator< T >", "classinviwo_1_1StateCoordinator.html", null ],
     [ "inviwo::StateCoordinator< bool >", "classinviwo_1_1StateCoordinator.html", null ],
     [ "inviwo::StateCoordinator< inviwo::ProcessorStatus >", "classinviwo_1_1StateCoordinator.html", null ],

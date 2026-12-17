@@ -40,6 +40,7 @@ var namespaceinviwo_1_1utilgl =
     [ "createGLFormatRenormalization", "namespaceinviwo_1_1utilgl.html#a3d09cbb3a0c406ef52827f62bcf965ae", null ],
     [ "createGLOutputConversion", "namespaceinviwo_1_1utilgl.html#a4769941605263491f479a0ab2981b82a", null ],
     [ "downloadFromTexture", "namespaceinviwo_1_1utilgl.html#a483a0be80a9c05c16a447fe13808f8b6", null ],
+    [ "fenceSync", "namespaceinviwo_1_1utilgl.html#a5c98493980d01272f138e024609d1358", null ],
     [ "framebufferStatusToString", "namespaceinviwo_1_1utilgl.html#aea7669ac2172ee07baaadcc5b57e99d7", null ],
     [ "getGLFormat", "namespaceinviwo_1_1utilgl.html#a5b2069b297ef386cf73ef2e9a56774a3", null ],
     [ "getStorageFormat", "namespaceinviwo_1_1utilgl.html#a33ebfd7e06bd618bb003083c73a2b323", null ],

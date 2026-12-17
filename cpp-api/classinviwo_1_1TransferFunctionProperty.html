@@ -167,6 +167,10 @@ const dvec2 &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>getZoomH
 <tr class="memitem:a1717b816c9b150d4329a07aeb2f32cae" id="r_a1717b816c9b150d4329a07aeb2f32cae"><td class="memItemLeft" align="right" valign="top"><a id="a1717b816c9b150d4329a07aeb2f32cae" name="a1717b816c9b150d4329a07aeb2f32cae"></a>
 const dvec2 &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>getZoomV</b> () const</td></tr>
 <tr class="separator:a1717b816c9b150d4329a07aeb2f32cae"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abeeb2f3a61d970e87b146cfcd84e2354" id="r_abeeb2f3a61d970e87b146cfcd84e2354"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abeeb2f3a61d970e87b146cfcd84e2354">onTFBeginBulkUpdate</a> (const <a class="el" href="classinviwo_1_1TFPrimitiveSet.html">TFPrimitiveSet</a> &amp;set) override</td></tr>
+<tr class="separator:abeeb2f3a61d970e87b146cfcd84e2354"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2a6cb45638d5adf1813a4af76ef68ac1" id="r_a2a6cb45638d5adf1813a4af76ef68ac1"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2a6cb45638d5adf1813a4af76ef68ac1">onTFEndBulkUpdate</a> (const <a class="el" href="classinviwo_1_1TFPrimitiveSet.html">TFPrimitiveSet</a> &amp;set) override</td></tr>
+<tr class="separator:a2a6cb45638d5adf1813a4af76ef68ac1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a12dda5053b60f17c7562fc1521da505e" id="r_a12dda5053b60f17c7562fc1521da505e"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a12dda5053b60f17c7562fc1521da505e">onTFModeChanged</a> (const <a class="el" href="classinviwo_1_1TFPrimitiveSet.html">TFPrimitiveSet</a> &amp;set, PrimitiveSetMode type) override</td></tr>
 <tr class="separator:a12dda5053b60f17c7562fc1521da505e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6e9691dc4cd6e4898250987b25bafb00" id="r_a6e9691dc4cd6e4898250987b25bafb00"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6e9691dc4cd6e4898250987b25bafb00">onTFPrimitiveAdded</a> (const <a class="el" href="classinviwo_1_1TFPrimitiveSet.html">TFPrimitiveSet</a> &amp;set, <a class="el" href="classinviwo_1_1TFPrimitive.html">TFPrimitive</a> &amp;p) override</td></tr>
@@ -468,13 +472,6 @@ requires std::derived_from&lt;T, <a class="el" href="classinviwo_1_1MetaData.htm
 <tr class="memitem:a0cc52ac4aae07fc14df9aa43f9ab1a80 inherit pub_methods_classinviwo_1_1MetaDataOwner"><td class="memTemplItemLeft" align="right" valign="top">bool&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classinviwo_1_1MetaDataOwner.html#a0cc52ac4aae07fc14df9aa43f9ab1a80">unsetMetaData</a> (std::string_view key)</td></tr>
 <tr class="memdesc:a0cc52ac4aae07fc14df9aa43f9ab1a80 inherit pub_methods_classinviwo_1_1MetaDataOwner"><td class="mdescLeft">&#160;</td><td class="mdescRight">unset, i.e. remove the metadata entry matching the given key and type  <br /></td></tr>
 <tr class="separator:a0cc52ac4aae07fc14df9aa43f9ab1a80 inherit pub_methods_classinviwo_1_1MetaDataOwner"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="inherit_header pub_methods_classinviwo_1_1TFPrimitiveSetObserver"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classinviwo_1_1TFPrimitiveSetObserver')"><img src="closed.png" alt="-"/>&#160;Public Member Functions inherited from <a class="el" href="classinviwo_1_1TFPrimitiveSetObserver.html">inviwo::TFPrimitiveSetObserver</a></td></tr>
-<tr class="memitem:a8b5e2b10eb2a26284ec9c2cefcbc1fb8 inherit pub_methods_classinviwo_1_1TFPrimitiveSetObserver" id="r_a8b5e2b10eb2a26284ec9c2cefcbc1fb8"><td class="memItemLeft" align="right" valign="top">
-virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>onTFBeginBulkUpdate</b> (const <a class="el" href="classinviwo_1_1TFPrimitiveSet.html">TFPrimitiveSet</a> &amp;set)</td></tr>
-<tr class="separator:a8b5e2b10eb2a26284ec9c2cefcbc1fb8 inherit pub_methods_classinviwo_1_1TFPrimitiveSetObserver"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a8495f0b2f93af304b278293d9e020868 inherit pub_methods_classinviwo_1_1TFPrimitiveSetObserver" id="r_a8495f0b2f93af304b278293d9e020868"><td class="memItemLeft" align="right" valign="top">
-virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>onTFEndBulkUpdate</b> (const <a class="el" href="classinviwo_1_1TFPrimitiveSet.html">TFPrimitiveSet</a> &amp;set)</td></tr>
-<tr class="separator:a8495f0b2f93af304b278293d9e020868 inherit pub_methods_classinviwo_1_1TFPrimitiveSetObserver"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pub_methods_classinviwo_1_1Observer"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classinviwo_1_1Observer')"><img src="closed.png" alt="-"/>&#160;Public Member Functions inherited from <a class="el" href="classinviwo_1_1Observer.html">inviwo::Observer</a></td></tr>
 <tr class="memitem:a85c366adca52df48a509e7a0bada0ef3 inherit pub_methods_classinviwo_1_1Observer" id="r_a85c366adca52df48a509e7a0bada0ef3"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>Observer</b> (const <a class="el" href="classinviwo_1_1Observer.html">Observer</a> &amp;rhs)</td></tr>
@@ -728,6 +725,60 @@ std::unordered_set&lt; <a class="el" href="classinviwo_1_1ObservableInterface.ht
 </div><div class="memdoc">
 
 <p>Implements <a class="el" href="classinviwo_1_1Property.html">inviwo::Property</a>.</p>
+
+</div>
+</div>
+<a id="abeeb2f3a61d970e87b146cfcd84e2354" name="abeeb2f3a61d970e87b146cfcd84e2354"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abeeb2f3a61d970e87b146cfcd84e2354">&#9670;&#160;</a></span>onTFBeginBulkUpdate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void inviwo::TransferFunctionProperty::onTFBeginBulkUpdate </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1TFPrimitiveSet.html">TFPrimitiveSet</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>set</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classinviwo_1_1TFPrimitiveSetObserver.html">inviwo::TFPrimitiveSetObserver</a>.</p>
+
+</div>
+</div>
+<a id="a2a6cb45638d5adf1813a4af76ef68ac1" name="a2a6cb45638d5adf1813a4af76ef68ac1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2a6cb45638d5adf1813a4af76ef68ac1">&#9670;&#160;</a></span>onTFEndBulkUpdate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void inviwo::TransferFunctionProperty::onTFEndBulkUpdate </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classinviwo_1_1TFPrimitiveSet.html">TFPrimitiveSet</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>set</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classinviwo_1_1TFPrimitiveSetObserver.html">inviwo::TFPrimitiveSetObserver</a>.</p>
 
 </div>
 </div>
