@@ -698,8 +698,8 @@ void CollapsibleGroupBoxWidgetQt::insertProperty(Property* prop, size_t index) {
     properties_.insert(insertPoint, prop);
     PropertyObserver::addObservation(prop);
 
-    auto factory = InviwoApplication::getPtr()->getPropertyWidgetFactory();
-    if (auto propertyWidget = static_cast<PropertyWidgetQt*>(factory->create(prop).release())) {
+    auto* factory = InviwoApplication::getPtr()->getPropertyWidgetFactory();
+    if (auto* propertyWidget = dynamic_cast<PropertyWidgetQt*>(factory->create(prop).release())) {
         propertyWidgets_.insert(widgetInsertPoint, propertyWidget);
 
         insertPropertyWidget(propertyWidget, insertAtEnd);

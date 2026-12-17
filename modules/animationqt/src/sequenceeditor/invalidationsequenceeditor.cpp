@@ -37,7 +37,8 @@
 #include <modules/animation/datastructures/track.h>
 #include <modules/animationqt/sequenceeditor/sequenceeditorwidget.h>
 #include <modules/qtwidgets/inviwoqtutils.h>
-#include <modules/qtwidgets/properties/doublevaluedragspinbox.h>
+#include <modules/qtwidgets/numberwidget.h>
+#include <modules/qtwidgets/properties/propertywidgetqt.h>
 
 #include <cstddef>
 
@@ -59,38 +60,25 @@ public:
         : QWidget(parent)
         , keyframe_(keyframe)
         , sequenceEditorWidget_(parent)
-        , timeSpinner_(new DoubleValueDragSpinBox()) {
+        , time_(SequenceEditorWidget::makeTime(keyframe_)) {
 
         setObjectName("KeyframeEditorWidget");
         setVisible(keyframe_.isSelected());
         keyframe.addObserver(this);
 
-        auto layout = new QHBoxLayout();
-        layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(7);
+        const auto space = utilqt::refSpacePx(this);
+        setContentsMargins(space, space, space, space);
 
-        timeSpinner_->setValue(keyframe.getTime().count());
-        timeSpinner_->setSingleStep(0.1);
-        timeSpinner_->setDecimals(3);
-        timeSpinner_->setMaximum(10000.0);
-        timeSpinner_->setToolTip("Time [s]");
-
-        connect(timeSpinner_,
-                static_cast<void (DoubleValueDragSpinBox::*)(double)>(
-                    &DoubleValueDragSpinBox::valueChanged),
-                this, [this](double t) { keyframe_.setTime(Seconds(t)); });
-        connect(timeSpinner_, &DoubleValueDragSpinBox::editingFinished, this,
-                [this]() { keyframe_.setTime(Seconds(timeSpinner_->value())); });
-
-        layout->addWidget(timeSpinner_);
+        auto* layout = new QVBoxLayout();
+        PropertyWidgetQt::setSpacingAndMargins(this, layout);
+        layout->addLayout(SequenceEditorWidget::makeRow(this, "Time", time_));
 
         setLayout(layout);
     }
     virtual ~InvalidationEditorWidget() = default;
 
     virtual void onKeyframeTimeChanged(Keyframe* key, Seconds) override {
-        timeSpinner_->setValue(key->getTime().count());
-        ;
+        time_->setValue(key->getTime().count());
     }
 
     Keyframe& getKeyframe() { return keyframe_; }
@@ -104,41 +92,20 @@ private:
     Keyframe& keyframe_;
     SequenceEditorWidget* sequenceEditorWidget_{nullptr};
 
-    DoubleValueDragSpinBox* timeSpinner_{nullptr};
+    NumberWidget<double>* time_{nullptr};
 };
 
 }  // namespace
 
 InvalidationSequenceEditor::InvalidationSequenceEditor(KeyframeSequence& sequence, Track& track,
-                                                       AnimationManager& manager)
-    : SequenceEditorWidget(sequence, track, manager), path_(new QLineEdit()) {
-
-    sequence_.addObserver(this);
-
-    setContentsMargins(7, 7, 0, 7);
-
-    auto layout = new QVBoxLayout();
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(7);
-    setLayout(layout);
-
-    auto label = new QLabel(utilqt::toQString(track_.getName()));
-    auto font = label->font();
-    font.setBold(true);
-    label->setFont(font);
-    layout->addWidget(label);
-
-    auto subLayout = new QGridLayout();
-    layout->addLayout(subLayout);
-    subLayout->setContentsMargins(0, 0, 0, 0);
-    subLayout->setSpacing(7);
+                                                       AnimationManager& manager, QWidget* parent)
+    : SequenceEditorWidget(sequence, track, manager, parent), path_(new QLineEdit()) {
 
     path_->setToolTip(
         "Invalidate the specified processor / property at each network evaluation."
         "(processorId.propertyId.propertyId, e.g., VolumeRaycaster or "
         "VolumeRaycaster.raycasting.sampleRate)");
-    subLayout->addWidget(new QLabel("Path"), 0, 0);
-    subLayout->addWidget(path_, 0, 1);
+    path_->setPlaceholderText("Processor / Property path");
 
     if (auto* seq = dynamic_cast<InvalidationKeyframeSequence*>(&sequence)) {
         path_->setText(utilqt::toQString(seq->path));
@@ -146,14 +113,15 @@ InvalidationSequenceEditor::InvalidationSequenceEditor(KeyframeSequence& sequenc
                 [this, seq]() { seq->path = utilqt::fromQString(path_->text()); });
     }
 
-    keyframesLayout_ = new QVBoxLayout();
-    keyframesLayout_->setContentsMargins(0, 0, 0, 0);
-    keyframesLayout_->setSpacing(7);
-    layout->addLayout(keyframesLayout_);
-
     for (size_t i = 0; i < sequence_.size(); i++) {
         onKeyframeAdded(&sequence_[i], &sequence_);
     }
+
+    auto* layout = makeLayout();
+    layout->addWidget(makeTitle(track_.getName()));
+    layout->addWidget(makeKeyframesWidget());
+    layout->addLayout(makeRow(this, "Path", path_));
+    setLayout(layout);
 
     updateVisibility();
 }

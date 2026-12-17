@@ -29,6 +29,9 @@
 
 #include <modules/animationqt/sequenceeditor/sequenceeditorpanel.h>
 
+#include <inviwo/core/properties/property.h>
+#include <inviwo/core/properties/propertyowner.h>
+#include <inviwo/core/properties/propertywidget.h>
 #include <inviwo/core/util/indirectiterator.h>
 #include <modules/animation/animationcontroller.h>
 #include <modules/animation/animationcontrollerobserver.h>
@@ -36,6 +39,8 @@
 #include <modules/animation/datastructures/track.h>
 #include <modules/animationqt/factories/sequenceeditorfactory.h>
 #include <modules/animationqt/sequenceeditor/sequenceeditorwidget.h>
+
+#include <modules/qtwidgets/inviwoqtutils.h>
 
 #include <cstddef>
 #include <memory>
@@ -73,24 +78,25 @@ SequenceEditorPanel::SequenceEditorPanel(AnimationController& controller, Animat
 #endif
     setFrameShape(QFrame::NoFrame);
 
+    const auto space = utilqt::refSpacePx(this);
     setContentsMargins(0, 0, 0, 0);
 
-    auto upper = new QWidget();
+    auto* upper = new QWidget();
 
     upper->setLayout(sequenceEditors_);
     sequenceEditors_->setAlignment(Qt::AlignTop);
-    sequenceEditors_->setContentsMargins(7, 7, 0, 7);
-    sequenceEditors_->setSpacing(7);
+    sequenceEditors_->setContentsMargins(space, space, 0, space);
+    sequenceEditors_->setSpacing(space);
 
-    auto lower = new QWidget();
+    auto* lower = new QWidget();
 
     lower->setLayout(optionLayout_);
     optionLayout_->setAlignment(Qt::AlignBottom);
-    optionLayout_->setContentsMargins(7, 7, 0, 7);
-    optionLayout_->setSpacing(7);
+    optionLayout_->setContentsMargins(space, space, 0, space);
+    optionLayout_->setSpacing(space);
 
-    auto widget = new QWidget();
-    auto baseLayout = new QVBoxLayout();
+    auto* widget = new QWidget();
+    auto* baseLayout = new QVBoxLayout();
     widget->setLayout(baseLayout);
     baseLayout->setContentsMargins(0, 0, 0, 0);
     baseLayout->setSpacing(0);
@@ -135,7 +141,9 @@ void SequenceEditorPanel::onTrackRemoved(Track* track) {
 
 void SequenceEditorPanel::onKeyframeSequenceAdded(Track* t, KeyframeSequence* s) {
     const auto widgetId = factory_.getSequenceEditorId(t->getClassIdentifier());
-    if (auto widget = factory_.create(widgetId, *s, *t, manager_)) {
+    if (auto widget =
+            factory_.create(widgetId, *s, *t, manager_, sequenceEditors_->parentWidget())) {
+        widget->setVisible(false);
         widgets_[s] = widget.get();
         sequenceEditors_->addWidget(widget.release());
     }

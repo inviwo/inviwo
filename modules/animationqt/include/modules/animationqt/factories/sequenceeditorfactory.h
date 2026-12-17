@@ -41,6 +41,8 @@
 #include <string_view>
 #include <vector>
 
+class QObject;
+
 namespace inviwo::animation {
 
 class AnimationManager;
@@ -49,10 +51,10 @@ class Track;
 
 class IVW_MODULE_ANIMATIONQT_API SequenceEditorFactory
     : public StandardFactory<SequenceEditorWidget, SequenceEditorFactoryObject, std::string_view,
-                             KeyframeSequence&, Track&, AnimationManager&> {
+                             KeyframeSequence&, Track&, AnimationManager&, QWidget*> {
 public:
     using StandardFactory<SequenceEditorWidget, SequenceEditorFactoryObject, std::string_view,
-                          KeyframeSequence&, Track&, AnimationManager&>::create;
+                          KeyframeSequence&, Track&, AnimationManager&, QWidget*>::create;
 
     void registerTrackToSequenceEditorMap(std::string_view trackId, std::string_view widgetId);
 

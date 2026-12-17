@@ -2,7 +2,7 @@
  *
  * Inviwo - Interactive Visualization Workshop
  *
- * Copyright (c) 2017-2026 Inviwo Foundation
+ * Copyright (c) 2026 Inviwo Foundation
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -26,54 +26,49 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  *********************************************************************************/
-#pragma once
 
-#include <modules/animationqt/animationqtmoduledefine.h>
+#include <modules/animation/datastructures/optionkeyframe.h>
 
-#include <inviwo/core/properties/property.h>
+#include <inviwo/core/io/serialization/serializer.h>
+#include <inviwo/core/io/serialization/deserializer.h>
+
 #include <modules/animation/datastructures/animationtime.h>
-#include <modules/animation/datastructures/keyframeobserver.h>
+#include <modules/animation/datastructures/basekeyframe.h>
 
-#include <memory>
+namespace inviwo::animation {
 
-#include <QWidget>
+OptionKeyframe::OptionKeyframe(Seconds time) : BaseKeyframe{time} {}
 
-class QComboBox;
-class QHBoxLayout;
+OptionKeyframe::OptionKeyframe(Seconds time, size_t index) : BaseKeyframe{time}, index_{index} {}
 
-namespace inviwo {
+OptionKeyframe& OptionKeyframe::operator=(const OptionKeyframe& that) {
+    if (this != &that) {
+        BaseKeyframe::operator=(that);
+        index_ = that.index_;
+    }
+    return *this;
+}
 
-class PropertyWidgetQt;
-class DoubleValueDragSpinBox;
+OptionKeyframe* OptionKeyframe::clone() const { return new OptionKeyframe(*this); }
 
-namespace animation {
+size_t OptionKeyframe::getIndex() const { return index_; }
 
-class Keyframe;
-class SequenceEditorWidget;
+void OptionKeyframe::setIndex(size_t index) { index_ = index; }
 
-class IVW_MODULE_ANIMATIONQT_API KeyframeEditorWidget : public QWidget, public KeyframeObserver {
-public:
-    KeyframeEditorWidget(Keyframe& keyframe, SequenceEditorWidget* parent);
-    virtual ~KeyframeEditorWidget();
+void OptionKeyframe::serialize(Serializer& s) const {
+    BaseKeyframe::serialize(s);
+    s.serialize("index", index_);
+}
 
-    virtual void onKeyframeTimeChanged(Keyframe* key, Seconds oldTime) override;
+void OptionKeyframe::deserialize(Deserializer& d) {
+    BaseKeyframe::deserialize(d);
+    d.deserialize("index", index_);
+}
 
-    Keyframe& getKeyframe() { return keyframe_; }
+bool operator==(const OptionKeyframe& a, const OptionKeyframe& b) {
+    return a.getTime() == b.getTime() && a.getIndex() == b.getIndex();
+}
 
-    virtual void onKeyframeSelectionChanged(Keyframe* seq) override;
+bool operator!=(const OptionKeyframe& a, const OptionKeyframe& b) { return !(a == b); }
 
-private:
-    Keyframe& keyframe_;
-    SequenceEditorWidget* sequenceEditorWidget_{nullptr};
-
-    std::unique_ptr<Property> property_{nullptr};
-    PropertyWidgetQt* propertyWidget_{nullptr};
-    QComboBox* actionWidget_{nullptr};
-    DoubleValueDragSpinBox* jumpToWidget_{nullptr};
-    QHBoxLayout* layout_{nullptr};
-    DoubleValueDragSpinBox* timeSpinner_{nullptr};
-};
-
-}  // namespace animation
-
-}  // namespace inviwo
+}  // namespace inviwo::animation

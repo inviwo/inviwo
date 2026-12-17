@@ -77,14 +77,6 @@ class IVW_MODULE_ANIMATION_API WorkspaceAnimations : public AnimationControllerO
                                                      public KeyframeSequenceObserver,
                                                      public KeyframeObserver {
 public:
-    /**
-     * Called when an Animation is added or removed.
-     * In case of removal: The supplied Animation will be removed from WorkspaceAnimation before
-     * this function is called, but it will not be deleted until after this call.
-     * @param Index of changed Animation (as it was before removal)
-     * @param Reference to the added/removed Animation.
-     */
-    using OnChangedDispatcher = Dispatcher<void(size_t, Animation&)>;
     WorkspaceAnimations(InviwoApplication* app, AnimationManager& manager, AnimationModule& module);
     WorkspaceAnimations(const WorkspaceAnimations&) = delete;
     WorkspaceAnimations(WorkspaceAnimations&&) = delete;
@@ -145,7 +137,21 @@ public:
     const_iterator find(const Animation* anim) const;
     iterator find(const Animation* anim);
 
-    OnChangedDispatcher onChanged_;  // Fired when animations are added/removed
+    /**
+     * Called when an Animation is added or removed.
+     * In case of removal: The supplied Animation will be removed from WorkspaceAnimation before
+     * this function is called, but it will not be deleted until after this call.
+     * @param Index of changed Animation (as it was before removal)
+     * @param Reference to the added/removed Animation.
+     */
+    using OnChangedDispatcher = Dispatcher<void(size_t, Animation&)>;
+    OnChangedDispatcher onChanged;  // Fired when animations are added/removed
+
+    template <typename T>
+    std::optional<T> getMetaData(std::string_view key) const;
+    template <typename T>
+    void setMetaData(std::string_view key, T val);
+    void removeMetaData(std::string_view key);
 
 private:
     void onAnyChange();
@@ -186,6 +192,8 @@ private:
     std::vector<std::unique_ptr<Animation>> animations_;
     MainAnimation mainAnimation_;
 
+    UnorderedStringMap<std::unique_ptr<MetaData>> metaData_;
+
     InviwoApplication* app_;
 
     WorkspaceManager::ClearHandle animationClearHandle_;
@@ -196,6 +204,28 @@ private:
     WorkspaceManager::SerializationHandle animationControllerSerializationHandle_;
     WorkspaceManager::DeserializationHandle animationControllerDeserializationHandle_;
 };
+
+template <typename T>
+std::optional<T> WorkspaceAnimations::getMetaData(std::string_view key) const {
+    if (const auto it = metaData_.find(key); it != metaData_.end()) {
+        if (auto* m = dynamic_cast<MetaDataType<T>*>(it->second.get())) {
+            return m->get();
+        }
+    }
+    return std::nullopt;
+}
+template <typename T>
+void WorkspaceAnimations::setMetaData(std::string_view key, T val) {
+    if (const auto it = metaData_.find(key); it != metaData_.end()) {
+        if (auto* m = dynamic_cast<MetaDataType<T>*>(it->second.get())) {
+            m->set(val);
+        } else {
+            it->second = std::make_unique<MetaDataType<T>>(val);
+        }
+    } else {
+        metaData_.emplace(key, std::make_unique<MetaDataType<T>>(val));
+    }
+}
 
 }  // namespace animation
 

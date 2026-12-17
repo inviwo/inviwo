@@ -82,7 +82,13 @@ public:
 
     virtual QSize sizeHint() const override;
 
+    virtual void saveState() override;
+    virtual void loadState() override;
+
 protected:
+    virtual void getState(UnorderedStringMap<QVariant>& state) const override;
+    virtual void setState(const UnorderedStringMap<QVariant>& state) override;
+
     virtual void onStateChanged(AnimationController* controller, AnimationState prevState,
                                 AnimationState newState) override;
 
@@ -104,6 +110,8 @@ protected:
     QMainWindow* mainWindow_;
     std::shared_ptr<MenuItem> editActionsHandle_;
     bool vScrolling_ = false;
+
+    std::shared_ptr<std::function<void()>> parentCallback;
 };
 
 }  // namespace animation

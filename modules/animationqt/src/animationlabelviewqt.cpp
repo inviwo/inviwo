@@ -62,6 +62,10 @@
 #include <QVariant>
 #include <Qt>
 #include <QScrollBar>
+#include <QDragEnterEvent>
+#include <QDragLeaveEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 
 class QModelIndex;
 class QObject;
@@ -188,6 +192,27 @@ void AnimationLabelViewQt::onAnimationChanged(AnimationController*, Animation* o
     }
 
     newAnim->addObserver(this);
+}
+
+void AnimationLabelViewQt::dragEnterEvent(QDragEnterEvent* event) {
+    // Only accept PropertyWidgets from a processor
+    auto* source = dynamic_cast<PropertyWidget*>(event->source());
+    event->setAccepted(source != nullptr && source->getProperty() != nullptr &&
+                       source->getProperty()->getOwner()->getProcessor() != nullptr);
+}
+void AnimationLabelViewQt::dragLeaveEvent(QDragLeaveEvent* event) {
+    QListView::dragLeaveEvent(event);
+}
+void AnimationLabelViewQt::dragMoveEvent(QDragMoveEvent* event) { QListView::dragMoveEvent(event); }
+void AnimationLabelViewQt::dropEvent(QDropEvent* event) {
+    if (auto* source = dynamic_cast<PropertyWidget*>(event->source())) {
+        if (event->modifiers() & Qt::ControlModifier) {
+            controller_.getAnimation().addKeyframeSequence(source->getProperty(), Seconds(0));
+        } else {
+            controller_.getAnimation().addKeyframe(source->getProperty(), Seconds(0));
+        }
+        event->acceptProposedAction();
+    }
 }
 
 }  // namespace animation

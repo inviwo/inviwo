@@ -31,7 +31,10 @@
 
 #include <inviwo/core/common/inviwoapplication.h>
 #include <inviwo/core/network/workspacemanager.h>
+#include <inviwo/core/network/processornetwork.h>
 #include <inviwo/core/properties/propertywidgetfactory.h>
+#include <inviwo/core/processors/processor.h>
+#include <inviwo/core/processors/processorwidget.h>
 #include <inviwo/core/util/filedialogstate.h>
 #include <inviwo/core/util/filesystem.h>
 #include <inviwo/core/util/logcentral.h>
@@ -197,10 +200,38 @@ AnimationEditorDockWidgetQt::AnimationEditorDockWidgetQt(WorkspaceAnimations& an
     const auto* factory = InviwoApplication::getPtr()->getPropertyWidgetFactory();
     for (auto* property : controller_.getProperties()) {
         auto propWidget = factory->create(property);
-        auto propWidgetQt = static_cast<PropertyWidgetQt*>(propWidget.release());
+        auto* propWidgetQt = static_cast<PropertyWidgetQt*>(propWidget.release());
         optionLayout->addWidget(propWidgetQt);
         propWidgetQt->initState();
     }
+
+    parentCallback = controller_.parentWidget.onChangeScoped([this]() {
+        const auto id = controller_.parentWidget.get();
+        if (id.empty()) {
+            if (auto* mw = utilqt::getApplicationMainWindow()) {
+                setParent(mw);
+                mw->addDockWidget(Qt::LeftDockWidgetArea, this);
+                setFloating(true);
+            } else {
+                setParent(nullptr);
+                setFloating(true);
+            }
+        } else if (const auto* p = controller_.getInviwoApplication()
+                                       ->getProcessorNetwork()
+                                       ->getProcessorByIdentifier(id)) {
+            if (auto* parent = dynamic_cast<QMainWindow*>(p->getProcessorWidget())) {
+                setParent(parent);
+                parent->addDockWidget(Qt::BottomDockWidgetArea, this);
+                connect(parent, &QMainWindow::destroyed, this, [this]() {
+                    if (auto* mw = utilqt::getApplicationMainWindow()) {
+                        setParent(mw);
+                        mw->addDockWidget(Qt::LeftDockWidgetArea, this);
+                        setFloating(true);
+                    }
+                });
+            }
+        }
+    });
 
     // left part List widget of track labels
     auto* animationLabelView = new AnimationLabelViewQt(controller_);
@@ -517,6 +548,61 @@ void AnimationEditorDockWidgetQt::onAnimationChanged(AnimationController*, Anima
             animationsList_->setCurrentIndex(selectedIndex);
         }
     }
+}
+
+void AnimationEditorDockWidgetQt::getState(UnorderedStringMap<QVariant>& state) const {
+    InviwoDockWidget::getState(state);
+    // Store extra state
+}
+
+void AnimationEditorDockWidgetQt::setState(const UnorderedStringMap<QVariant>& state) {
+    InviwoDockWidget::setState(state);
+    // Set extra state
+}
+
+void AnimationEditorDockWidgetQt::saveState() {
+    UnorderedStringMap<QVariant> state;
+    getState(state);
+
+    if (state.contains("sticky")) {
+        animations_.setMetaData("sticky", state.at("sticky").toBool());
+    }
+    if (state.contains("floating")) {
+        animations_.setMetaData("floating", state.at("floating").toBool());
+    }
+    if (state.contains("visible")) {
+        animations_.setMetaData("visible", state.at("visible").toBool());
+    }
+    if (state.contains("size")) {
+        animations_.setMetaData("size", utilqt::toGLM(state.at("size").toSize()));
+    }
+    if (state.contains("pos")) {
+        animations_.setMetaData("pos", utilqt::toGLM(state.at("pos").toPoint()));
+    }
+
+    saveStateDefault(state);
+}
+void AnimationEditorDockWidgetQt::loadState() {
+    UnorderedStringMap<QVariant> state;
+    loadStateDefault(state);
+
+    if (auto m = animations_.getMetaData<bool>("sticky")) {
+        state["sticky"] = *m;
+    }
+    if (auto m = animations_.getMetaData<bool>("floating")) {
+        state["floating"] = *m;
+    }
+    if (auto m = animations_.getMetaData<bool>("visible")) {
+        state["visible"] = *m;
+    }
+    if (auto m = animations_.getMetaData<ivec2>("size")) {
+        state["size"] = utilqt::toQSize(*m);
+    }
+    if (auto m = animations_.getMetaData<ivec2>("pos")) {
+        state["pos"] = utilqt::toQPoint(*m);
+    }
+
+    InviwoDockWidget::setState(state);
 }
 
 }  // namespace animation

@@ -37,7 +37,8 @@
 #include <modules/animation/datastructures/track.h>
 #include <modules/animationqt/sequenceeditor/sequenceeditorwidget.h>
 #include <modules/qtwidgets/inviwoqtutils.h>
-#include <modules/qtwidgets/properties/doublevaluedragspinbox.h>
+#include <modules/qtwidgets/numberwidget.h>
+#include <modules/qtwidgets/properties/propertywidgetqt.h>
 
 #include <cstddef>
 
@@ -59,8 +60,9 @@ public:
         , keyframe_(keyframe)
         , sequenceEditorWidget_(parent)
         , actionWidget_(new QComboBox())
-        , jumpToWidget_(new DoubleValueDragSpinBox())
-        , timeSpinner_(new DoubleValueDragSpinBox()) {
+        , jump_(new NumberWidget<double>{NumberWidgetConfig{
+              .interaction = NumberWidgetConfig::Interaction::Dragging, .barVisible = false}})
+        , time_(SequenceEditorWidget::makeTime(keyframe_)) {
 
         auto& ctrlKey = dynamic_cast<ControlKeyframe&>(keyframe);
 
@@ -68,57 +70,46 @@ public:
         setVisible(keyframe_.isSelected());
         keyframe.addObserver(this);
 
-        auto layout = new QHBoxLayout();
-        layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(7);
+        const auto space = utilqt::refSpacePx(this);
+        setContentsMargins(space, space, space, space);
 
-        timeSpinner_->setValue(keyframe.getTime().count());
-        timeSpinner_->setSingleStep(0.1);
-        timeSpinner_->setDecimals(3);
-        timeSpinner_->setMaximum(10000.0);
-        timeSpinner_->setToolTip("Time [s]");
-
-        connect(timeSpinner_,
-                static_cast<void (DoubleValueDragSpinBox::*)(double)>(
-                    &DoubleValueDragSpinBox::valueChanged),
-                this, [this](double t) { keyframe_.setTime(Seconds(t)); });
-        connect(timeSpinner_, &DoubleValueDragSpinBox::editingFinished, this,
-                [this]() { keyframe_.setTime(Seconds(timeSpinner_->value())); });
-
-        layout->addWidget(timeSpinner_);
-
+      
         actionWidget_->addItems({"Pause", "Jump To"});
         actionWidget_->setCurrentIndex(static_cast<int>(ctrlKey.getAction()));
+        
+        jump_->setValue(ctrlKey.getTime().count());
+        jump_->setIncrement(0.1);
+        jump_->setMinValue(0.0, ConstraintBehavior::Immutable);
+        jump_->setMaxValue(std::numeric_limits<double>::max(), ConstraintBehavior::Ignore);
+        jump_->setToolTip("Time");
+        jump_->setPostfix("s");
+        
+        connect(jump_, &NumberWidget<double>::valueChanged, this,
+                [&ctrlKey, this]() { ctrlKey.setJumpTime(Seconds{jump_->getValue()}); });
+        connect(jump_, &NumberWidget<double>::editingFinished, this,
+                [&ctrlKey, this]() { ctrlKey.setJumpTime(Seconds{jump_->getValue()}); });
 
-        jumpToWidget_->setValue(ctrlKey.getJumpTime().count());
-        jumpToWidget_->setSingleStep(0.1);
-        jumpToWidget_->setDecimals(3);
-        jumpToWidget_->setVisible(ctrlKey.getAction() == ControlAction::Jump);
-        jumpToWidget_->setMaximum(10000.0);
-        jumpToWidget_->setToolTip("Time [s]");
+        auto* jumpWidget = new QWidget();
+        jumpWidget->setLayout(SequenceEditorWidget::makeRow(this, "Destination", jump_));
+        connect(actionWidget_, &QComboBox::activated, this, [jumpWidget, &ctrlKey](int idx) {
+            ctrlKey.setAction(static_cast<ControlAction>(idx));
+            jumpWidget->setVisible(ctrlKey.getAction() == ControlAction::Jump);
+        });
 
-        connect(actionWidget_, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this,
-                [this, &ctrlKey](int idx) {
-                    ctrlKey.setAction(static_cast<ControlAction>(idx));
-                    jumpToWidget_->setVisible(ctrlKey.getAction() == ControlAction::Jump);
-                });
-
-        connect(jumpToWidget_,
-                static_cast<void (DoubleValueDragSpinBox::*)(double)>(
-                    &DoubleValueDragSpinBox::valueChanged),
-                this, [&ctrlKey](double t) { ctrlKey.setJumpTime(Seconds{t}); });
-        connect(jumpToWidget_, &DoubleValueDragSpinBox::editingFinished, this,
-                [&]() { ctrlKey.setJumpTime(Seconds{jumpToWidget_->value()}); });
-
-        layout->addWidget(actionWidget_);
-        layout->addWidget(jumpToWidget_);
+        auto* layout = new QVBoxLayout();
+        PropertyWidgetQt::setSpacingAndMargins(this, layout);
+        layout->addLayout(SequenceEditorWidget::makeRow(this, "Time", time_));
+        layout->addLayout(SequenceEditorWidget::makeRow(this, "Action", actionWidget_));
+        layout->addWidget(jumpWidget);
 
         setLayout(layout);
+
+        jumpWidget->setVisible(ctrlKey.getAction() == ControlAction::Jump);
     }
     virtual ~ControlEditorWidget() = default;
 
     virtual void onKeyframeTimeChanged(Keyframe* key, Seconds) override {
-        timeSpinner_->setValue(key->getTime().count());
+        time_->setValue(key->getTime().count());
         sequenceEditorWidget_->setReorderNeeded();
     }
 
@@ -134,39 +125,24 @@ private:
     SequenceEditorWidget* sequenceEditorWidget_{nullptr};
 
     QComboBox* actionWidget_{nullptr};
-    DoubleValueDragSpinBox* jumpToWidget_{nullptr};
-    DoubleValueDragSpinBox* timeSpinner_{nullptr};
+    NumberWidget<double>* jump_{nullptr};
+    NumberWidget<double>* time_{nullptr};
 };
 
 }  // namespace
 
 ControlSequenceEditor::ControlSequenceEditor(KeyframeSequence& sequence, Track& track,
-                                             AnimationManager& manager)
-    : SequenceEditorWidget(sequence, track, manager) {
-
-    sequence_.addObserver(this);
-
-    setContentsMargins(7, 7, 0, 7);
-
-    auto layout = new QVBoxLayout();
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(7);
-    setLayout(layout);
-
-    auto label = new QLabel(utilqt::toQString(track_.getName()));
-    auto font = label->font();
-    font.setBold(true);
-    label->setFont(font);
-    layout->addWidget(label);
-
-    keyframesLayout_ = new QVBoxLayout();
-    keyframesLayout_->setContentsMargins(0, 0, 0, 0);
-    keyframesLayout_->setSpacing(7);
-    layout->addLayout(keyframesLayout_);
+                                             AnimationManager& manager, QWidget* parent)
+    : SequenceEditorWidget(sequence, track, manager, parent) {
 
     for (size_t i = 0; i < sequence_.size(); i++) {
         onKeyframeAdded(&sequence_[i], &sequence_);
     }
+
+    auto* layout = makeLayout();
+    layout->addWidget(makeTitle(track_.getName()));
+    layout->addWidget(makeKeyframesWidget());
+    setLayout(layout);
 
     updateVisibility();
 }

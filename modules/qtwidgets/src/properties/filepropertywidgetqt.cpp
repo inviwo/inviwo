@@ -79,11 +79,9 @@ FilePropertyWidgetQt::FilePropertyWidgetQt(FileProperty* property)
 
     {
         hWidgetLayout_->setContentsMargins(0, 0, 0, 0);
-        auto widget = new QWidget();
+        auto* widget = new QWidget();
         widget->setLayout(hWidgetLayout_);
-        auto sp = widget->sizePolicy();
-        sp.setHorizontalStretch(3);
-        widget->setSizePolicy(sp);
+        setHorizontalStretch(widget);
         hLayout->addWidget(widget);
     }
 
@@ -92,14 +90,12 @@ FilePropertyWidgetQt::FilePropertyWidgetQt(FileProperty* property)
                 [this](const std::filesystem::path& path) {
                     util::exceptionGuard([&]() { property_->set(path); });
                 });
-        auto sp = lineEdit_->sizePolicy();
-        sp.setHorizontalStretch(3);
-        lineEdit_->setSizePolicy(sp);
+        setHorizontalStretch(lineEdit_);
         hWidgetLayout_->addWidget(lineEdit_);
     }
 
     {
-        auto revealButton = new QToolButton(this);
+        auto* revealButton = new QToolButton(this);
         revealButton->setIcon(QIcon(":/svgicons/about-enabled.svg"));
         hWidgetLayout_->addWidget(revealButton);
         connect(revealButton, &QToolButton::pressed, this, [&]() {
@@ -113,7 +109,7 @@ FilePropertyWidgetQt::FilePropertyWidgetQt(FileProperty* property)
     }
 
     {
-        auto openButton = new QToolButton(this);
+        auto* openButton = new QToolButton(this);
         openButton->setIcon(QIcon(":/svgicons/open.svg"));
         hWidgetLayout_->addWidget(openButton);
         connect(openButton, &QToolButton::pressed, this, &FilePropertyWidgetQt::setPropertyValue);
@@ -131,7 +127,7 @@ void FilePropertyWidgetQt::initEditor() {
 }
 
 void FilePropertyWidgetQt::addEditor() {
-    auto edit = new QToolButton();
+    auto* edit = new QToolButton();
     edit->setIcon(QIcon(":/svgicons/edit.svg"));
     edit->setToolTip("Edit String");
     hWidgetLayout_->addWidget(edit);
@@ -159,7 +155,7 @@ void FilePropertyWidgetQt::setPropertyValue() {
 }
 
 void FilePropertyWidgetQt::dropEvent(QDropEvent* drop) {
-    auto mimeData = drop->mimeData();
+    const auto* mimeData = drop->mimeData();
     if (!mimeData->urls().empty()) {
         auto url = mimeData->urls().front();
         util::exceptionGuard([&]() { property_->set(utilqt::toPath(url.toLocalFile())); });
@@ -170,7 +166,7 @@ void FilePropertyWidgetQt::dropEvent(QDropEvent* drop) {
 }
 
 void FilePropertyWidgetQt::dragEnterEvent(QDragEnterEvent* event) {
-    const auto mimeData = event->mimeData();
+    const auto* mimeData = event->mimeData();
     if (!mimeData->urls().empty()) {
         const auto url = mimeData->urls().front();
         const auto file = utilqt::toPath(url.toLocalFile());

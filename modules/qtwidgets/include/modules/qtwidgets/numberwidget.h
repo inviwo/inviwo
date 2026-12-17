@@ -46,7 +46,7 @@ class QPaintEvent;
 namespace inviwo {
 
 struct IVW_MODULE_QTWIDGETS_API NumberWidgetConfig {
-    enum Interaction : std::uint8_t { NoDragging, Dragging };
+    enum class Interaction : std::uint8_t { NoDragging, Dragging };
 
     std::optional<Interaction> interaction = std::nullopt;
     std::optional<std::string_view> prefix = std::nullopt;
@@ -467,7 +467,7 @@ QString NumberWidget<T>::getTextFromValue(bool precise) const {
         if (precise) {
             return utilqt::formatAsNonscientific(value_);
         } else {
-            return QString::number(value_, 'f', utilqt::decimals(increment_));
+            return QString::number(value_, 'g', 3 + utilqt::decimals(increment_));
         }
     } else {
         return QString::number(value_);

@@ -32,6 +32,7 @@
 #include <inviwo/core/algorithm/easing.h>
 #include <inviwo/core/common/factoryutil.h>
 #include <inviwo/core/properties/cameraproperty.h>
+#include <inviwo/core/properties/optionproperty.h>
 #include <inviwo/core/properties/property.h>
 #include <inviwo/core/properties/propertywidgetfactory.h>
 #include <inviwo/core/util/logcentral.h>
@@ -42,6 +43,7 @@
 #include <modules/animation/datastructures/keyframe.h>
 #include <modules/animation/datastructures/keyframeobserver.h>
 #include <modules/animation/datastructures/keyframesequence.h>
+#include <modules/animation/datastructures/optiontrack.h>
 #include <modules/animation/datastructures/propertytrack.h>
 #include <modules/animation/datastructures/track.h>
 #include <modules/animation/datastructures/valuekeyframesequence.h>
@@ -52,8 +54,9 @@
 #include <modules/qtwidgets/editablelabelqt.h>
 #include <modules/qtwidgets/inviwoqtutils.h>
 #include <modules/qtwidgets/properties/collapsiblegroupboxwidgetqt.h>
+#include <modules/qtwidgets/properties/optionpropertywidgetqt.h>
 #include <modules/qtwidgets/properties/propertywidgetqt.h>
-#include <modules/qtwidgets/properties/doublevaluedragspinbox.h>
+#include <modules/qtwidgets/numberwidget.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -83,7 +86,7 @@ public:
         : QWidget(parent)
         , keyframe_(keyframe)
         , sequenceEditorWidget_(parent)
-        , timeSpinner_(new DoubleValueDragSpinBox()) {
+        , time_(SequenceEditorWidget::makeTime(keyframe_)) {
 
         auto& propTrack = dynamic_cast<BasePropertyTrack&>(parent->getTrack());
 
@@ -91,28 +94,8 @@ public:
         setVisible(keyframe_.isSelected());
         keyframe.addObserver(this);
 
-        auto* outerLayout = new QVBoxLayout();
-        outerLayout->setContentsMargins(0, 0, 0, 0);
-        outerLayout->setSpacing(utilqt::refSpacePx(this));
-
-        auto* layout = new QHBoxLayout();
-        layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(utilqt::refSpacePx(this));
-
-        timeSpinner_->setValue(keyframe.getTime().count());
-        timeSpinner_->setSingleStep(0.1);
-        timeSpinner_->setDecimals(3);
-        timeSpinner_->setMaximum(10000.0);
-        timeSpinner_->setToolTip("Time [s]");
-
-        connect(timeSpinner_,
-                static_cast<void (DoubleValueDragSpinBox::*)(double)>(
-                    &DoubleValueDragSpinBox::valueChanged),
-                this, [this](double t) { keyframe_.setTime(Seconds(t)); });
-        connect(timeSpinner_, &DoubleValueDragSpinBox::editingFinished, this,
-                [this]() { keyframe_.setTime(Seconds(timeSpinner_->value())); });
-
-        layout->addWidget(timeSpinner_);
+        const auto space = utilqt::refSpacePx(this);
+        setContentsMargins(space, space, space, space);
 
         property_.reset(propTrack.getProperty()->clone());
         propTrack.setPropertyFromKeyframe(property_.get(), &keyframe);
@@ -121,34 +104,41 @@ public:
         });
         property_->setOwner(nullptr);
 
-        auto propWidget = util::getPropertyWidgetFactory()->create(property_.get());
-        propertyWidget_ = static_cast<PropertyWidgetQt*>(propWidget.release());
-
-        if (auto* label = propertyWidget_->findChild<EditableLabelQt*>()) {
-            // Do not repeat information (Track name in PropertySequenceEditor) for each property
-            label->setVisible(false);
+        if (dynamic_cast<OptionTrack*>(&parent->getTrack())) {
+            propertyWidget_ = std::make_unique<OptionPropertyWidgetQt>(
+                &dynamic_cast<BaseOptionProperty&>(*property_));
+        } else {
+            auto propWidget = util::getPropertyWidgetFactory()->create(property_.get());
+            propertyWidget_ =
+                util::dynamic_unique_ptr_cast<PropertyWidgetQt>(std::move(propWidget));
         }
-        if (auto* collapsibleWidget = dynamic_cast<CollapsibleGroupBoxWidgetQt*>(propertyWidget_)) {
-            collapsibleWidget->initState();
-            if (auto* cameraProperty = dynamic_cast<CameraProperty*>(property_.get())) {
-                // HACK: Only show relevant properties for the CameraTrack
-                // We should delegate this in case more properties need this
-                const std::vector<Property*> properties = cameraProperty->getPropertiesRecursive();
-                for (auto* prop : properties) {
-                    const auto keepProperties = {"lookFrom", "lookTo", "lookUp"};
-                    if (std::ranges::none_of(keepProperties, [prop](const auto& v) {
-                            return v == prop->getIdentifier();
-                        })) {
-                        prop->setVisible(false);
-                    }
+        if (!propertyWidget_) {
+            throw Exception{SourceContext{}, "Failed to create property widget for '{}'",
+                            property_->getClassIdentifier()};
+        }
+        propertyWidget_->setNestedDepth(1);
+
+        if (auto* cameraProperty = dynamic_cast<CameraProperty*>(property_.get())) {
+            // HACK: Only show relevant properties for the CameraTrack
+            // We should delegate this in case more properties need this
+            const std::vector<Property*> properties = cameraProperty->getPropertiesRecursive();
+            for (auto* prop : properties) {
+                const auto keepProperties = {"lookFrom", "lookTo", "lookUp"};
+                if (std::ranges::none_of(keepProperties, [prop](const auto& v) {
+                        return v == prop->getIdentifier();
+                    })) {
+                    prop->setVisible(false);
                 }
             }
         }
-        layout->addWidget(propertyWidget_);
-        outerLayout->addLayout(layout);
+
+        auto* layout = new QVBoxLayout();
+        PropertyWidgetQt::setSpacingAndMargins(this, layout);
+        layout->addLayout(SequenceEditorWidget::makeRow(this, "Time", time_));
+        layout->addWidget(propertyWidget_.get());
 
         // Per-keyframe easing controls
-        if (baseKeyframe_) {
+        if (baseKeyframe_ && !dynamic_cast<OptionTrack*>(&parent->getTrack())) {
 
             easingOut_ = new QComboBox();
             easingIn_ = new QComboBox();
@@ -168,43 +158,32 @@ public:
             setEasingComboBox(easingOut_, baseKeyframe_->getEaseOut());
             setEasingComboBox(easingIn_, baseKeyframe_->getEaseIn());
 
-            connect(easingOut_,
-                    static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this,
-                    [this](int) {
-                        const auto easeOut =
-                            easingOut_->currentData().value<std::optional<EasingType>>();
-                        baseKeyframe_->setEaseOut(easeOut);
-                    });
-            connect(
-                easingIn_, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
-                this, [this](int) {
-                    const auto easeIn = easingIn_->currentData().value<std::optional<EasingType>>();
-                    baseKeyframe_->setEaseIn(easeIn);
-                });
+            connect(easingOut_, &QComboBox::currentIndexChanged, this, [this](int) {
+                const auto easeOut = easingOut_->currentData().value<std::optional<EasingType>>();
+                baseKeyframe_->setEaseOut(easeOut);
+            });
+            connect(easingIn_, &QComboBox::currentIndexChanged, this, [this](int) {
+                const auto easeIn = easingIn_->currentData().value<std::optional<EasingType>>();
+                baseKeyframe_->setEaseIn(easeIn);
+            });
 
             auto* easingLayout = new QHBoxLayout();
+            const auto space = utilqt::refSpacePx(this);
             easingLayout->setContentsMargins(0, 0, 0, 0);
-            easingLayout->setSpacing(utilqt::refSpacePx(this));
+            easingLayout->setSpacing(space);
             easingLayout->addWidget(new QLabel("Ease Out"));
             easingLayout->addWidget(easingOut_);
             easingLayout->addWidget(new QLabel("Ease In"));
             easingLayout->addWidget(easingIn_);
-            easingLayout->addStretch();
-            outerLayout->addLayout(easingLayout);
+            layout->addLayout(easingLayout);
         }
 
-        setLayout(outerLayout);
+        setLayout(layout);
+
+        propertyWidget_->initState();
     }
 
-    virtual ~PropertyEditorWidget() {
-        if (propertyWidget_) {
-            // We need to manually remove and delete the propertyWidget_ since the destructor of
-            // propertyWidget_ tries to use the property. If we do not remove it, it will be
-            // destroyed in QWidgets destructor which is called after this destructor, hence, the
-            // property has been destroyed.
-            delete propertyWidget_;
-        }
-    }
+    virtual ~PropertyEditorWidget() = default;
 
     static void setEasingComboBox(QComboBox* comboBox, std::optional<EasingType> easing) {
         if (easing) {
@@ -215,7 +194,7 @@ public:
     }
 
     virtual void onKeyframeTimeChanged(Keyframe* key, Seconds) override {
-        timeSpinner_->setValue(key->getTime().count());
+        time_->setValue(key->getTime().count());
         sequenceEditorWidget_->setReorderNeeded();
     }
 
@@ -245,8 +224,14 @@ private:
     SequenceEditorWidget* sequenceEditorWidget_{nullptr};
 
     std::unique_ptr<Property> property_{nullptr};
-    PropertyWidgetQt* propertyWidget_{nullptr};
-    DoubleValueDragSpinBox* timeSpinner_{nullptr};
+
+    // We need to remove and delete the propertyWidget_ since the destructor of
+    // propertyWidget_ tries to use the property. If we do not remove it, it will be
+    // destroyed in QWidgets destructor which is called after this destructor, hence, the
+    // property has been destroyed.
+    std::unique_ptr<PropertyWidgetQt> propertyWidget_{nullptr};
+
+    NumberWidget<double>* time_{nullptr};
     QComboBox* easingOut_{nullptr};
     QComboBox* easingIn_{nullptr};
 };
@@ -254,68 +239,49 @@ private:
 }  // namespace
 
 PropertySequenceEditor::PropertySequenceEditor(KeyframeSequence& sequence, Track& track,
-                                               AnimationManager& manager)
-    : SequenceEditorWidget(sequence, track, manager), interpolation_(new QComboBox()) {
+                                               AnimationManager& manager, QWidget* parent)
+    : SequenceEditorWidget(sequence, track, manager, parent) {
 
-    sequence.addObserver(this);
-
-    const auto space = utilqt::refSpacePx(this);
-    setContentsMargins(space, space, 0, space);
-
-    auto* layout = new QVBoxLayout();
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(space);
-
-    setLayout(layout);
-
-    auto* label = new QLabel(utilqt::toQString(track_.getName()));
-    auto font = label->font();
-    font.setBold(true);
-    label->setFont(font);
-    layout->addWidget(label);
-
-    keyframesLayout_ = new QVBoxLayout();
-    keyframesLayout_->setContentsMargins(0, 0, 0, 0);
-    keyframesLayout_->setSpacing(space);
-
-    layout->addLayout(keyframesLayout_);
-
-    auto* sublayout = new QGridLayout();
-    layout->addLayout(sublayout);
-    sublayout->setContentsMargins(0, 0, 0, 0);
-    sublayout->setSpacing(7);
-
-    sublayout->addWidget(new QLabel("Interpolation"), 0, 0);
-    sublayout->addWidget(interpolation_, 0, 1);
-
-    auto& valseq = dynamic_cast<ValueKeyframeSequence&>(sequence);
-    for (auto* interpObj : valseq.getSupportedInterpolations(manager.getInterpolationFactory())) {
-        auto ip = interpObj->create(nullptr);
-        interpolation_->addItem(utilqt::toQString(ip->getDisplayName()),
-                                QVariant(utilqt::toQString(ip->getClassIdentifier())));
-        if (valseq.getInterpolation().getClassIdentifier() == ip->getClassIdentifier()) {
-            interpolation_->setCurrentIndex(interpolation_->count() - 1);
-        }
-    }
-
-    connect(interpolation_, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
-            this, [this, &valseq, &manager](int) {
-                const auto id = utilqt::fromQString(interpolation_->currentData().toString());
-                valseq.setInterpolation(manager.getInterpolationFactory().create(id));
-            });
-
-    widgets_ = std::make_unique<CollapsibleGroupBoxWidgetQt>(nullptr, &valseq.getInterpolation(),
-                                                             "Settings", false);
-    layout->addWidget(widgets_.get());
-    for (auto* prop : valseq.getInterpolation().getProperties()) {
-        widgets_->addProperty(prop);
-    }
-
-    valseq.addObserver(this);
+    auto* layout = makeLayout();
+    layout->addWidget(makeTitle(fmt::format("Track: {}", track_.getName())));
 
     for (size_t i = 0; i < sequence_.size(); i++) {
         onKeyframeAdded(&sequence_[i], &sequence_);
     }
+    layout->addWidget(makeKeyframesWidget());
+
+    if (auto* valseq = dynamic_cast<ValueKeyframeSequence*>(&sequence)) {
+        interpolation_ = new QComboBox();
+        for (auto* interpObj :
+             valseq->getSupportedInterpolations(manager.getInterpolationFactory())) {
+            auto ip = interpObj->create(nullptr);
+            interpolation_->addItem(utilqt::toQString(ip->getDisplayName()),
+                                    QVariant(utilqt::toQString(ip->getClassIdentifier())));
+            if (valseq->getInterpolation().getClassIdentifier() == ip->getClassIdentifier()) {
+                interpolation_->setCurrentIndex(interpolation_->count() - 1);
+            }
+        }
+
+        connect(interpolation_, &QComboBox::currentIndexChanged, this,
+                [this, valseq, &manager](int) {
+                    const auto id = utilqt::fromQString(interpolation_->currentData().toString());
+                    valseq->setInterpolation(manager.getInterpolationFactory().create(id));
+                });
+
+        widgets_ = std::make_unique<CollapsibleGroupBoxWidgetQt>(
+            nullptr, &valseq->getInterpolation(), "Settings", false);
+        for (auto* prop : valseq->getInterpolation().getProperties()) {
+            widgets_->addProperty(prop);
+        }
+
+        layout->addLayout(makeRow(this, "Interpolation", interpolation_));
+        layout->addWidget(widgets_.get());
+    } else if (!dynamic_cast<OptionTrack*>(&track)) {
+        delete layout;
+        throw Exception{SourceContext{}, "Unsupported property keyframe sequence"};
+    }
+
+    setLayout(layout);
 
     updateVisibility();
 }

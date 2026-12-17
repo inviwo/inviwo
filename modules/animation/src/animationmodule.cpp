@@ -68,6 +68,7 @@
 #include <modules/animation/datastructures/invalidationtrack.h>
 #include <modules/animation/datastructures/keyframe.h>
 #include <modules/animation/datastructures/keyframesequence.h>
+#include <modules/animation/datastructures/optiontrack.h>  // IWYU pragma: keep
 #include <modules/animation/datastructures/propertytrack.h>
 #include <modules/animation/datastructures/valuekeyframe.h>
 #include <modules/animation/datastructures/valuekeyframesequence.h>
@@ -154,15 +155,22 @@ AnimationModule::AnimationModule(InviwoApplication* app)
             interpolationHelper<PropertyType, ConstantInterpolation<ValueKeyframe<ValueType>>>();
         });
 
-    const auto optionReghelper = [&]<typename T>() {
-        using PropertyType = OptionProperty<T>;
-        using ValueType = PropertyType::value_type;
-        propertyHelper<PropertyType>();
-        interpolationHelper<PropertyType, ConstantInterpolation<ValueKeyframe<ValueType>>>();
-    };
+    // OptionProperties are animated using their selected index through the BaseOptionProperty
+    // interface. A single OptionTrack handles all OptionProperty<T> regardless of the value type T,
+    // see TrackFactory::create(Property*). This avoids having to register a separate track for each
+    // option value type and also supports option properties with custom or unregistered enum value
+    // types.
+    registerTrack<OptionTrack>();
 
-    util::for_each_type<ScalarTypes>{}(optionReghelper);
-    util::for_each_type<std::tuple<std::string>>{}(optionReghelper);
+    // Keep value-based tracks available for deserializing existing animations. New tracks use
+    // OptionTrack via the factory fallback instead of a property-to-track connection.
+    util::for_each_type<std::tuple<float, double, int, unsigned int, size_t, std::string>>{}(
+        [&]<typename T>() {
+            using PropertyType = OptionProperty<T>;
+            using Key = ValueKeyframe<T>;
+            registerTrack<PropertyTrack<PropertyType, Key>>();
+            interpolationHelper<PropertyType, ConstantInterpolation<Key>>();
+        });
 
     // Camera property
     propertyHelper<CameraProperty, CameraKeyframe>();
@@ -200,7 +208,7 @@ AnimationModule::~AnimationModule() {
     unRegisterAll();
 }
 
-int AnimationModule::getVersion() const { return 3; }
+int AnimationModule::getVersion() const { return 4; }
 
 std::unique_ptr<VersionConverter> AnimationModule::getConverter(int version) const {
     return std::make_unique<Converter>(version);
