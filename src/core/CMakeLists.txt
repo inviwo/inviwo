@@ -876,6 +876,7 @@ set(TEST_FILES
     tests/unittests/bitset-test.cpp
     tests/unittests/boundingbox-test.cpp
     tests/unittests/brickiterator-test.cpp
+    tests/unittests/caseconversion-test.cpp
     tests/unittests/colorconversion-test.cpp
     tests/unittests/commandlineparser-test.cpp
     tests/unittests/compositeproperty-test.cpp
