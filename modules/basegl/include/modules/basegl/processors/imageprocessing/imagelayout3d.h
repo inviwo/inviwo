@@ -35,16 +35,31 @@
 #include <inviwo/core/ports/imageport.h>          // for ImageMultiInport, ImageOutport
 #include <inviwo/core/properties/listproperty.h>  // for ListProperty
 #include <inviwo/core/properties/cameraproperty.h>
+#include <inviwo/core/properties/optionproperty.h>
 #include <inviwo/core/interaction/pickingstate.h>
 #include <modules/base/properties/transformlistproperty.h>
 
+#include <modules/opengl/buffer/framebufferobject.h>
 #include <modules/opengl/shader/shader.h>  // for Shader
+
+#include <unordered_map>
 
 namespace inviwo {
 
 class ImageLayout3D;
 
 namespace detail {
+class IVW_MODULE_BASEGL_API ImageLayoutPortList : public ListProperty {
+public:
+    using ListProperty::ListProperty;
+    virtual ImageLayoutPortList* clone() const override { return new ImageLayoutPortList(*this); }
+    virtual bool move(Property* property, size_t newIndex) override;
+    bool isMoving() const { return moving_; }
+
+private:
+    bool moving_ = false;
+};
+
 /**
  * Helper class for the InstanceRenderer to manage construction, destruction, binding, and setting
  * of uniforms for dynamically created ports.
@@ -52,7 +67,7 @@ namespace detail {
 struct IVW_MODULE_BASEGL_API DynImagePort {
     DynImagePort(ImageLayout3D* layoutProcessor, std::string_view identifier,
                  TransformationList* transform, FloatVec2Property* size,
-                 IntSize2Property* imageSize);
+                 IntSize2Property* imageSize, OptionPropertyInt* blendMode);
 
     DynImagePort(const DynImagePort&) = delete;
     DynImagePort& operator=(const DynImagePort&) = delete;
@@ -65,6 +80,7 @@ struct IVW_MODULE_BASEGL_API DynImagePort {
     TransformationList* transform;
     FloatVec2Property* size;
     IntSize2Property* imageSize;
+    OptionPropertyInt* blendMode;
     std::shared_ptr<std::function<void()>> sizeCallback;
 
     struct Picking {
@@ -73,7 +89,7 @@ struct IVW_MODULE_BASEGL_API DynImagePort {
         PickingPressState state{PickingPressState::None};
     };
 
-    Picking picking;
+    std::unordered_map<size_t, Picking> picking;
 };
 
 };  // namespace detail
@@ -95,14 +111,22 @@ private:
     void onWillRemoveProperty(Property* property, size_t index) override;
 
     ImageOutport outport_;
-    ImageInport background_;
-    ImageInport foreground_;
+    ImageInport inport_;
 
-    ListProperty ports_;
+    detail::ImageLayoutPortList ports_;
     std::vector<detail::DynImagePort> vecPorts_;
     CameraProperty camera_;
     Shader shader_;
-    Shader shaderForeground_;
+    Shader shaderInput_;
+    std::unique_ptr<Image> interactionImage_;
+    std::vector<std::pair<FrameBufferObject, std::shared_ptr<Image>>> cache_;
+    std::vector<ImageInport*> interactionPorts_;
+    bool interactionReady_ = false;
+    ImageInport* mouseCapture_ = nullptr;
+    bool mousePressed_ = false;
+    ImageInport* gestureCapture_ = nullptr;
+    std::unordered_map<int, ImageInport*> touchCapture_;
+    std::unordered_map<size_t, ImageInport*> pickingPorts_;
 };
 
 }  // namespace inviwo
