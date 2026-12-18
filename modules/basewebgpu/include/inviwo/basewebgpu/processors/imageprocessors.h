@@ -202,7 +202,7 @@ private:
     CameraTrackball trackball_;
     IntProperty channel_{"channel", "Channel", 0, 0, 3};
     FloatProperty sampling_{"samplingRate", "Sampling Rate", 1.0f, 0.1f, 8.0f, 0.1f};
-    TransferFunctionProperty transfer_{"transferFunction", "Transfer Function"};
+    TransferFunctionProperty transfer_;
     ShaderSource rays_;
     ShaderSource shader_;
 };

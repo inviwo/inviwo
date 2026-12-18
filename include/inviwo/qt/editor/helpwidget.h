@@ -30,21 +30,26 @@
 #pragma once
 
 #include <inviwo/qt/editor/inviwoqteditordefine.h>
-#include <inviwo/qt/editor/inviwomainwindow.h>
 #include <modules/qtwidgets/inviwodockwidget.h>
 
 #include <string_view>
 
-class QObject;
 class QResizeEvent;
+class QTimer;
+class QToolBar;
 
 namespace inviwo {
 
 class HelpBrowser;
+class InviwoApplication;
+class InviwoMainWindow;
 
 class IVW_QTEDITOR_API HelpWidget : public InviwoDockWidget {
 public:
+#ifndef Q_OS_WASM
     explicit HelpWidget(InviwoMainWindow* mainWindow);
+#endif
+    HelpWidget(QWidget* parent, InviwoApplication& app);
     virtual ~HelpWidget();
     HelpWidget(const HelpWidget&) = delete;
     HelpWidget& operator=(const HelpWidget&) = delete;
@@ -55,8 +60,9 @@ protected:
     virtual void resizeEvent(QResizeEvent* event) override;
 
 private:
-    InviwoMainWindow* mainWindow_;
     HelpBrowser* helpBrowser_;
+    QToolBar* toolBar_;
+    QTimer* reloadTimer_;
 };
 
 }  // namespace inviwo

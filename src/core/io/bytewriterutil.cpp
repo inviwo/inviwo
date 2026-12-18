@@ -34,7 +34,9 @@
 #include <inviwo/core/io/curlutils.h>
 #include <inviwo/core/io/inviwofileformattypes.h>
 
+#ifndef __EMSCRIPTEN__
 #include <bxzstr/bxzstr.hpp>
+#endif
 
 #include <fmt/format.h>
 #include <fmt/std.h>
@@ -57,6 +59,9 @@ void writeUncompressedBytes(const std::filesystem::path& path, const void* sourc
 }
 
 void writeCompressedBytes(const std::filesystem::path& path, const void* source, size_t bytes) {
+#ifdef __EMSCRIPTEN__
+    throw DataReaderException("Compressed output is unavailable in the browser build");
+#else
     auto fout = bxz::ofstream{path.generic_string(), bxz::z};
 
     if (fout.good()) {
@@ -68,6 +73,7 @@ void writeCompressedBytes(const std::filesystem::path& path, const void* source,
     } else {
         throw DataReaderException(SourceContext{}, "Could not open file: {:?g}", path);
     }
+#endif
 }
 
 }  // namespace

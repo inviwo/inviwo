@@ -29,23 +29,19 @@
 
 ivw_append_install_list(DIRECTORY)
 
-# GTest
-find_package(GTest CONFIG REQUIRED)
-ivw_vcpkg_install(GTest          MODULE Core EXT)
+if(NOT EMSCRIPTEN)
+    find_package(GTest CONFIG REQUIRED)
+    ivw_vcpkg_install(GTest MODULE Core EXT)
 
-# Img formats
-find_package(ZLIB REQUIRED)
-ivw_vcpkg_install(zlib          MODULE Core EXT)
-
-find_package(JPEG REQUIRED)
-ivw_vcpkg_install(libjpeg-turbo MODULE Core EXT)
-
-find_package(PNG  REQUIRED)
-ivw_vcpkg_install(libpng        MODULE Core EXT)
-
-# TIFF
-find_package(TIFF REQUIRED)
-ivw_vcpkg_install(tiff          MODULE Core EXT)
+    find_package(ZLIB REQUIRED)
+    ivw_vcpkg_install(zlib MODULE Core EXT)
+    find_package(JPEG REQUIRED)
+    ivw_vcpkg_install(libjpeg-turbo MODULE Core EXT)
+    find_package(PNG REQUIRED)
+    ivw_vcpkg_install(libpng MODULE Core EXT)
+    find_package(TIFF REQUIRED)
+    ivw_vcpkg_install(tiff MODULE Core EXT)
+endif()
 
 # GLM
 find_package(glm CONFIG REQUIRED)
@@ -126,8 +122,10 @@ find_package(utf8cpp CONFIG REQUIRED)
 ivw_vcpkg_install(utfcpp MODULE Core EXT)
 
 # nlohmann json
-find_package(nlohmann_json CONFIG REQUIRED)
-ivw_vcpkg_install(nlohmann-json MODULE Core EXT)
+if(NOT EMSCRIPTEN)
+    find_package(nlohmann_json CONFIG REQUIRED)
+    ivw_vcpkg_install(nlohmann-json MODULE Core EXT)
+endif()
 
 # Fmt
 find_package(fmt CONFIG REQUIRED)
@@ -152,6 +150,10 @@ ivw_vcpkg_install(md4c MODULE Core EXT)
 # FastFloat
 find_package(FastFloat CONFIG REQUIRED)
 ivw_vcpkg_install(fast-float MODULE Core EXT)
+
+if(EMSCRIPTEN)
+    return()
+endif()
 
 # curlcpp
 find_package(curlcpp CONFIG REQUIRED)

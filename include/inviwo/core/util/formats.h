@@ -398,7 +398,7 @@ constexpr auto DataFormat<T>::staticStr() {
     constexpr auto r = rank();
     constexpr auto c = components() - 1;
     constexpr auto t = static_cast<size_t>(numericType()) - 1;
-    constexpr auto p = static_cast<size_t>(64 - std::countl_zero(precision()) - 4);
+    constexpr auto p = static_cast<size_t>(std::bit_width(precision()) - 4);
 
     static_assert(std::has_single_bit(precision()));
     static_assert(r < std::tuple_size_v<decltype(prefix)>);
@@ -637,7 +637,7 @@ constexpr std::optional<DataFormatId> DataFormatBase::find(NumericType type, siz
             constexpr auto r = F::rank() == 2 ? 1 : 0;
             constexpr auto n = static_cast<size_t>(F::numericType());
             constexpr auto c = F::components() - 1;
-            constexpr auto p = 64 - std::countl_zero(F::precision()) - 4;
+            constexpr auto p = std::bit_width(F::precision()) - 4;
             res[r][n][c][p] = F::id();
         });
         return res;
@@ -646,7 +646,7 @@ constexpr std::optional<DataFormatId> DataFormatBase::find(NumericType type, siz
     const auto r = rank == 2 ? size_t{1} : size_t{0};
     const auto n = static_cast<size_t>(type);
     const auto c = components - 1;
-    const auto p = static_cast<size_t>(64 - std::countl_zero(precision) - 4);
+    const auto p = static_cast<size_t>(std::bit_width(precision) - 4);
 
     if (std::has_single_bit(precision) && r < table.size() && n < table[0].size() &&
         c < table[0][0].size() && p < table[0][0][0].size()) {

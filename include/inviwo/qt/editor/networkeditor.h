@@ -76,6 +76,8 @@ class LinkConnectionGraphicsItem;
 class LinkConnectionDragGraphicsItem;
 class LinkDialog;
 class InviwoMainWindow;
+class InviwoApplication;
+class PropertyListWidget;
 class Image;
 class MenuItem;
 struct NetworkAnnotation;
@@ -102,7 +104,11 @@ class IVW_QTEDITOR_API NetworkEditor : public QGraphicsScene,
     Q_OBJECT
 #include <warn/pop>
 public:
+#ifdef Q_OS_WASM
+    NetworkEditor(InviwoApplication& app, PropertyListWidget& properties);
+#else
     explicit NetworkEditor(InviwoMainWindow* mainWindow);
+#endif
     virtual ~NetworkEditor() = default;
 
     std::unique_ptr<QMimeData> copy(const QList<QGraphicsItem*>& items) const;
@@ -116,7 +122,9 @@ public:
     void deleteSelection();
 
     ProcessorNetwork* getNetwork() const;
+#ifndef Q_OS_WASM
     InviwoMainWindow* getMainWindow() const;
+#endif
     TextLabelOverlay& getOverlay() const;
 
     void addPropertyWidgets(Processor* processor);
@@ -174,6 +182,7 @@ public:
     static constexpr int gridSpacing = 25;
 
 signals:
+    void processorHelpRequested(const QString& classIdentifier);
     void showNetworkAnnotationDetails(size_t index);
     void hideNetworkAnnotationDetails(size_t index);
 
@@ -217,6 +226,7 @@ protected:
     virtual void dragLeaveEvent(QGraphicsSceneDragDropEvent*) override {}
 
 private:
+    friend class NetworkSearch;
     friend class ProcessorGraphicsItem;
     friend class ConnectionGraphicsItem;
 
@@ -295,7 +305,12 @@ private:
 
     mutable std::pair<bool, ivec2> pastePos_ = {false, ivec2{0, 0}};
 
+    PropertyListWidget* propertyList() const;
+#ifdef Q_OS_WASM
+    PropertyListWidget* properties_;
+#else
     InviwoMainWindow* mainWindow_;
+#endif
     ProcessorNetwork* network_;
 
     bool backgroundVisible_;

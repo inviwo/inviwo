@@ -45,6 +45,7 @@
 #include <inviwo/core/io/datawriterfactory.h>
 #include <inviwo/core/io/datawriter.h>
 #include <inviwo/core/io/datawriterexception.h>
+#include <inviwo/core/io/transferfunctionitfwriter.h>
 #include <inviwo/core/network/networklock.h>
 #include <inviwo/core/ports/volumeport.h>
 #include <inviwo/core/properties/transferfunctionproperty.h>
@@ -59,6 +60,7 @@
 #include <modules/qtwidgets/inviwofiledialog.h>
 #include <modules/qtwidgets/inviwoqtutils.h>
 
+#include <filesystem>
 #include <initializer_list>
 #include <limits>
 #include <memory>
@@ -73,20 +75,76 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QFileDialog>
 #include <QGridLayout>
 #include <QIcon>
 #include <QLabel>
 #include <QList>
 #include <QMenu>
+#include <QMessageBox>
 #include <QObject>
+#include <QPointer>
 #include <QSize>
 #include <QSpinBox>
 #include <QString>
 #include <QStringList>
+#include <QTemporaryFile>
 #include <QWidget>
 #include <fmt/base.h>
 
 namespace inviwo::util {
+
+void addTFFileActions(QWidget* parent, QMenu* menu, TransferFunctionProperty* property) {
+    auto* importTF = menu->addAction("&Import TF...");
+    auto* exportTF = menu->addAction("&Export TF...");
+    importTF->setDisabled(property->getReadOnly());
+    QObject::connect(importTF, &QAction::triggered, parent, [=]() {
+#ifdef Q_OS_WASM
+        // The browser picker may outlive the workspace. Only read the file the user selected.
+        QFileDialog::getOpenFileContent(
+            "Transfer functions (*.itf *.xml)",
+            [owner = QPointer{parent}, property](const QString& name, const QByteArray& bytes) {
+                if (!owner || name.isEmpty()) return;
+                try {
+                    auto reader =
+                        getDataReaderFactory()->getReaderForTypeAndExtension<TransferFunction>(
+                            std::filesystem::path{name.toStdString()});
+                    QTemporaryFile file;
+                    if (!reader || !file.open() || file.write(bytes) != bytes.size() ||
+                        !file.flush()) {
+                        throw DataReaderException("Cannot open transfer function");
+                    }
+                    auto tf = reader->readData(file.fileName().toStdString());
+                    if (!tf) throw DataReaderException("Empty transfer function");
+                    const NetworkLock lock{property};
+                    property->get() = *tf;
+                } catch (const std::exception& e) {
+                    log::exception(e);
+                    auto* error = new QMessageBox(QMessageBox::Warning, "Import TF",
+                                                  "Could not read the selected transfer function.",
+                                                  QMessageBox::Ok, owner);
+                    error->setAttribute(Qt::WA_DeleteOnClose);
+                    error->open();
+                }
+            });
+#else
+        if (const auto tf = importTransferFunctionDialog()) {
+            const NetworkLock lock{property};
+            property->get() = *tf;
+        }
+#endif
+    });
+    QObject::connect(exportTF, &QAction::triggered, parent, [property]() {
+#ifdef Q_OS_WASM
+        const auto bytes = TransferFunctionITFWriter{}.writeDataToBuffer(&property->get(), "itf");
+        QFileDialog::saveFileContent(
+            QByteArray(reinterpret_cast<const char*>(bytes->data()), bytes->size()),
+            "transfer-function.itf");
+#else
+        exportTransferFunctionDialog(property->get());
+#endif
+    });
+}
 
 std::shared_ptr<TransferFunction> importTransferFunctionDialog() {
     InviwoFileDialog importFileDialog(nullptr, "Import Transfer Function", "transferfunction");
@@ -298,8 +356,8 @@ struct GenerateNDialog : QDialog {
     QDoubleSpinBox* stop;
     QSpinBox* steps;
 
-    GenerateNDialog()
-        : QDialog()
+    explicit GenerateNDialog(QWidget* parent)
+        : QDialog(parent)
         , normalized{new QCheckBox{}}
         , start{new QDoubleSpinBox{}}
         , middle{new QDoubleSpinBox{}}
@@ -362,26 +420,27 @@ QMenu* addTFColorbrewerPresetsMenu(QWidget* parent, QMenu* menu, TransferFunctio
     presets->setEnabled(!property->getReadOnly());
     presets->setStyleSheet(QString("QMenu { icon-size: %1px; }").arg(utilqt::emToPx(presets, 11)));
 
-    const auto generateN = [property](colorbrewer::Category category, colorbrewer::Family family,
-                                      bool discrete) {
-        return [category, family, discrete, property]() {
-            GenerateNDialog dialog;
+    const auto generateN = [property, parent](colorbrewer::Category category,
+                                              colorbrewer::Family family, bool discrete) {
+        return [category, family, discrete, property, parent]() {
+            auto* dialog = new GenerateNDialog(parent);
+            dialog->setAttribute(Qt::WA_DeleteOnClose);
             if (category != colorbrewer::Category::Diverging) {
-                dialog.middle->setDisabled(true);
+                dialog->middle->setDisabled(true);
             }
 
             if (property->data().getDataMap() != nullptr) {
-                dialog.normalized->setEnabled(true);
+                dialog->normalized->setEnabled(true);
             }
 
-            if (dialog.exec()) {
+            QObject::connect(dialog, &QDialog::accepted, parent, [=]() {
                 util::exceptionGuard([&]() {
-                    auto start = dialog.start->value();
-                    auto middle = dialog.middle->value();
-                    auto stop = dialog.stop->value();
-                    const auto steps = dialog.steps->value();
+                    auto start = dialog->start->value();
+                    auto middle = dialog->middle->value();
+                    auto stop = dialog->stop->value();
+                    const auto steps = dialog->steps->value();
 
-                    if (!dialog.normalized->isChecked()) {
+                    if (!dialog->normalized->isChecked()) {
                         if (const auto* dataMap = property->data().getDataMap()) {
                             start = dataMap->mapFromValueToNormalized(start);
                             middle = dataMap->mapFromValueToNormalized(middle);
@@ -391,7 +450,8 @@ QMenu* addTFColorbrewerPresetsMenu(QWidget* parent, QMenu* menu, TransferFunctio
                     property->set(colorbrewer::getTransferFunction(category, family, steps,
                                                                    discrete, middle, start, stop));
                 });
-            }
+            });
+            dialog->open();
         };
     };
 

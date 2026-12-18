@@ -125,9 +125,14 @@ QComboBox* createHistogramComboBox(int selected) {
 
 QComboBox* createPointMoveModeComboBox() {
     auto* cb = new QComboBox();
+#ifdef Q_OS_WASM
+    // Keep the control column as narrow as the color wheel on small screens.
+    cb->addItems({"Move: Free", "Move: Restrict", "Move: Push"});
+#else
     cb->addItem("Point Movement: Free");
     cb->addItem("Point Movement: Restrict");
     cb->addItem("Point Movement: Push");
+#endif
     cb->setCurrentIndex(0);
     return cb;
 }
@@ -373,6 +378,18 @@ TFPropertyDialog::TFPropertyDialog(std::unique_ptr<TFPropertyConcept> model)
 
     setWidget(mainPanel);
 
+#ifdef Q_OS_WASM
+    // Keep editing inside the browser's Qt screen. The color wheel and hex
+    // field are already available alongside the curve.
+    connect(editor_.get(), &TFEditor::showColorDialog, primitiveColor_, [this]() {
+        primitiveColor_->setFocus();
+        primitiveColor_->selectAll();
+    });
+    if (!concept_->getDataMap()) {
+        chkShowHistogram_->hide();
+        scalar_->hide();  // No data axis to name above the scalar field.
+    }
+#else
     // set up color dialog
     {
         colorDialog_ = std::make_unique<QColorDialog>(this);
@@ -421,11 +438,17 @@ TFPropertyDialog::TFPropertyDialog(std::unique_ptr<TFPropertyConcept> model)
         }
         settings.endGroup();
     }
+#endif
 
     updateFromProperty();
     updateTitleFromProperty();
 
+#ifdef Q_OS_WASM
+    // The host lays out the embedded editor. Ignore saved desktop geometry.
+    setReadOnly(getProperty()->getReadOnly());
+#else
     loadState();
+#endif
 }
 
 TFPropertyDialog::~TFPropertyDialog() {

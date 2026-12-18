@@ -35,6 +35,9 @@
 
 #include <inviwo/core/resourcemanager/resourcemanager.h>
 
+#include <algorithm>
+#include <thread>
+
 namespace inviwo {
 
 SystemSettings::SystemSettings(InviwoApplication* app)
@@ -178,6 +181,13 @@ bool SystemSettings::breakOnException() {
 
 SystemSettings::~SystemSettings() = default;
 
-size_t SystemSettings::defaultPoolSize() { return std::thread::hardware_concurrency() / 2; }
+size_t SystemSettings::defaultPoolSize() {
+#ifdef __EMSCRIPTEN__
+    // Leave room in the prestarted browser worker pool for timers and Qt.
+    return std::clamp<size_t>(std::thread::hardware_concurrency() / 2, 1, 2);
+#else
+    return std::thread::hardware_concurrency() / 2;
+#endif
+}
 
 }  // namespace inviwo

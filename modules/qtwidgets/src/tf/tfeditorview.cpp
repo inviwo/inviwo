@@ -447,7 +447,7 @@ QPolygonF TFEditorView::HistogramState::createHistogramPolygon(const Histogram1D
 
     if (mode == HistogramMode::Log) {
         const auto maxCount = static_cast<double>(std::max(histogram.maxCount, size_t{1}));
-        const auto scale = std::log10(maxCount);
+        const auto scale = std::log10(1.0 + maxCount);
         for (size_t i = 0; i < histogram.counts.size(); i++) {
             const double height =
                 std::log10(1.0 + static_cast<double>(histogram.counts[i])) / scale;

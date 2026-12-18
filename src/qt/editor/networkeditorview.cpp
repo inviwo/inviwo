@@ -41,7 +41,9 @@
 #include <modules/qtwidgets/textlabeloverlay.h>
 
 #include <inviwo/qt/editor/networksearch.h>
+#ifndef Q_OS_WASM
 #include <inviwo/qt/editor/inviwomainwindow.h>
+#endif
 
 #include <warn/push>
 #include <warn/ignore/all>
@@ -63,17 +65,20 @@
 
 namespace inviwo {
 
+#ifdef Q_OS_WASM
+NetworkEditorView::NetworkEditorView(NetworkEditor* networkEditor, QWidget* parent)
+#else
 NetworkEditorView::NetworkEditorView(NetworkEditor* networkEditor, InviwoMainWindow* parent)
+#endif
     : QGraphicsView(parent)
     , NetworkEditorObserver()
-    , mainwindow_(parent)
     , editor_(networkEditor)
-    , search_{new NetworkSearch(mainwindow_)}
+    , search_{new NetworkSearch(*editor_, this)}
     , overlay_{new TextLabelOverlay(viewport())}
     , scrollPos_{0, 0}
-    , loadHandle_{mainwindow_->getInviwoApplication()->getWorkspaceManager()->onLoad(
+    , loadHandle_{editor_->getNetwork()->getApplication()->getWorkspaceManager()->onLoad(
           [this](Deserializer&) { fitNetwork(); }, ~WorkspaceSaveModes{WorkspaceSaveMode::Undo})}
-    , clearHandle_{mainwindow_->getInviwoApplication()->getWorkspaceManager()->onClear(
+    , clearHandle_{editor_->getNetwork()->getApplication()->getWorkspaceManager()->onClear(
           [this]() { fitNetwork(); })} {
 
     NetworkEditorObserver::addObservation(editor_);
@@ -109,7 +114,8 @@ NetworkEditorView::NetworkEditorView(NetworkEditor* networkEditor, InviwoMainWin
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setCornerWidget(new QWidget());
 
-    auto* editmenu = mainwindow_->getInviwoEditMenu();
+#ifndef Q_OS_WASM
+    auto* editmenu = parent->getInviwoEditMenu();
 
     editActionsHandle_ = editmenu->registerItem(std::make_shared<MenuItem>(
         this,
@@ -160,6 +166,7 @@ NetworkEditorView::NetworkEditorView(NetworkEditor* networkEditor, InviwoMainWin
                 default:                   return;
             }
         }));
+#endif
 }
 
 NetworkEditorView::~NetworkEditorView() { QGraphicsView::setScene(nullptr); }
@@ -199,7 +206,7 @@ void NetworkEditorView::fitNetwork() {
     const auto scale = utilqt::emToPx(this, 1.0) / static_cast<double>(utilqt::refEm());
     setTransform(QTransform::fromScale(scale, scale), false);
 
-    if (auto* const network = mainwindow_->getInviwoApplication()->getProcessorNetwork()) {
+    if (auto* const network = editor_->getNetwork()) {
         if (!network->getProcessors().empty()) {
             const auto br = editor_->getProcessorsBoundingRect().adjusted(-50, -50, 50, 50);
             setSceneRect(growSceneRect(br));

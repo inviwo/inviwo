@@ -70,6 +70,9 @@ FilePathLineEditQt::FilePathLineEditQt(QWidget* parent)
     warningLabel_->setToolTip("Could not locate file");
     warningLabel_->hide();
 
+#ifndef Q_OS_WASM
+    // The browser file picker lists the imported paths. Avoid a directory
+    // watcher and a QFileSystemModel worker per property in the Wasm pool.
     auto fsModel = new QFileSystemModel(this);
     fsModel->setRootPath(QString());
     // Need to access the model once to have it cache the current path
@@ -82,10 +85,11 @@ FilePathLineEditQt::FilePathLineEditQt(QWidget* parent)
     setCompleter(completer);
     completer->popup()->setObjectName("FileCompleterDropdown");
 
-    connect(this, &QLineEdit::textEdited, this,
-            [this](const QString& str) { updateIcon(utilqt::toPath(str)); });
-
     connect(completer, QOverload<const QString&>::of(&QCompleter::highlighted), this,
+            [this](const QString& str) { updateIcon(utilqt::toPath(str)); });
+#endif
+
+    connect(this, &QLineEdit::textEdited, this,
             [this](const QString& str) { updateIcon(utilqt::toPath(str)); });
 
     connect(this, &QLineEdit::editingFinished, [this]() {
@@ -158,6 +162,7 @@ bool FilePathLineEditQt::updateIcon(const std::filesystem::path& path) {
                     case FileMode::ExistingFile:  [[fallthrough]];
                     case FileMode::ExistingFiles: {
                         if (isUrl) {
+                            update(false, "");
                             return false;
                         }
 

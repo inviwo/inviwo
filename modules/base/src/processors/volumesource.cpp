@@ -207,6 +207,13 @@ void VolumeSource::deserialize(Deserializer& d) {
     Processor::deserialize(d);
     util::updateFilenameFilters<VolumeSequence, Volume>(*util::getDataReaderFactory(app_), file_,
                                                         reader_);
+    // Workspaces can specify only the file path. Restoring the default reader
+    // after the filename changed would otherwise select the first registered format.
+    if (!file_.get().empty() && reader_.isDefaultState() &&
+        !reader_.getSelectedValue().matches(file_.get())) {
+        util::updateReaderFromFileAndType<VolumeSequence, Volume>(
+            file_, reader_, *util::getDataReaderFactory(app_));
+    }
     deserialized_ = true;
 }
 

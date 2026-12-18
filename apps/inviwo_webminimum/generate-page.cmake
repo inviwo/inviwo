@@ -1,0 +1,10 @@
+# Give both requests a new cache key when either half of the build changes.
+file(SHA256 "${WEB_DIR}/inviwo_webminimum.js" js_hash)
+file(SHA256 "${WEB_DIR}/inviwo_webminimum.wasm" wasm_hash)
+string(SHA256 build_hash "${js_hash}${wasm_hash}")
+string(SUBSTRING "${build_hash}" 0 16 IVW_WEB_VERSION)
+if(WEB_EDITOR)
+    set(IVW_WEB_MODE "network")
+endif()
+file(READ "${CMAKE_CURRENT_LIST_DIR}/files.js" IVW_WEB_FILES)
+configure_file("${CMAKE_CURRENT_LIST_DIR}/index.html" "${WEB_DIR}/index.html" @ONLY)

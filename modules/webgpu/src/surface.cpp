@@ -115,23 +115,32 @@ Params displayParameters(const LayerWebGPU& layer, size2_t dimensions) {
 
 struct Surface::Impl {
     std::shared_ptr<Device> state;
+#ifdef __EMSCRIPTEN__
+    std::string canvasSelector;
+#else
     void* metalLayer;
+#endif
     wgpu::Surface surface;
     wgpu::SurfaceConfiguration config{};
     size2_t size{0};
 
     void configure(size2_t dimensions) {
         if (!surface) {
-            wgpu::SurfaceSourceMetalLayer metal{};
-            metal.layer = metalLayer;
+#ifdef __EMSCRIPTEN__
+            wgpu::EmscriptenSurfaceSourceCanvasHTMLSelector source{};
+            source.selector = std::string_view{canvasSelector};
+#else
+            wgpu::SurfaceSourceMetalLayer source{};
+            source.layer = metalLayer;
+#endif
             wgpu::SurfaceDescriptor desc{};
-            desc.label = "Inviwo Metal surface";
-            desc.nextInChain = &metal;
+            desc.label = "Inviwo WebGPU surface";
+            desc.nextInChain = &source;
             auto newSurface = state->instance.CreateSurface(&desc);
             wgpu::SurfaceCapabilities caps{};
-            if (!newSurface || newSurface.GetCapabilities(state->device.GetAdapter(), &caps) !=
-                                   wgpu::Status::Success) {
-                throw Exception("The WebGPU adapter cannot present on this Metal layer");
+            if (!newSurface ||
+                newSurface.GetCapabilities(state->adapter, &caps) != wgpu::Status::Success) {
+                throw Exception("The WebGPU adapter cannot present on this surface");
             }
             const auto formats = std::span{caps.formats, caps.formatCount};
             const auto modes = std::span{caps.presentModes, caps.presentModeCount};
@@ -164,10 +173,17 @@ struct Surface::Impl {
     }
 };
 
+#ifdef __EMSCRIPTEN__
+Surface::Surface(Runtime& runtime, std::string_view canvasSelector)
+    : impl_{std::make_unique<Impl>(runtime.impl_, std::string{canvasSelector})} {
+    if (canvasSelector.empty()) throw Exception("Missing WebGPU canvas selector");
+}
+#else
 Surface::Surface(Runtime& runtime, void* metalLayer)
     : impl_{std::make_unique<Impl>(runtime.impl_, metalLayer)} {
     if (!metalLayer) throw Exception("Missing CAMetalLayer");
 }
+#endif
 
 Surface::~Surface() {
     if (impl_->surface) impl_->surface.Unconfigure();
@@ -241,10 +257,13 @@ bool Surface::present(const LayerWebGPU* layer, size2_t dimensions) {
     pass.End();
     state.submit(encoder, label);
     ++state.stats.renderPasses;
+#ifndef __EMSCRIPTEN__
+    // The browser presents the current canvas texture when control returns to it.
     if (impl_->surface.Present() != wgpu::Status::Success) {
         impl_->size = size2_t{0};
         return false;
     }
+#endif
     ++state.stats.presentations;
     return true;
 }

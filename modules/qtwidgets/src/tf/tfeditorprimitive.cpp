@@ -194,6 +194,12 @@ void TFEditorPrimitive::updateLabel() {
     }
 
     QString label;
+#ifdef Q_OS_WASM
+    // The embedded graph can be narrower than the desktop's one-line label.
+    // Keep both coordinates visible next to the point while dragging.
+    label_->setBrush(Qt::white);
+    label = QString("x %1\nα %2").arg(getPosition(), 0, 'g', 3).arg(getColor().a, 0, 'g', 3);
+#else
     if (const auto* tfe = qobject_cast<TFEditor*>(scene())) {
         if (mode_ == PrimitiveSetMode::Absolute) {
             // In absolute mode, position is already in data space
@@ -209,6 +215,7 @@ void TFEditorPrimitive::updateLabel() {
     } else {
         label = QString("%1 / %2").arg(getPosition(), 0, 'g', 3).arg(getColor().a, 0, 'g', 3);
     }
+#endif
 
     label_->setText(label);
 

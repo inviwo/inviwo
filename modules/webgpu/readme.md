@@ -1,7 +1,9 @@
 # WebGPU
 
-Native WebGPU support through Dawn. The module provides a headless compute device
-without requiring a canvas, OpenGL context or windowing toolkit.
+WebGPU support through Dawn on the desktop and Emdawnwebgpu in the browser.
+The [WebAssembly viewer](../../apps/inviwo_webminimum/README.md) requires
+Emscripten pthreads and uses asynchronous device initialization.
+The following instructions cover the native backend.
 
 ## Building and testing
 

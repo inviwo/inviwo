@@ -34,12 +34,17 @@
 
 #include "allocation.h"
 
+#include <inviwo/core/algorithm/histogram1d.h>
 #include <inviwo/core/util/exception.h>
+#include <inviwo/core/util/threadutil.h>
 #include <fmt/format.h>
 
+#include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstring>
+#include <numeric>
 #include <string>
 
 namespace inviwo::webgpu {
@@ -240,6 +245,132 @@ void dispatchVolume(std::string_view label, std::string_view wgsl,
 
 namespace {
 
+// Use the CPU histogram's bin boundaries. Each channel ends with two extra counters
+// for samples below and above the range. The editor uses the bin count statistics.
+std::shared_ptr<std::vector<Histogram1D>> displayHistograms(const uint32_t* data, size_t bins,
+                                                            size_t channels,
+                                                            const DataMapper& axis) {
+    auto result = std::make_shared<std::vector<Histogram1D>>(channels);
+    for (size_t c = 0; c < channels; ++c) {
+        const auto* begin = data + c * (bins + 2);
+        auto& h = (*result)[c];
+        h.counts.assign(begin, begin + bins);
+        h.totalCounts = std::accumulate(begin, begin + bins + 2, size_t{0});
+        h.maxCount = *std::ranges::max_element(h.counts);
+        h.dataMap = axis;
+        h.underflow = begin[bins];
+        h.overflow = begin[bins + 1];
+        h.histStats = util::calculateHistogramStats(h.counts);
+        h.name = fmt::format("Channel: {}", c);
+    }
+    return result;
+}
+
+struct VolumeTFData final : TFData::Implementation<VolumeInport> {
+    using Implementation::Implementation;
+
+    std::unique_ptr<Base> clone() const override { return std::make_unique<VolumeTFData>(port); }
+
+    HistogramCache::Result calculateHistograms(
+        const std::function<HistogramCache::Callback>& whenDone) const override;
+};
+
+HistogramCache::Result VolumeTFData::calculateHistograms(
+    const std::function<HistogramCache::Callback>& whenDone) const {
+    const auto volume = port->getData();
+    if (!volume || !volume->hasRepresentation<VolumeWebGPU>()) {
+        return Implementation::calculateHistograms(whenDone);
+    }
+
+    const auto& src = volume->getRepresentation<VolumeWebGPU>()->resource();
+    const auto& map = volume->dataMap;
+    if (src.physical.sampleType != "f32" || !(map.dataRange.y > map.dataRange.x)) return {};
+    const bool normalized = src.format->getNumericType() == NumericType::UnsignedInteger;
+    const auto [bins, range] = normalized ? util::detail::optimalBinCount<uint8_t>(map, 2048)
+                                          : util::detail::optimalBinCount<float>(map, 2048);
+    if (bins < 2 || !std::isfinite(range)) return {};
+    const auto channels = src.format->getComponents();
+    const auto bytes = channels * (bins + 2) * sizeof(uint32_t);
+    const auto label = "Inviwo volume histogram";
+    const std::string code = R"(
+        struct Parameters { low: f32, scale: f32, bins: u32, normalizedBytes: u32 }
+        @group(0) @binding(0) var field: texture_3d<f32>;
+        @group(0) @binding(1) var<uniform> params: Parameters;
+        @group(0) @binding(2) var<storage, read_write> counts: array<atomic<u32>>;
+
+        @compute @workgroup_size(4,4,4)
+        fn main(@builtin(global_invocation_id) p: vec3u) {
+            if (any(p >= textureDimensions(field))) { return; }
+            var value = textureLoad(field, p, 0);
+            if (params.normalizedBytes != 0u) { value = round(value * 255.0); }
+            let stride = params.bins + 2u;
+            let channels = arrayLength(&counts) / stride;
+            for (var c = 0u; c < channels; c++) {
+                if ((bitcast<u32>(value[c]) & 0x7f800000u) == 0x7f800000u) { continue; }
+                let x = (value[c] - params.low) * params.scale;
+                var bin = params.bins;
+                if (x >= f32(params.bins)) { bin += 1u; }
+                else if (x >= 0.0) { bin = u32(x); }
+                atomicAdd(&counts[c * stride + bin], 1u);
+            }
+        }
+    )";
+
+    auto& state = *src.state;
+    auto lock = state.acquire();
+    const auto program = computePipeline(state, label, code);
+    state.device.PushErrorScope(wgpu::ErrorFilter::Validation);
+    using U = wgpu::BufferUsage;
+    struct Params {
+        float low, scale;
+        uint32_t bins, normalizedBytes;
+    };
+    const Params params{static_cast<float>(map.dataRange.x), static_cast<float>((bins - 1) / range),
+                        static_cast<uint32_t>(bins), normalized ? 1u : 0u};
+    auto uniform = makeBuffer(state, label, U::Uniform | U::CopyDst, sizeof(params));
+    state.queue.WriteBuffer(uniform, 0, &params, sizeof(params));
+    auto counts = makeBuffer(state, label, U::Storage | U::CopySrc, bytes);
+    auto staging = makeBuffer(state, label, U::MapRead | U::CopyDst, bytes);
+    std::array<wgpu::BindGroupEntry, 3> entries{};
+    entries[0].binding = 0;
+    entries[0].textureView = src.texture.CreateView();
+    entries[1].binding = 1;
+    entries[1].buffer = uniform;
+    entries[1].size = sizeof(params);
+    entries[2].binding = 2;
+    entries[2].buffer = counts;
+    entries[2].size = bytes;
+    auto encoder = state.device.CreateCommandEncoder();
+    encode(state, encoder, label, program, entries, src.extent);
+    encoder.CopyBufferToBuffer(counts, 0, staging, 0, bytes);
+    state.submit(encoder, label);
+
+    // Replacing a workspace or changing the input drops the editor's handle.
+    // Never call a stale observer or touch Qt from a WebGPU callback.
+    auto handle = std::make_shared<std::function<HistogramCache::Callback>>(whenDone);
+    const dvec2 dataRange{map.dataRange.x, map.dataRange.x + range};
+    const DataMapper axis{
+        dataRange, {map.valueRange.x, map.mapFromDataToValue(dataRange.y)}, map.valueAxis};
+    ++state.stats.mappings;
+    staging.MapAsync(wgpu::MapMode::Read, 0, bytes, wgpu::CallbackMode::AllowSpontaneous,
+                     [weak = std::weak_ptr{handle}, staging, bins, channels, bytes, axis](
+                         wgpu::MapAsyncStatus status, wgpu::StringView) {
+                         if (weak.expired()) return;
+                         util::dispatchFrontAndForget([=]() {
+                             const auto notify = weak.lock();
+                             if (!notify) return;
+                             if (status != wgpu::MapAsyncStatus::Success) return (*notify)(nullptr);
+                             const auto* data = static_cast<const uint32_t*>(
+                                 staging.GetConstMappedRange(0, bytes));
+                             if (!data) return (*notify)(nullptr);
+                             auto result = displayHistograms(data, bins, channels, axis);
+                             staging.Unmap();
+                             (*notify)(std::move(result));
+                         });
+                     });
+    return {.handle = std::move(handle), .progress = HistogramCache::Progress::Calculating};
+}
+
 ChannelRanges reduceRanges(const Allocation& src) {
     if (src.physical.sampleType != "f32") {
         throw Exception("WebGPU range requires Float32 or UInt8 storage");
@@ -345,6 +476,8 @@ ChannelRanges reduceRanges(const Allocation& src) {
 std::optional<dvec2> volumeRange(const VolumeWebGPU& input) {
     return reduceRanges(input.resource())[0];
 }
+
+TFData volumeTFData(VolumeInport& port) { return TFData{std::make_unique<VolumeTFData>(&port)}; }
 
 ChannelRanges layerRanges(const LayerWebGPU& input) {
     if (input.getLayerType() != LayerType::Color) throw Exception("Expected a color layer");

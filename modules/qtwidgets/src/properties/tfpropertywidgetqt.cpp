@@ -132,6 +132,10 @@ void TFPropertyWidgetQt::setReadOnly(bool readonly) {
 }
 
 std::unique_ptr<QMenu> TFPropertyWidgetQt::getContextMenu() {
+#ifdef Q_OS_WASM
+    // The collapsed preview only has enough screen space for two property rows.
+    if (tfDialog_ && !tfDialog_->isWindow()) tfDialog_->show();
+#endif
     auto menu = PropertyWidgetQt::getContextMenu();
 
     menu->addSeparator();
@@ -152,17 +156,7 @@ std::unique_ptr<QMenu> TFPropertyWidgetQt::getContextMenu() {
 
     menu->addSeparator();
 
-    auto* importTF = menu->addAction("&Import TF...");
-    const auto* exportTF = menu->addAction("&Export TF...");
-    importTF->setDisabled(property_->getReadOnly());
-    connect(importTF, &QAction::triggered, this, [this]() {
-        if (const auto tf = util::importTransferFunctionDialog()) {
-            const NetworkLock lock{property_};
-            tfProperty()->get() = *tf;
-        }
-    });
-    connect(exportTF, &QAction::triggered, this,
-            [this]() { util::exportTransferFunctionDialog(tfProperty()->get()); });
+    util::addTFFileActions(this, menu.get(), tfProperty());
 
     return menu;
 }

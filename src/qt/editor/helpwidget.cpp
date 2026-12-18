@@ -44,9 +44,11 @@
 
 #include <modules/qtwidgets/inviwoqtutils.h>
 
-#include <inviwo/qt/editor/inviwomainwindow.h>
 #include <inviwo/qt/editor/processorpreview.h>
+#ifndef Q_OS_WASM
+#include <inviwo/qt/editor/inviwomainwindow.h>
 #include <inviwo/qt/editor/welcomewidget.h>
+#endif
 
 #include <fmt/format.h>
 #include <fmt/std.h>
@@ -56,6 +58,7 @@
 #include <warn/push>
 #include <warn/ignore/all>
 #include <QFrame>
+#include <QMainWindow>
 #include <QVBoxLayout>
 #include <QTextBrowser>
 #include <QEvent>
@@ -97,65 +100,75 @@ private:
     std::filesystem::path currentModulePath_;
 };
 
-HelpWidget::HelpWidget(InviwoMainWindow* mainWindow)
-    : InviwoDockWidget(tr("Help"), mainWindow, "HelpWidget")
-    , mainWindow_(mainWindow)
-    , helpBrowser_(new HelpBrowser(this, mainWindow_->getInviwoApplication())) {
+HelpWidget::HelpWidget(QWidget* parent, InviwoApplication& app)
+    : InviwoDockWidget(tr("Help"), parent, "HelpWidget")
+    , helpBrowser_{new HelpBrowser(this, &app)}
+    , toolBar_{new QToolBar()}
+    , reloadTimer_{new QTimer(this)} {
 
     setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     resize(utilqt::emToPx(this, QSizeF(60, 60)));  // default size
 
     auto* centralWidget = new QMainWindow();
-    auto* toolBar = new QToolBar();
-    toolBar->setObjectName("HelpWidgetToolBar");
-    centralWidget->addToolBar(toolBar);
-    toolBar->setFloatable(false);
-    toolBar->setMovable(false);
+    toolBar_->setObjectName("HelpWidgetToolBar");
+    centralWidget->addToolBar(toolBar_);
+    toolBar_->setFloatable(false);
+    toolBar_->setMovable(false);
 
     centralWidget->setCentralWidget(helpBrowser_);
     setWidget(centralWidget);
 
     {
-        auto* action = toolBar->addAction(QIcon(":/svgicons/link-left.svg"), tr("&Back"));
+        auto* action = toolBar_->addAction(QIcon(":/svgicons/link-left.svg"), tr("&Back"));
         action->setShortcut(QKeySequence::Back);
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
         action->setToolTip("Back");
+        action->setEnabled(false);
         centralWidget->addAction(action);
         connect(action, &QAction::triggered, this, [this]() { helpBrowser_->backward(); });
 
         connect(helpBrowser_, &QTextBrowser::backwardAvailable, action, &QAction::setEnabled);
     }
     {
-        auto* action = toolBar->addAction(QIcon(":/svgicons/link-right.svg"), tr("&Forward"));
+        auto* action = toolBar_->addAction(QIcon(":/svgicons/link-right.svg"), tr("&Forward"));
         action->setShortcut(QKeySequence::Forward);
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
         action->setToolTip("Forward");
+        action->setEnabled(false);
         centralWidget->addAction(action);
         connect(action, &QAction::triggered, this, [this]() { helpBrowser_->forward(); });
 
         connect(helpBrowser_, &QTextBrowser::forwardAvailable, action, &QAction::setEnabled);
     }
     {
-        auto* action = toolBar->addAction(QIcon(":/svgicons/revert.svg"), tr("&Reload"));
-        action->setShortcut(QKeySequence::Back);
+        auto* action = toolBar_->addAction(QIcon(":/svgicons/revert.svg"), tr("&Reload"));
+        action->setShortcut(QKeySequence::Refresh);
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
         action->setToolTip("Reload");
         centralWidget->addAction(action);
         connect(action, &QAction::triggered, this, [this]() { helpBrowser_->reload(); });
     }
-
-    {
-        auto* action = toolBar->addAction(QIcon(":/svgicons/network.svg"), tr("&Find networks"));
-        action->setToolTip("Find networks with processor");
-        centralWidget->addAction(action);
-        connect(action, &QAction::triggered, this, [this]() {
-            if (auto* ww = mainWindow_->getWelcomeWidget()) {
-                ww->setFilterString(fmt::format("p: {}", helpBrowser_->currentProcessorCId()));
-                mainWindow_->showWelcomeScreen();
-            }
-        });
-    }
+    // Resizing a splitter sends many events. Recreate the preview only once it settles.
+    reloadTimer_->setSingleShot(true);
+    connect(reloadTimer_, &QTimer::timeout, this, [this]() {
+        if (isVisible() && !helpBrowser_->source().isEmpty()) helpBrowser_->reload();
+    });
 }
+
+#ifndef Q_OS_WASM
+HelpWidget::HelpWidget(InviwoMainWindow* mainWindow)
+    : HelpWidget(mainWindow, *mainWindow->getInviwoApplication()) {
+    auto* action = toolBar_->addAction(QIcon(":/svgicons/network.svg"), tr("&Find networks"));
+    action->setToolTip("Find networks with processor");
+    widget()->addAction(action);
+    connect(action, &QAction::triggered, this, [this, mainWindow]() {
+        if (auto* ww = mainWindow->getWelcomeWidget()) {
+            ww->setFilterString(fmt::format("p: {}", helpBrowser_->currentProcessorCId()));
+            mainWindow->showWelcomeScreen();
+        }
+    });
+}
+#endif
 
 HelpWidget::~HelpWidget() = default;
 
@@ -165,11 +178,7 @@ void HelpWidget::showDocForClassName(std::string_view classIdentifier) {
 
 void HelpWidget::resizeEvent(QResizeEvent* event) {
     InviwoDockWidget::resizeEvent(event);
-    QTimer::singleShot(200, this, [this]() {
-        if (isVisible()) {
-            helpBrowser_->reload();
-        }
-    });
+    reloadTimer_->start(200);
 }
 
 namespace {
@@ -274,7 +283,7 @@ HelpBrowser::HelpBrowser(HelpWidget* parent, InviwoApplication* app)
 void HelpBrowser::setCurrent(std::string_view processorCId) {
     currentProcessorCId_ = processorCId;
 
-    if (visibleRegion().isEmpty()) return;
+    if (!isVisible()) return;
 
     QUrl url;
     url.setScheme("file");

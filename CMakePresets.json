@@ -148,6 +148,53 @@
     },
 
     {
+      "name": "webminimum",
+      "displayName": "WebAssembly WebGPU workspace viewer",
+      "inherits": "ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": {
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+        "VCPKG_TARGET_TRIPLET": "wasm32-inviwo",
+        "VCPKG_MANIFEST_DIR": "${sourceDir}/apps/inviwo_webminimum",
+        "CMAKE_BUILD_TYPE": "MinSizeRel",
+        "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
+        "BUILD_SHARED_LIBS": "OFF",
+        "IVW_APP_MINIMAL_WEB": "ON",
+        "IVW_CFG_EMBED_SHADERS": "ON",
+        "IVW_CFG_PRECOMPILED_HEADERS": "ON",
+        "IVW_ENABLE_QT": "OFF",
+        "IVW_ENABLE_PYTHON": "OFF",
+        "IVW_ENABLE_OPENMP": "OFF",
+        "IVW_APP_INVIWO": "OFF",
+        "IVW_APP_PYTHON": "OFF",
+        "IVW_APP_CLOUDFILES_CLI": "OFF",
+        "IVW_TEST_CLOUDFILES_BUILD_TESTS": "OFF",
+        "IVW_TEST_UNIT_TESTS": "OFF",
+        "IVW_TEST_INTEGRATION_TESTS": "OFF",
+        "IVW_PACKAGE_HEADERS": "OFF"
+      }
+    },
+    {
+      "name": "webqt",
+      "displayName": "WebAssembly WebGPU viewer with Inviwo QtWidgets",
+      "inherits": "webminimum",
+      "cacheVariables": {
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{QT_WASM_PATH}/lib/cmake/Qt6/qt.toolchain.cmake",
+        "QT_HOST_PATH": "$env{QT_HOST_PATH}",
+        "IVW_ENABLE_QT": "ON",
+        "IVW_MODULE_QTWIDGETS": "ON"
+      }
+    },
+    {
+      "name": "webeditor",
+      "displayName": "WebAssembly WebGPU network editor",
+      "inherits": "webqt",
+      "cacheVariables": {
+        "IVW_WEB_NETWORK_EDITOR": "ON"
+      }
+    },
+    {
       "name": "ninja-user",
       "displayName": "Ninja User configuration",
       "inherits" : ["ninja", "user", "vcpkg", "vcpkg-cache-read", "build"]
@@ -164,6 +211,21 @@
     }
   ],
 "buildPresets": [
+    {
+      "name": "webminimum",
+      "configurePreset": "webminimum",
+      "targets": ["inviwo_webminimum"]
+    },
+    {
+      "name": "webqt",
+      "configurePreset": "webqt",
+      "targets": ["inviwo_webminimum"]
+    },
+    {
+      "name": "webeditor",
+      "configurePreset": "webeditor",
+      "targets": ["inviwo_webminimum"]
+    },
     {
       "name": "msvc-user-debug",
       "configurePreset": "msvc-user",

@@ -56,6 +56,7 @@
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <thread>
 
 namespace inviwo::webgpu {
 
@@ -560,6 +561,83 @@ TEST_F(WebGPUImage, ScrollSlice) {
     slice.getProperty<BoolProperty>("handleEvents")->set(false);
     EXPECT_FALSE(scroll(-1));
     EXPECT_EQ(y.get(), 3);
+}
+
+std::shared_ptr<const std::vector<Histogram1D>> waitForHistograms(
+    const TransferFunctionProperty& tf, Runtime& runtime, InviwoApplication& app) {
+    std::shared_ptr<const std::vector<Histogram1D>> result;
+    const auto request = tf.data().calculateHistograms([&](auto h) { result = std::move(h); });
+    EXPECT_EQ(request.progress, HistogramCache::Progress::Calculating);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{5};
+    while (!result && std::chrono::steady_clock::now() < deadline) {
+        runtime.info();
+        app.processFront();
+        std::this_thread::sleep_for(std::chrono::milliseconds{1});
+    }
+    return result;
+}
+
+TEST_F(WebGPUImage, SliceByteHistogram) {
+    auto volume = std::make_shared<Volume>(size3_t{3, 2, 1}, DataUInt8::get());
+    const std::array<uint8_t, 6> data{0, 1, 128, 128, 254, 255};
+    volume->getEditableRepresentation<VolumeWebGPU>()->upload(std::as_bytes(std::span{data}));
+    VolumeOutport source{"field"};
+    source.setData(volume);
+    source.setValid();
+    VolumeSlice slice{app.get()};
+    slice.getInport("volume")->connectTo(&source);
+    auto& group = *slice.getProperty<BoolCompositeProperty>("tfGroup");
+    const auto& tf = *group.getProperty<TransferFunctionProperty>("transferFunction");
+    const auto result = waitForHistograms(tf, *runtime, *app);
+    ASSERT_TRUE(result);
+    ASSERT_EQ(result->size(), 1);
+    const auto& h = result->front();
+    ASSERT_EQ(h.counts.size(), 256);
+    EXPECT_EQ(h.totalCounts, data.size());
+    EXPECT_EQ(h.counts[0], 1);
+    EXPECT_EQ(h.counts[1], 1);
+    EXPECT_EQ(h.counts[128], 2);
+    EXPECT_EQ(h.counts[254], 1);
+    EXPECT_EQ(h.counts[255], 1);
+    EXPECT_FALSE(volume->hasRepresentation<VolumeRAM>());
+}
+
+TEST_F(WebGPUImage, TransferFunctionHistogram) {
+    auto volume = std::make_shared<Volume>(size3_t{3, 2, 1}, DataVec2Float32::get());
+    volume->dataMap = DataMapper{dvec2{-1, 1}, dvec2{10, 20}};
+    const std::array<vec2, 6> data{{{-2, 0}, {-1, 0}, {0, 0}, {1, 0}, {2, 1}, {0, 1}}};
+    volume->getEditableRepresentation<VolumeWebGPU>()->upload(std::as_bytes(std::span{data}));
+    VolumeOutport source{"field"};
+    source.setData(volume);
+    source.setValid();
+    AnalyticVolumeRaycaster ray{app.get()};
+    ray.getInport("volume")->connectTo(&source);
+    const auto* tf = ray.getProperty<TransferFunctionProperty>("transferFunction");
+    ASSERT_NE(tf, nullptr);
+    EXPECT_EQ(tf->data().getDataMap(), &volume->dataMap);
+    EXPECT_EQ(tf->getHistogramMode(), HistogramMode::All);
+    const auto initial = runtime->transferStats();
+    auto cancelled = tf->data().calculateHistograms([](auto) { FAIL() << "Stale TF callback"; });
+    cancelled.handle.reset();
+    const auto result = waitForHistograms(*tf, *runtime, *app);
+    ASSERT_TRUE(result);
+    ASSERT_EQ(result->size(), 2);
+    const auto& x = result->at(0);
+    const auto& y = result->at(1);
+    ASSERT_EQ(x.counts.size(), 2048);
+    EXPECT_EQ(x.totalCounts, data.size());
+    EXPECT_EQ(x.underflow, 1);
+    EXPECT_EQ(x.overflow, 1);
+    EXPECT_EQ(x.counts.front(), 1);
+    EXPECT_EQ(x.counts[1023], 2);
+    EXPECT_EQ(x.counts.back(), 1);
+    EXPECT_EQ(x.dataMap.valueRange, dvec2(10, 20));
+    EXPECT_EQ(y.maxCount, 4);
+    EXPECT_EQ(y.counts.at(1023), 4);
+    EXPECT_EQ(y.counts.back(), 2);
+    EXPECT_EQ(y.histStats.percentiles.at(100), 4.0);
+    EXPECT_EQ(runtime->transferStats().downloads, initial.downloads);
+    EXPECT_FALSE(volume->hasRepresentation<VolumeRAM>());
 }
 
 TEST_F(WebGPUImage, VolumeToImage) {

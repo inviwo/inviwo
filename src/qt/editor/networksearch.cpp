@@ -28,7 +28,9 @@
  *********************************************************************************/
 
 #include <inviwo/qt/editor/networksearch.h>
+#ifndef Q_OS_WASM
 #include <inviwo/qt/editor/inviwomainwindow.h>
+#endif
 #include <inviwo/qt/editor/networkeditor.h>
 #include <inviwo/qt/editor/processorgraphicsitem.h>
 #include <modules/qtwidgets/propertylistwidget.h>
@@ -54,8 +56,13 @@
 
 namespace inviwo {
 
+#ifndef Q_OS_WASM
 NetworkSearch::NetworkSearch(InviwoMainWindow* win)
-    : QWidget(win)
+    : NetworkSearch(*win->getNetworkEditor(), win) {}
+#endif
+
+NetworkSearch::NetworkSearch(NetworkEditor& editor, QWidget* parent)
+    : QWidget(parent)
     , dsl_{{{.name = "class",
              .shortcut = "c",
              .description = "processor class identifier",
@@ -164,9 +171,9 @@ NetworkSearch::NetworkSearch(InviwoMainWindow* win)
                  return moduleMatch;
              },
              .onToken = [this](std::string_view) -> std::any {
-                 return getModuleMap(win_->getInviwoApplication());
+                 return getModuleMap(editor_.getNetwork()->getApplication());
              }}}}
-    , win_{win}
+    , editor_{editor}
     , edit_{new QLineEdit(this)} {
 
     setObjectName("NetworkSearch");
@@ -185,7 +192,7 @@ NetworkSearch::NetworkSearch(InviwoMainWindow* win)
     auto b = doc.get({P{"html"}, P{"body"}});
     auto desc = b.insert(P::first(), "div");
     desc.append("b", "Search network", {{"style", "color:white;"}});
-    desc.append("p", "Example: tag:gl port:volume raycaster");
+    desc.append("p", "Example: port:volume raycaster");
     desc.append("p", "Enter will confirm selection, escape will cancel.");
 
     setToolTip(utilqt::toQString(doc));
@@ -193,31 +200,17 @@ NetworkSearch::NetworkSearch(InviwoMainWindow* win)
 }
 
 void NetworkSearch::updateSearch(const QString& str) {
-    auto* app = win_->getInviwoApplication();
-    auto* network = app->getProcessorNetwork();
-    const auto* editor = win_->getNetworkEditor();
-
-    if (str.isEmpty()) {
-        // nothing selected
-        network->forEachProcessor([editor](Processor* p) {
-            auto* pgi = editor->getProcessorGraphicsItem(p);
-            pgi->setHighlight(false);
-        });
-        return;
-    }
-
-    dsl_.setSearchString(utilqt::fromQString(str));
-    network->forEachProcessor([&](Processor* p) {
-        const bool match = dsl_.match(*p);
-        auto* pgi = editor->getProcessorGraphicsItem(p);
-        pgi->setHighlight(match);
+    const bool active = !str.isEmpty();
+    if (active) dsl_.setSearchString(utilqt::fromQString(str));
+    editor_.getNetwork()->forEachProcessor([this, active](Processor* p) {
+        editor_.getProcessorGraphicsItem(p)->setHighlight(active && dsl_.match(*p));
     });
 }
 
 void NetworkSearch::focusInEvent(QFocusEvent*) {
     edit_->setFocus();
     edit_->selectAll();
-    win_->getNetworkEditor()->clearSelection();
+    editor_.clearSelection();
     updateSearch(edit_->text());
 }
 
@@ -226,37 +219,22 @@ void NetworkSearch::focusOutEvent(QFocusEvent*) {}
 bool NetworkSearch::eventFilter(QObject* watched, QEvent* event) {
     if (watched == edit_) {
         if (event->type() == QEvent::FocusOut) {
-            auto* app = win_->getInviwoApplication();
-            const auto* editor = win_->getNetworkEditor();
-            auto* network = app->getProcessorNetwork();
-            network->forEachProcessor([editor](Processor* p) {
-                editor->getProcessorGraphicsItem(p)->setHighlight(false);
-            });
+            updateSearch({});
             setVisible(false);
             return false;
         } else if (event->type() == QEvent::KeyPress) {
             const QKeyEvent* keyEvent = static_cast<QKeyEvent*>(event);
             if (keyEvent->key() == Qt::Key_Escape) {
-                edit_->text().clear();
-                auto* app = win_->getInviwoApplication();
-                const auto* editor = win_->getNetworkEditor();
-                auto* network = app->getProcessorNetwork();
-                network->forEachProcessor([editor](Processor* p) {
-                    auto* pgi = editor->getProcessorGraphicsItem(p);
-                    pgi->setHighlight(false);
-                });
+                updateSearch({});
                 setVisible(false);
                 return true;
-            } else if (keyEvent->key() == Qt::Key_Return) {
-                edit_->text().clear();
-                auto* app = win_->getInviwoApplication();
-                const auto* editor = win_->getNetworkEditor();
-                auto* props = win_->getPropertyListWidget();
-                auto* network = app->getProcessorNetwork();
+            } else if (keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter) {
+                auto* props = editor_.propertyList();
+                auto* network = editor_.getNetwork();
 
                 Property* selectedProperty = nullptr;
                 network->forEachProcessor([&](Processor* p) {
-                    auto* pgi = editor->getProcessorGraphicsItem(p);
+                    auto* pgi = editor_.getProcessorGraphicsItem(p);
                     if (pgi->isHighlighted()) {
                         pgi->setHighlight(false);
                         pgi->setSelected(true);

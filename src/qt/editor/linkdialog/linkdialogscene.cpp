@@ -29,6 +29,7 @@
 
 #include <inviwo/qt/editor/linkdialog/linkdialogscene.h>
 #include <inviwo/qt/editor/linkdialog/linkdialoggraphicsitems.h>
+#include <modules/qtwidgets/inviwoqtutils.h>
 #include <inviwo/qt/editor/linkdialog/linkdialogprocessorgraphicsitems.h>
 #include <inviwo/qt/editor/linkdialog/linkdialogpropertygraphicsitems.h>
 #include <inviwo/qt/editor/linkdialog/linkdialogcurvegraphicsitems.h>
@@ -256,11 +257,11 @@ void LinkDialogGraphicsScene::keyPressEvent(QKeyEvent* keyEvent) {
 
 void LinkDialogGraphicsScene::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
     if (auto* linkGraphicsItem = getItemAt<DialogConnectionGraphicsItem>(e->scenePos())) {
-        QMenu menu;
-        auto* deleteAction = menu.addAction("Delete");
-        auto* biDirectionAction = menu.addAction("Bidirectional");
+        auto menu = std::make_unique<QMenu>();
+        auto* deleteAction = menu->addAction("Delete");
+        auto* biDirectionAction = menu->addAction("Bidirectional");
         biDirectionAction->setCheckable(true);
-        auto* switchDirection = menu.addAction("Switch Direction");
+        auto* switchDirection = menu->addAction("Switch Direction");
 
         if (isPropertyLinkBidirectional(linkGraphicsItem)) {
             biDirectionAction->setChecked(true);
@@ -270,14 +271,15 @@ void LinkDialogGraphicsScene::contextMenuEvent(QGraphicsSceneContextMenuEvent* e
         }
 
         connect(deleteAction, &QAction::triggered, this,
-                [&]() { removePropertyLink(linkGraphicsItem); });
-        connect(biDirectionAction, &QAction::triggered, this, [&]() {
-            makePropertyLinkBidirectional(linkGraphicsItem, biDirectionAction->isChecked());
-        });
+                [this, linkGraphicsItem]() { removePropertyLink(linkGraphicsItem); });
+        connect(biDirectionAction, &QAction::triggered, this,
+                [this, linkGraphicsItem](bool checked) {
+                    makePropertyLinkBidirectional(linkGraphicsItem, checked);
+                });
         connect(switchDirection, &QAction::triggered, this,
-                [&]() { switchPropertyLinkDirection(linkGraphicsItem); });
+                [this, linkGraphicsItem]() { switchPropertyLinkDirection(linkGraphicsItem); });
 
-        menu.exec(QCursor::pos());
+        utilqt::showContextMenu(std::move(menu), e->widget(), e->screenPos());
         e->accept();
     }
 }

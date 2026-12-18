@@ -377,6 +377,20 @@ QPoint offsetWidget() {
     return {pos.x, pos.y};
 }
 
+bool showContextMenu(std::unique_ptr<QMenu> menu, QWidget* owner, const QPoint& globalPos) {
+#ifdef Q_OS_WASM
+    // The browser must return to its event loop to deliver the next input event.
+    // A workspace change can destroy the owner while the popup is still open.
+    menu->setParent(owner, menu->windowFlags());
+    QObject::connect(menu.get(), &QMenu::aboutToHide, menu.get(), &QObject::deleteLater);
+    menu.release()->popup(globalPos);
+    return true;
+#else
+    Q_UNUSED(owner);
+    return menu->exec(globalPos) != nullptr;
+#endif
+}
+
 QMenu* addMenu(std::string_view menuName, const std::string& before) {
     return addMenu(menuName, getMenu(before));
 }

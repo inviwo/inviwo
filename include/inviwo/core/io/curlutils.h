@@ -32,8 +32,19 @@
 
 #include <string_view>
 #include <filesystem>
+#ifdef __EMSCRIPTEN__
+#include <exception>
+#endif
 
 namespace inviwo::net {
+
+#ifdef __EMSCRIPTEN__
+// A synchronous reader on the browser thread must yield until Fetch completes.
+// The web host requests a new evaluation once the file or an error is available.
+struct DownloadPending : std::exception {
+    const char* what() const noexcept override { return "Waiting for a browser download"; }
+};
+#endif
 
 enum class ResponseCode : long {  // NOLINT: want conversion from curl without narrowing
     Continue = 100,

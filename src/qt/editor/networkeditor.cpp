@@ -75,8 +75,13 @@
 #include <inviwo/qt/editor/processorlistwidget.h>
 #include <inviwo/qt/editor/processorportgraphicsitem.h>
 #include <inviwo/qt/editor/processorerroritem.h>
+#ifdef Q_OS_WASM
+#include <inviwo/qt/editor/networkeditorview.h>
+#include <modules/qtwidgets/textlabeloverlay.h>
+#else
 #include <inviwo/qt/editor/inviwomainwindow.h>
 #include <inviwo/qt/editor/helpwidget.h>
+#endif
 #include <inviwo/qt/editor/processormimedata.h>
 #include <inviwo/qt/editor/editorutils.h>
 #include <modules/qtwidgets/eventconverterqt.h>
@@ -114,7 +119,11 @@
 
 namespace inviwo {
 
+#ifdef Q_OS_WASM
+NetworkEditor::NetworkEditor(InviwoApplication& app, PropertyListWidget& properties)
+#else
 NetworkEditor::NetworkEditor(InviwoMainWindow* mainWindow)
+#endif
     : QGraphicsScene()
     , processorDragHelper_{new ProcessorDragHelper(*this)}
     , linkDragHelper_{new LinkDragHelper(*this)}
@@ -123,8 +132,13 @@ NetworkEditor::NetworkEditor(InviwoMainWindow* mainWindow)
     , processorItem_{nullptr}
     , automation_{*this}
     , annotations_{this}
+#ifdef Q_OS_WASM
+    , properties_(&properties)
+    , network_(app.getProcessorNetwork())
+#else
     , mainWindow_(mainWindow)
     , network_(mainWindow->getInviwoApplication()->getProcessorNetwork())
+#endif
     , backgroundVisible_(true)
     , adjustSceneToChange_(true) {
 
@@ -135,7 +149,7 @@ NetworkEditor::NetworkEditor(InviwoMainWindow* mainWindow)
 
     setObjectName(name);
 
-    mainWindow->getInviwoApplication()->getProcessorNetworkEvaluator()->setExceptionHandler(
+    network_->getApplication()->getProcessorNetworkEvaluator()->setExceptionHandler(
         [this](Processor* processor, EvaluationType type, SourceContext) {
             const auto& id = processor->getIdentifier();
             const auto error = [&](std::string_view error) {
@@ -163,7 +177,7 @@ NetworkEditor::NetworkEditor(InviwoMainWindow* mainWindow)
         });
 
     network_->addObserver(this);
-    mainWindow->getInviwoApplication()->getNetworkAnnotations().addObserver(&annotations_);
+    network_->getApplication()->getNetworkAnnotations().addObserver(&annotations_);
 
     installEventFilter(processorDragHelper_);
 
@@ -183,7 +197,7 @@ NetworkEditor::NetworkEditor(InviwoMainWindow* mainWindow)
         }
     });
 
-#if IVW_PROFILING
+#if IVW_PROFILING && !defined(Q_OS_WASM)
     auto& showCounts = mainWindow_->getEditorSettings()->showProcessorEvaluationCounts;
     ProcessorGraphicsItem::setShowCount(showCounts.get());
     onShowCounts_ = showCounts.onChangeScoped(
@@ -192,10 +206,18 @@ NetworkEditor::NetworkEditor(InviwoMainWindow* mainWindow)
 }
 
 ProcessorNetwork* NetworkEditor::getNetwork() const { return network_; }
+#ifdef Q_OS_WASM
+PropertyListWidget* NetworkEditor::propertyList() const { return properties_; }
+TextLabelOverlay& NetworkEditor::getOverlay() const {
+    return static_cast<NetworkEditorView*>(views().front())->getOverlay();
+}
+#else
+PropertyListWidget* NetworkEditor::propertyList() const { return mainWindow_->getPropertyListWidget(); }
 InviwoMainWindow* NetworkEditor::getMainWindow() const { return mainWindow_; }
 TextLabelOverlay& NetworkEditor::getOverlay() const {
     return mainWindow_->getNetworkEditorOverlay();
 }
+#endif
 
 ProcessorGraphicsItem* NetworkEditor::addProcessorRepresentations(Processor* processor) {
     // generate GUI representations (graphics item, property widget, processor widget)
@@ -259,7 +281,7 @@ void NetworkEditor::addPropertyWidgets(Processor* processor) {
     if (it == processorGraphicsItems_.end() ||
         QApplication::keyboardModifiers().testFlag(Qt::ControlModifier)) {
         QCoreApplication::postEvent(
-            mainWindow_->getPropertyListWidget(),
+            propertyList(),
             new PropertyListEvent(PropertyListEvent::Action::Add, processor->getIdentifier()),
             Qt::LowEventPriority);
     }
@@ -267,14 +289,14 @@ void NetworkEditor::addPropertyWidgets(Processor* processor) {
 
 void NetworkEditor::removePropertyWidgets(Processor* processor) {
     QCoreApplication::postEvent(
-        mainWindow_->getPropertyListWidget(),
+        propertyList(),
         new PropertyListEvent(PropertyListEvent::Action::Remove, processor->getIdentifier()),
         Qt::LowEventPriority);
 }
 
 void NetworkEditor::removeAndDeletePropertyWidgets(Processor* processor) {
     // Will not use events here since we might delete the processor
-    mainWindow_->getPropertyListWidget()->removeAndDeleteProcessorProperties(processor);
+    propertyList()->removeAndDeleteProcessorProperties(processor);
 }
 
 ConnectionGraphicsItem* NetworkEditor::addConnectionGraphicsItem(const PortConnection& connection) {
@@ -349,13 +371,22 @@ void NetworkEditor::removeLinkGraphicsItem(LinkConnectionGraphicsItem* linkGraph
 }
 
 void NetworkEditor::showLinkDialog(Processor* processor1, Processor* processor2) {
+#ifdef Q_OS_WASM
+    auto* dialog = new LinkDialog(processor1, processor2, views().front());
+#else
     auto* dialog = new LinkDialog(processor1, processor2, mainWindow_);
+#endif
     dialog->show();
 }
 
 std::shared_ptr<const Image> NetworkEditor::renderPortInspectorImage(Outport* outport) {
+#ifdef Q_OS_WASM
+    // The browser has one surface and cannot synchronously read a WebGPU image.
+    return {};
+#else
     auto* pim = mainWindow_->getInviwoApplication()->getPortInspectorManager();
     return pim->renderPortInspectorImage(outport);
+#endif
 }
 
 ProcessorGraphicsItem* NetworkEditor::getProcessorGraphicsItem(Processor* key) const {
@@ -525,6 +556,17 @@ void NetworkEditor::keyPressEvent(QKeyEvent* keyEvent) {
                              *processorItem_->getProcessor());
         }
 
+#ifdef Q_OS_WASM
+        if (!keyEvent->isAccepted() && !processorItem_) {
+            if (keyEvent->key() == Qt::Key_Delete || keyEvent->key() == Qt::Key_Backspace) {
+                deleteSelection();
+                keyEvent->accept();
+            } else if (keyEvent->matches(QKeySequence::SelectAll)) {
+                selectAll();
+                keyEvent->accept();
+            }
+        }
+#else
         if (keyEvent->key() == Qt::Key_D) {
             keyEvent->accept();
 #include <warn/push>
@@ -545,6 +587,7 @@ void NetworkEditor::keyPressEvent(QKeyEvent* keyEvent) {
                 mainWindow_->getProcessorTreeWidget()->focusSearch(false);
             }
         }
+#endif
 
         if (!keyEvent->isAccepted()) {
             KeyboardEvent pressKeyEvent(
@@ -605,6 +648,55 @@ void NetworkEditor::deleteAndKeepConnections(ProcessorGraphicsItem* processor) {
     network_->removeProcessor(p);
 }
 
+#ifdef Q_OS_WASM
+void NetworkEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
+    // Resolve the selection when the action runs. A workspace can be replaced
+    // while a browser popup is open.
+    for (auto* item : items(e->scenePos())) {
+        if (item->flags().testFlag(QGraphicsItem::ItemIsSelectable)) {
+            if (!item->isSelected()) {
+                clearSelection();
+                item->setSelected(true);
+            }
+            break;
+        }
+    }
+    auto menu = std::make_unique<QMenu>();
+    const auto selected = selectedItems();
+    if (selected.size() == 1 && qgraphicsitem_cast<ProcessorGraphicsItem*>(selected.front())) {
+        menu->addAction(tr("Duplicate"), this, util::exceptionGuarded([this]() {
+                            if (!selectedItems().empty()) paste(*copy());
+                        }));
+        menu->addAction(tr("Delete and Keep Connections"), this, util::exceptionGuarded([this]() {
+                            const auto items = selectedItems();
+                            if (items.size() != 1) return;
+                            if (auto* p = qgraphicsitem_cast<ProcessorGraphicsItem*>(items.front())) {
+                                const NetworkLock lock{network_};
+                                deleteAndKeepConnections(p);
+                            }
+                        }));
+        menu->addAction(tr("Show Help"), this, [this]() {
+            const auto items = selectedItems();
+            if (items.size() != 1) return;
+            if (auto* p = qgraphicsitem_cast<ProcessorGraphicsItem*>(items.front())) {
+                showProcessorHelp(p->getProcessor()->getClassIdentifier(), true);
+            }
+        });
+    }
+    menu->addAction(tr("Delete"), this, util::exceptionGuarded([this]() { deleteSelection(); }))
+        ->setEnabled(!selected.empty());
+    menu->addSeparator();
+    menu->addAction(tr("Select All"), this, &NetworkEditor::selectAll);
+    menu->addAction(tr("Fit Network"), static_cast<NetworkEditorView*>(views().front()),
+                    &NetworkEditorView::fitNetwork);
+    utilqt::showContextMenu(std::move(menu), e->widget(), e->screenPos());
+    e->accept();
+}
+
+void NetworkEditor::showProcessorHelp(const std::string& classIdentifier, bool) {
+    emit processorHelpRequested(utilqt::toQString(classIdentifier));
+}
+#else
 void NetworkEditor::addVisualizers(QMenu& menu, ProcessorOutportGraphicsItem* ogi) {
     auto* outport = ogi->getPort();
 
@@ -1282,6 +1374,7 @@ void NetworkEditor::showProcessorHelp(const std::string& classIdentifier, bool r
     }
     help->showDocForClassName(classIdentifier);
 }
+#endif
 
 void NetworkEditor::propagateEventToSelectedProcessorsAndSettings(KeyboardEvent& event) {
     try {
@@ -1293,7 +1386,7 @@ void NetworkEditor::propagateEventToSelectedProcessorsAndSettings(KeyboardEvent&
             }
         }
 
-        for (auto* s : mainWindow_->getInviwoApplication()->getModuleSettings()) {
+        for (auto* s : network_->getApplication()->getModuleSettings()) {
             s->invokeEvent(&event);
             if (event.hasBeenUsed()) return;
         }
@@ -1312,7 +1405,7 @@ void NetworkEditor::deleteItems(QList<QGraphicsItem*> items) {
     // Remove Annotations
     util::erase_remove_if(items, [this](const QGraphicsItem* item) {
         if (const auto index = annotations_.getIndex(item); index.has_value()) {
-            mainWindow_->getInviwoApplication()->getNetworkAnnotations().remove(*index);
+            network_->getApplication()->getNetworkAnnotations().remove(*index);
             return true;
         } else {
             return false;
@@ -1485,7 +1578,7 @@ void NetworkEditor::paste(const QMimeData& mimeData, util::OffsetCallback offset
         // Activate the default context, might be needed in processor constructors.
         rendercontext::activateDefault();
         const auto added = util::appendPartialProcessorNetwork(
-            network_, xml, "", mainWindow_->getInviwoApplication(), std::move(offsetCallback));
+            network_, xml, "", network_->getApplication(), std::move(offsetCallback));
 
         clearSelection();
         for (auto* p : added) {
@@ -1504,7 +1597,7 @@ void NetworkEditor::append(const std::filesystem::path& workspace) {
     const NetworkLock lock(network_);
     try {
         const auto added =
-            util::appendProcessorNetwork(network_, workspace, mainWindow_->getInviwoApplication());
+            util::appendProcessorNetwork(network_, workspace, network_->getApplication());
         ensureVisible(added);
 
     } catch (const Exception& e) {

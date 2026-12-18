@@ -33,6 +33,7 @@
 #include <inviwo/webgpu/image/imagewebgpu.h>
 #include <inviwo/webgpu/image/layerwebgpu.h>
 #include <inviwo/webgpu/rendering/renderpass.h>
+#include <inviwo/webgpu/volume/volumecompute.h>
 #include <inviwo/webgpu/volume/volumewebgpu.h>
 #include <inviwo/webgpu/webgpucapabilities.h>
 
@@ -363,7 +364,8 @@ VolumeSlice::VolumeSlice(InviwoApplication* app)
                false}
     , transfer_{"transferFunction", "Transfer Function",
                 TransferFunction{
-                    {{.pos = 0.0, .color = {0, 0, 0, 1}}, {.pos = 1.0, .color = {1, 1, 1, 1}}}}}
+                    {{.pos = 0.0, .color = {0, 0, 0, 1}}, {.pos = 1.0, .color = {1, 1, 1, 1}}}},
+                volumeTFData(volume_)}
     , sampleQuery_{"sampleQuery", "Sampling Query",
                    "Inspect the voxel under the mouse or the selected voxel when picking is "
                    "enabled. "
@@ -591,6 +593,7 @@ RaycasterBase::RaycasterBase(InviwoApplication* app, std::string_view raySource)
     : RenderProcessor{app}
     , camera_{"camera", "Camera", util::boundingBox(volume_)}
     , trackball_{&camera_}
+    , transfer_{"transferFunction", "Transfer Function", volumeTFData(volume_)}
     , rays_{app, *this, raySource}
     , shader_{app, *this, "raycasting.wgsl"} {
     addPort(volume_, "VolumePortGroup");

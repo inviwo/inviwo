@@ -60,6 +60,7 @@
 #include <cstdlib>
 #include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <sstream>
 #include <type_traits>
 #include <utility>
@@ -366,7 +367,7 @@ void TFEditor::keyPressEvent(QKeyEvent* keyEvent) {
     } else if (k == Qt::Key_H) {
         const auto mode = concept_->getHistogramMode();
         const auto newMode =
-            static_cast<HistogramMode>(static_cast<int>(mode) + 1 % numberOfHistogramModes);
+            static_cast<HistogramMode>((static_cast<int>(mode) + 1) % numberOfHistogramModes);
         concept_->setHistogramMode(newMode);
         keyEvent->accept();
     } else {
@@ -393,7 +394,10 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
 
     auto selection = getSelectedPrimitiveItems();
 
-    QMenu menu{};
+    auto contextMenu = std::make_unique<QMenu>();
+    auto& menu = *contextMenu;
+    // The actions below refer to the current selection of control points.
+    connect(this, &QGraphicsScene::selectionChanged, &menu, &QMenu::close);
 
     for (auto&& [setTmp, item] : primitives_) {
         auto* set = setTmp;  // Can't use structured bindings in lambda capture
@@ -577,8 +581,8 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
 
         if (auto* tfProp = concept_->getTFProperty()) {
             resample->setEnabled(true);
-            connect(resample, &QAction::triggered, this, [tfProp, e]() {
-                auto* resample = new ResampleTF(*tfProp, e->widget());
+            connect(resample, &QAction::triggered, this, [tfProp, parent = e->widget()]() {
+                auto* resample = new ResampleTF(*tfProp, parent);
                 resample->setWindowModality(Qt::WindowModal);
                 resample->setModal(false);
                 resample->setAttribute(Qt::WA_DeleteOnClose);
@@ -587,13 +591,14 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
 
             if (auto state = ResampleTF::load(*tfProp)) {
                 editResample->setEnabled(true);
-                connect(editResample, &QAction::triggered, this, [e, tfProp, s = *state]() {
-                    auto* resample = new ResampleTF(s, *tfProp, e->widget());
-                    resample->setWindowModality(Qt::WindowModal);
-                    resample->setModal(false);
-                    resample->setAttribute(Qt::WA_DeleteOnClose);
-                    resample->open();
-                });
+                connect(editResample, &QAction::triggered, this,
+                        [parent = e->widget(), tfProp, s = *state]() {
+                            auto* resample = new ResampleTF(s, *tfProp, parent);
+                            resample->setWindowModality(Qt::WindowModal);
+                            resample->setModal(false);
+                            resample->setAttribute(Qt::WA_DeleteOnClose);
+                            resample->open();
+                        });
             } else {
                 editResample->setEnabled(false);
             }
@@ -680,13 +685,8 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
             menu.addSeparator();
         }
 
-        if (concept_->hasTF()) {
-            const auto* importTF = menu.addAction("&Import TF...");
-            const auto* exportTF = menu.addAction("&Export TF...");
-            connect(importTF, &QAction::triggered, this,
-                    [this]() { concept_->showImportDialog(); });
-            connect(exportTF, &QAction::triggered, this,
-                    [this]() { concept_->showExportDialog(); });
+        if (auto* property = concept_->getTFProperty()) {
+            util::addTFFileActions(e->widget(), &menu, property);
             menu.addSeparator();
         }
         if (concept_->hasIsovalues()) {
@@ -699,7 +699,7 @@ void TFEditor::contextMenuEvent(QGraphicsSceneContextMenuEvent* e) {
         }
     }
 
-    if (menu.exec(e->screenPos())) {
+    if (utilqt::showContextMenu(std::move(contextMenu), e->widget(), e->screenPos())) {
         e->accept();
     }
 }

@@ -34,9 +34,16 @@
 #include <inviwo/core/util/formatconversion.h>
 #include <inviwo/core/util/safecstr.h>
 
+#ifndef __EMSCRIPTEN__
 #include <curlcpp/curl_easy.h>
 #include <curlcpp/curl_ios.h>
 #include <curlcpp/curl_exception.h>
+#else
+#include <emscripten/emscripten.h>
+#include <emscripten/threading.h>
+#include <cstdlib>
+#include <memory>
+#endif
 
 #include <fmt/format.h>
 #include <fmt/std.h>
@@ -44,10 +51,12 @@
 #include <array>
 #include <algorithm>
 
+#ifndef __EMSCRIPTEN__
 namespace curl::detail_info {
 CURLCPP_DEFINE_INFO(CURLINFO_SIZE_DOWNLOAD_T, long);
 CURLCPP_DEFINE_INFO(CURLINFO_SPEED_DOWNLOAD_T, long);
 }  // namespace curl::detail_info
+#endif
 
 namespace inviwo::net {
 
@@ -369,11 +378,58 @@ std::string_view description(ResponseCode rs) {
     return "Unknown response code";
 }
 
+#ifdef __EMSCRIPTEN__
+namespace {
+
+EM_JS_DEPS(browserDownload, "$stringToNewUTF8");
+
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdollar-in-identifier-extension"
+// Keep one cache shared by the UI and worker threads. A worker can wait for
+// Fetch without occupying the event loop. The UI thread must unwind instead.
+std::string browserRequest(std::string_view url, bool probe) {
+    const SafeCStr address{url};
+    const bool main = emscripten_is_main_browser_thread();
+    for (;;) {
+        int ready = 0;
+        // clang-format off
+        auto* result = MAIN_THREAD_EM_ASM_PTR({
+            const request = Module['requestDataset'];
+            if (!request) return stringToNewUTF8("No browser download handler installed");
+            const entry = request(UTF8ToString($0), Boolean($1));
+            if (!entry.pending) return stringToNewUTF8(entry.error || entry.path);
+            if ($2) {
+                const wake = () => {
+                    Atomics.store(HEAP32, $2 >> 2, 1);
+                    Atomics.notify(HEAP32, $2 >> 2);
+                };
+                entry.pending.then(wake, wake);
+            }
+            return 0;
+        }, address.c_str(), static_cast<int>(probe), main ? nullptr : &ready);
+        // clang-format on
+        if (result) {
+            std::unique_ptr<char, decltype(&std::free)> str{static_cast<char*>(result), &std::free};
+            return str.get();
+        }
+        if (main) throw DownloadPending{};
+        EM_ASM({ Atomics.wait(HEAP32, $0 >> 2, 0); }, &ready);
+    }
+}
+#pragma clang diagnostic pop
+}  // namespace
+#endif
+
 std::filesystem::path downloadAndCacheIfUrl(const std::filesystem::path& url) {
     if (!net::isUrl(url)) {
         return url;
     }
 
+#ifdef __EMSCRIPTEN__
+    const auto result = browserRequest(url.native(), false);
+    if (!result.starts_with('/')) throw Exception(result);
+    return result;
+#else
     const auto cacheDir = filesystem::getPath(PathType::Cache);
     std::filesystem::create_directories(cacheDir);
 
@@ -414,6 +470,7 @@ std::filesystem::path downloadAndCacheIfUrl(const std::filesystem::path& url) {
     } catch (const curl::curl_easy_exception& error) {
         throw Exception(SourceContext{}, "Error downloading {:?g}: {}", url, error.what());
     }
+#endif
 }
 
 namespace {
@@ -434,6 +491,9 @@ namespace {
 bool isUrl(const std::filesystem::path& path) { return isUrlImpl(path.native()); }
 
 bool urlExists(std::string_view url) {
+#ifdef __EMSCRIPTEN__
+    return browserRequest(url, true).starts_with('/');
+#else
     try {
         curl::curl_easy easy;
 
@@ -447,6 +507,7 @@ bool urlExists(std::string_view url) {
     } catch (const curl::curl_easy_exception&) {
         return false;
     }
+#endif
 }
 
 }  // namespace inviwo::net

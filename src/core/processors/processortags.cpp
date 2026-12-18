@@ -90,7 +90,7 @@ int Tags::getMatches(const Tags& input) const {
 namespace util {
 
 Tags getPlatformTags() {
-    return Tags::CPU | Tags::GL | Tags::CL | Tags::PY | Tags::VTK | Tags::TTK;
+    return Tags::CPU | Tags::GL | Tags::CL | Tags::PY | Tags::VTK | Tags::TTK | Tag{"WebGPU"};
 }
 
 Tag getPlatformTag(const Tags& t) {

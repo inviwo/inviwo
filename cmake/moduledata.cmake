@@ -103,6 +103,11 @@ function(ivw_private_setup_module_data)
         include(${${mod}_path}/depends.cmake)
     endif()
 
+    # Browser builds start with the app's dependencies. Extra modules remain opt-in.
+    if(EMSCRIPTEN)
+        set(EnableByDefault OFF)
+    endif()
+
     # set by ivw_enable_modules_if to enable non modules to force modules to build
     if(DEFINED ${mod}_enableExternal)
         set(EnableByDefault ${${mod}_enableExternal})

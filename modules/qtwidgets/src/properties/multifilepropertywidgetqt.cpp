@@ -36,6 +36,9 @@
 #include <inviwo/core/util/assertion.h>  // IWYU pragma: keep
 #include <modules/qtwidgets/editablelabelqt.h>
 #include <modules/qtwidgets/filepathlineeditqt.h>
+#ifdef Q_OS_WASM
+#include <emscripten/emscripten.h>
+#endif
 #include <modules/qtwidgets/inviwofiledialog.h>
 #include <modules/qtwidgets/properties/propertywidgetqt.h>
 #include <modules/qtwidgets/inviwoqtutils.h>
@@ -61,6 +64,10 @@
 class QHBoxLayout;
 
 namespace inviwo {
+
+#ifdef Q_OS_WASM
+EM_JS(void, showMultiFilePicker, (const char* path), { Module['showFiles'](UTF8ToString(path)); });
+#endif
 
 MultiFilePropertyWidgetQt::MultiFilePropertyWidgetQt(MultiFileProperty* property)
     : PropertyWidgetQt(property), property_(property), lineEdit_{new FilePathLineEditQt(this)} {
@@ -92,6 +99,7 @@ MultiFilePropertyWidgetQt::MultiFilePropertyWidgetQt(MultiFileProperty* property
         hWidgetLayout->addWidget(lineEdit_);
     }
 
+#ifndef Q_OS_WASM
     {
         auto* revealButton = new QToolButton(this);
         revealButton->setIcon(QIcon(":/svgicons/about-enabled.svg"));
@@ -105,18 +113,28 @@ MultiFilePropertyWidgetQt::MultiFilePropertyWidgetQt(MultiFileProperty* property
                 QUrl(QString::fromStdString("file:///" + dir.string()), QUrl::TolerantMode));
         });
     }
+#endif
     {
         auto* openButton = new QToolButton(this);
         openButton->setIcon(QIcon(":/svgicons/open.svg"));
         hWidgetLayout->addWidget(openButton);
+#ifdef Q_OS_WASM
+        openButton->setVisible(property_->getAcceptMode() == AcceptMode::Open);
+        connect(openButton, &QToolButton::clicked, this,
+                &MultiFilePropertyWidgetQt::setPropertyValue);
+#else
         connect(openButton, &QToolButton::pressed, this,
                 &MultiFilePropertyWidgetQt::setPropertyValue);
+#endif
     }
 
     updateFromProperty();
 }
 
 void MultiFilePropertyWidgetQt::setPropertyValue() {
+#ifdef Q_OS_WASM
+    showMultiFilePicker(property_->getPath().data());
+#else
     const auto fileName = property_->front() ? *property_->front() : std::filesystem::path{};
 
     InviwoFileDialog fileDialog(nullptr, property_->getDisplayName(), property_->getContentType(),
@@ -132,6 +150,7 @@ void MultiFilePropertyWidgetQt::setPropertyValue() {
             property_->set(fileDialog.getSelectedFiles(), fileDialog.getSelectedFileExtension());
         });
     }
+#endif
 }
 
 void MultiFilePropertyWidgetQt::dropEvent(QDropEvent* drop) {

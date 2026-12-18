@@ -39,6 +39,8 @@
 #include <inviwo/qt/editor/processorlistview.h>
 #include <inviwo/qt/editor/pilllistview.h>
 
+#include <functional>
+#include <memory>
 #include <optional>
 
 #include <warn/push>
@@ -59,6 +61,9 @@ class InviwoMainWindow;
 class InviwoApplication;
 class ProcessorListWidget;
 class Processor;
+namespace help {
+class ProcessorDocs;
+}
 
 class IVW_QTEDITOR_API ProcessorListWidget : public InviwoDockWidget,
                                              public FactoryObserver<ProcessorFactoryObject> {
@@ -68,7 +73,13 @@ public:
     using Role = ProcessorListModel::Role;
     using Type = ProcessorListModel::Node::Type;
 
+    using Docs = std::function<std::shared_ptr<const help::ProcessorDocs>()>;
+    using Insert = std::function<void(const std::shared_ptr<Processor>&)>;
+#ifndef Q_OS_WASM
     ProcessorListWidget(InviwoMainWindow* parent, HelpWidget* helpWidget);
+#endif
+    ProcessorListWidget(QWidget* parent, InviwoApplication& app, HelpWidget* helpWidget,
+                        Docs docs, Insert insert = {});
     ProcessorListWidget(const ProcessorListWidget&) = delete;
     ProcessorListWidget& operator=(const ProcessorListWidget&) = delete;
     ProcessorListWidget(ProcessorListWidget&&) = delete;
@@ -76,6 +87,7 @@ public:
     virtual ~ProcessorListWidget();
 
     void focusSearch(bool selectAll = true);
+    ProcessorListView& view() const { return *view_; }
     void addSelectedProcessor();
     void addProcessor(const QString& className);
     void recordProcessorUse(const std::string& id);
@@ -94,7 +106,8 @@ private:
     virtual void closeEvent(QCloseEvent* event) override;
 
     InviwoApplication* app_;
-    InviwoMainWindow* win_;
+    Docs docs_;
+    Insert insert_;
 
     ProcessorListModel* model_;
     TagModel* tagModel_;

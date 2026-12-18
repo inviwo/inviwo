@@ -36,6 +36,9 @@
 #include <inviwo/core/util/filesystem.h>
 #include <modules/qtwidgets/editablelabelqt.h>
 #include <modules/qtwidgets/filepathlineeditqt.h>
+#ifdef Q_OS_WASM
+#include <emscripten/emscripten.h>
+#endif
 #include <modules/qtwidgets/inviwofiledialog.h>
 #include <modules/qtwidgets/inviwoqtutils.h>
 #include <modules/qtwidgets/properties/propertywidgetqt.h>
@@ -59,6 +62,10 @@
 #include <QWidget>
 
 namespace inviwo {
+
+#ifdef Q_OS_WASM
+EM_JS(void, showFilePicker, (const char* path), { Module['showFiles'](UTF8ToString(path)); });
+#endif
 
 class PropertyEditorWidget;
 
@@ -94,6 +101,7 @@ FilePropertyWidgetQt::FilePropertyWidgetQt(FileProperty* property)
         hWidgetLayout_->addWidget(lineEdit_);
     }
 
+#ifndef Q_OS_WASM
     {
         auto* revealButton = new QToolButton(this);
         revealButton->setIcon(QIcon(":/svgicons/about-enabled.svg"));
@@ -108,11 +116,18 @@ FilePropertyWidgetQt::FilePropertyWidgetQt(FileProperty* property)
         });
     }
 
+#endif
+
     {
         auto* openButton = new QToolButton(this);
         openButton->setIcon(QIcon(":/svgicons/open.svg"));
         hWidgetLayout_->addWidget(openButton);
+#ifdef Q_OS_WASM
+        openButton->setVisible(property_->getAcceptMode() == AcceptMode::Open);
+        connect(openButton, &QToolButton::clicked, this, &FilePropertyWidgetQt::setPropertyValue);
+#else
         connect(openButton, &QToolButton::pressed, this, &FilePropertyWidgetQt::setPropertyValue);
+#endif
     }
 
     if (property_->getSemantics() == PropertySemantics::TextEditor) {
@@ -139,6 +154,9 @@ void FilePropertyWidgetQt::addEditor() {
 }
 
 void FilePropertyWidgetQt::setPropertyValue() {
+#ifdef Q_OS_WASM
+    showFilePicker(property_->getPath().data());
+#else
     InviwoFileDialog fileDialog(nullptr, property_->getDisplayName(), property_->getContentType(),
                                 property_->get());
 
@@ -152,6 +170,7 @@ void FilePropertyWidgetQt::setPropertyValue() {
             property_->set(fileDialog.getSelectedFile(), fileDialog.getSelectedFileExtension());
         });
     }
+#endif
 }
 
 void FilePropertyWidgetQt::dropEvent(QDropEvent* drop) {

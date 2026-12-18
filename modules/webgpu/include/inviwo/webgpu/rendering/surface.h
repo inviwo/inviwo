@@ -33,6 +33,7 @@
 #include <inviwo/core/util/glmvec.h>
 
 #include <memory>
+#include <string_view>
 
 namespace inviwo {
 class LayerWebGPU;
@@ -41,14 +42,18 @@ namespace webgpu {
 class Runtime;
 
 /**
- * Window-system independent presentation on a borrowed CAMetalLayer.
- * The caller keeps the layer alive until this surface is released. Call on
- * the window thread, with physical pixel dimensions. A null image clears
+ * Presentation on an HTML canvas or a borrowed CAMetalLayer.
+ * The caller keeps the target alive until this surface is released. Call on
+ * the window thread with physical pixel dimensions. A null image clears
  * the canvas. A false result means the frame was skipped and can be retried.
  */
 class IVW_MODULE_WEBGPU_API Surface {
 public:
+#ifdef __EMSCRIPTEN__
+    Surface(Runtime& runtime, std::string_view canvasSelector);
+#else
     Surface(Runtime& runtime, void* metalLayer);
+#endif
     ~Surface();
     Surface(const Surface&) = delete;
     Surface& operator=(const Surface&) = delete;

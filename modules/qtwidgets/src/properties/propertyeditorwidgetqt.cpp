@@ -73,7 +73,10 @@ PropertyEditorWidgetQt::PropertyEditorWidgetQt(Property* property, const std::st
     setFloating(true);
 
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 9, 0))
-    setDockLocation(Qt::RightDockWidgetArea);
+    // Standalone viewers can create an editor without a main window to dock in.
+    if (qobject_cast<QMainWindow*>(parentWidget())) {
+        setDockLocation(Qt::RightDockWidgetArea);
+    }
 #endif
 }
 

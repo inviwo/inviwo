@@ -55,13 +55,14 @@ WebGPUSettings::WebGPUSettings(InviwoApplication* app)
 WebGPUCapabilities::WebGPUCapabilities(const webgpu::Runtime& runtime) : runtime_{runtime} {}
 
 void WebGPUCapabilities::retrieveStaticInfo() {
-    // The runtime has already queried the adapter and device during creation.
+    // The runtime queries adapter and device information during initialization.
 }
 
 webgpu::DeviceInfo WebGPUCapabilities::info() const { return runtime_.info(); }
 
 void WebGPUCapabilities::printInfo() {
     const auto device = info();
+    if (device.status == webgpu::Status::Initializing) return;
     if (device.status != webgpu::Status::Ready) {
         log::warn("WebGPU unavailable. {}", device.message);
         return;

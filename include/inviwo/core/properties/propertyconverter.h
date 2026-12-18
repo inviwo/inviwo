@@ -183,7 +183,13 @@ template <typename SrcProperty>
 class VectorToStringConverter : public TemplatePropertyConverter<SrcProperty, StringProperty> {
 protected:
     virtual void convertimpl(const SrcProperty* src, StringProperty* dst) const override {
-        dst->set(glm::to_string(src->get()));
+        using T = typename SrcProperty::value_type;
+        // On wasm32 size_t is unsigned long, while GLM's uint32_t is unsigned int.
+        if constexpr (sizeof(size_t) == 4 && std::is_same_v<util::value_type_t<T>, size_t>) {
+            dst->set(glm::to_string(glm::vec<util::extent_v<T>, uint32_t>{src->get()}));
+        } else {
+            dst->set(glm::to_string(src->get()));
+        }
     }
 };
 

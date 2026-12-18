@@ -14,6 +14,8 @@ and exercises synchronous compute in a headless test. The
 uses a direct WebGPU drawer. The optional
 [WebGPUQt module](../../modules/webgpuqt/readme.md) provides
 [native macOS presentation](#phase-5a-results).
+The [WebAssembly viewers and network editor](../../apps/inviwo_webminimum/README.md)
+run self-contained networks on one HTML canvas.
 The [first common workflows](#phase-6-common-workflows) include four self-contained
 examples, image processing and interactive views. BaseWebGPU now registers
 44 experimental processors. The [processor regressions](#processor-regressions)
@@ -345,14 +347,18 @@ There are no Image or Mesh converter pairs to register.
   and resources. A direct converter would otherwise win by step count even for
   unsupported formats.
 
-**A hidden download to test early.** The histogram helpers in
+**Histogram readback.** The histogram helpers in
 [Volume](../../src/core/datastructures/volume/volume.cpp) and
 [Layer](../../src/core/datastructures/image/layer.cpp) acquire a shared RAM
-representation while constructing their calculation callbacks. Requesting a
-histogram for the magnitude output can therefore download the entire field.
-Measure this separately with the transfer-function editor open and closed.
-If it dominates, propose a backend-independent histogram provider in core and
-read back reduced bins and statistics. Keep CPU histogram semantics as the oracle.
+representation while constructing their calculation callbacks. To keep the
+magnitude output on the GPU, the WebGPU raycasters and Volume Slice bind their
+transfer functions to the input port through
+[`volumeTFData`](../../modules/webgpu/src/texturecompute.cpp). For Float32
+and UInt8 WebGPU volumes a compute pass counts samples per channel. The editor
+receives up to 2,048 bins plus underflow and overflow counts per channel
+asynchronously. It uses the bin count percentiles for display. This path
+does not compute full sample statistics. Volumes without a WebGPU representation
+use the regular volume histogram.
 
 ### Format and sampling policy
 
@@ -1242,8 +1248,8 @@ Slice mapping, the raycasters and the image and layer color filters use
 [`TransferFunctionProperty::getRepresentation<LayerWebGPU>()`](../../include/inviwo/core/properties/transferfunctionproperty.h).
 The property owns the [lookup table](../../src/core/datastructures/tflookuptable.cpp)
 and invalidates it on edits. The default table has 1,024 RGBA Float32
-samples. Volume Slice leaves the histogram source disconnected so opening
-the property cannot trigger a full volume download.
+samples. Volume Slice and the raycasters use the input volume's data range
+for the editor histogram. Opening the editor leaves GPU volumes resident.
 
 The [device test](../../modules/basewebgpu/tests/unittests/imageprocessors-test.cpp)
 switches modes on a GPU-only two-channel field with a custom data range.
@@ -1381,13 +1387,30 @@ for moving adjacent processors together first. Investigate sharing only if the
 remaining boundary dominates. Review quality, frame time, memory and deployment
 cost before committing to broad parity.
 
-For a browser proof of concept, use a small Emscripten target with
-[Emdawnwebgpu](https://dawn.googlesource.com/dawn/+/refs/heads/main/src/emdawnwebgpu/pkg/README.md),
-embedded WGSL, one uploaded volume and a canvas. Reuse descriptors, shaders and
-algorithms. Let the browser event loop drive requests and completion. Restrict the
-first graph to GPU-resident operations with explicit asynchronous export. A general
-browser port still needs a decision on synchronous RAM consumers, picking,
-threading, file I/O, module packaging and the UI.
+The [webminimum application](../../apps/inviwo_webminimum/README.md) uses
+[Emdawnwebgpu](https://dawn.googlesource.com/dawn/+/refs/heads/main/src/emdawnwebgpu/pkg/README.md)
+and embedded WGSL. Its animation callback advances adapter and device requests
+and drains the application queue. The tornado workspace uses a fixed magnitude
+range so the volume can stay on the GPU through raycasting and presentation.
+Picking, automatic range queries and export still need asynchronous readback.
+The optional `webqt` preset embeds the QtWidgets sampling rate control,
+transfer-function preview and editor alongside the canvas. The histogram
+shows the distribution of the raycaster's input values. Changes to color,
+opacity and sampling rate invalidate the running raycaster. The `webeditor`
+preset adds QtEditor's network scene, processor list, help browser, network
+search and processor properties. Drag processors onto connections or use
+**Add** to edit the running network. Undo and redo keep up to 64 states in
+memory. The browser can download the edited workspace and open a local
+`.inv` file. Import related files together or select a folder to preserve
+relative paths. The browser uses Fetch for readers that call
+`net::downloadAndCacheIfUrl`. The Files panel can assign a local path or
+an HTTP(S) URL to a source processor. See the
+[dataset guide](../../apps/inviwo_webminimum/README.md#use-local-datasets).
+All three presets
+require cross-origin isolation and run Inviwo pool jobs on Emscripten pthreads.
+QtWidgets and WebGPU stay on the main thread.
+The [sine workspace](../../apps/inviwo_webminimum/sine.inv)
+exercises a background volume calculation.
 
 **Next implementation step.** Support world-space selection links on Volume
 Slice using the [BaseGL World Position property](../../modules/basegl/src/processors/volumeslicegl.cpp)

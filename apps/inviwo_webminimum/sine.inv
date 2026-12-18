@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<InviwoWorkspace version="3">
+    <InviwoSetup>
+        <Modules>
+            <Module name="Base" version="13">
+                <Processors>
+                    <Processor content="org.inviwo.TestVolumeCreator" />
+                </Processors>
+            </Module>
+            <Module name="BaseWebGPU" version="0">
+                <Processors>
+                    <Processor content="org.inviwo.webgpu.AnalyticVolumeRaycaster" />
+                </Processors>
+            </Module>
+            <Module name="WebGPU" version="0">
+                <Processors>
+                    <Processor content="org.inviwo.webgpu.Canvas" />
+                </Processors>
+            </Module>
+        </Modules>
+    </InviwoSetup>
+    <ProcessorNetwork>
+        <ProcessorNetworkVersion content="22" />
+        <Processors>
+            <Processor type="org.inviwo.TestVolumeCreator" identifier="Field" displayName="Sine field">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.OptionPropertyEnumUChar" identifier="mode">
+                        <selectedIdentifier content="sin3d" />
+                    </Property>
+                    <Property type="org.inviwo.FloatMat4Property" identifier="basis">
+                        <value>
+                            <col0 x="3" y="0" z="0" w="0" />
+                            <col1 x="0" y="3" z="0" w="0" />
+                            <col2 x="0" y="0" z="3" w="0" />
+                            <col3 x="-1" y="-1" z="-1" w="1" />
+                        </value>
+                    </Property>
+                    <Property type="org.inviwo.IntSize3Property" identifier="dims">
+                        <value x="128" y="128" z="128" />
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="-100" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.AnalyticVolumeRaycaster" identifier="Raycaster" displayName="Analytic raycaster">
+                <PortGroups />
+                <Properties>
+                    <Property type="org.inviwo.TransferFunctionProperty" identifier="transferFunction">
+                        <TransferFunction>
+                            <maskMin content="0" />
+                            <maskMax content="1" />
+                            <type content="0" />
+                            <Points>
+                                <Point>
+                                    <pos content="0" />
+                                    <rgba x="0.04" y="0.2" z="0.8" w="0" />
+                                </Point>
+                                <Point>
+                                    <pos content="0.52" />
+                                    <rgba x="0.04" y="0.2" z="0.8" w="0" />
+                                </Point>
+                                <Point>
+                                    <pos content="0.7" />
+                                    <rgba x="0.04" y="0.88" z="0.9" w="0.008" />
+                                </Point>
+                                <Point>
+                                    <pos content="0.9" />
+                                    <rgba x="1" y="0.21" z="0.36" w="0.07" />
+                                </Point>
+                                <Point>
+                                    <pos content="1" />
+                                    <rgba x="1" y="0.91" z="0.5" w="0.3" />
+                                </Point>
+                            </Points>
+                        </TransferFunction>
+                    </Property>
+                    <Property type="org.inviwo.CameraProperty" identifier="camera">
+                        <Camera type="PerspectiveCamera">
+                            <lookFrom x="4.3" y="-4.8" z="3.3" />
+                            <lookTo x="0.5" y="0.5" z="0.5" />
+                            <lookUp x="0" y="0" z="1" />
+                            <near content="0.05" />
+                            <far content="20" />
+                            <aspectRatio content="1" />
+                            <fov content="36" />
+                        </Camera>
+                    </Property>
+                </Properties>
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="0" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+            <Processor type="org.inviwo.webgpu.Canvas" identifier="Canvas" displayName="Sine field">
+                <PortGroups />
+                <Properties />
+                <MetaDataMap>
+                    <MetaDataItem type="org.inviwo.ProcessorMetaData" key="org.inviwo.ProcessorMetaData">
+                        <position x="0" y="100" />
+                    </MetaDataItem>
+                    <MetaDataItem type="org.inviwo.ProcessorWidgetMetaData" key="org.inviwo.ProcessorWidgetMetaData">
+                        <dimensions x="480" y="480" />
+                        <visibility content="1" />
+                    </MetaDataItem>
+                </MetaDataMap>
+            </Processor>
+        </Processors>
+        <Connections>
+            <Connection src="Field.scalar" dst="Raycaster.volume" />
+            <Connection src="Raycaster.outport" dst="Canvas.inport" />
+        </Connections>
+        <PropertyLinks />
+    </ProcessorNetwork>
+</InviwoWorkspace>

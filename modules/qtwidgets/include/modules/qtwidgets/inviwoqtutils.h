@@ -38,6 +38,7 @@
 #include <cstddef>
 #include <ios>
 #include <locale>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -280,6 +281,10 @@ IVW_MODULE_QTWIDGETS_API QPoint offsetWidget();
 IVW_MODULE_QTWIDGETS_API QMenu* addMenu(std::string_view menuName, const std::string& before);
 IVW_MODULE_QTWIDGETS_API QMenu* addMenu(std::string_view menuName, const QMenu* before = nullptr);
 IVW_MODULE_QTWIDGETS_API QMenu* getMenu(std::string_view menuName, bool createIfNotFound = false);
+
+/// Returns true if an action was chosen or the popup is handling the event asynchronously.
+IVW_MODULE_QTWIDGETS_API bool showContextMenu(std::unique_ptr<QMenu> menu, QWidget* owner,
+                                              const QPoint& globalPos);
 
 IVW_MODULE_QTWIDGETS_API QImage layerToQImage(const Layer& layer);
 

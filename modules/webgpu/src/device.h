@@ -48,15 +48,16 @@ struct Diagnostics {
     std::string error;
 };
 
-// One state per native device. Resources keep their creating device alive.
+// One state per device. Resources keep their creating device alive.
 // Device callbacks take a separate lock and outlive no diagnostic storage.
-struct Device {
+struct Device : std::enable_shared_from_this<Device> {
     std::mutex mutex;
     DeviceInfo info;
     TransferStats stats;
     std::atomic_uint64_t residentBytes{0};
     Diagnostics diagnostics;
     wgpu::Instance instance;
+    wgpu::Adapter adapter;
     wgpu::Device device;
     wgpu::Queue queue;
     wgpu::Buffer staging;
@@ -64,6 +65,8 @@ struct Device {
     std::unordered_map<std::string, wgpu::RenderPipeline> renderPipelines;
 
     void initialize(Backend backend);
+    void requestDevice(wgpu::Adapter selected);
+    void setDevice(wgpu::Device created);
     void processEvents();
     std::unique_lock<std::mutex> acquire();
     void wait(wgpu::Future future, std::string_view operation);

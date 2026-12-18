@@ -72,7 +72,6 @@
 #include <QIcon>
 #include <QInputDialog>
 #include <QLayout>
-#include <QLineEdit>
 #include <QList>
 #include <QMenu>
 #include <QMessageBox>
@@ -176,6 +175,7 @@ std::unique_ptr<QMenu> PropertyWidgetQt::getContextMenu() {
 
                 auto* clipboard = QApplication::clipboard();
                 const auto* mimeData = clipboard->mimeData();
+                if (!mimeData) return;
                 QByteArray data;
                 if (mimeData->formats().contains(
                         QString("application/x.vnd.inviwo.property+xml"))) {
@@ -338,13 +338,50 @@ void PropertyWidgetQt::mouseMoveEvent(QMouseEvent* event) {
 void PropertyWidgetQt::mouseReleaseEvent(QMouseEvent* event) {
     if (event->button() == Qt::RightButton) {
         if (auto menu = getContextMenu()) {
-            menu->exec(event->globalPosition().toPoint());
+            utilqt::showContextMenu(std::move(menu), this, event->globalPosition().toPoint());
             event->accept();
             return;
         }
     }
     QWidget::mouseReleaseEvent(event);
 }
+
+namespace {
+
+// Keep the dialogs tied to the property widget. The popup closes as soon as an action runs.
+void savePresetDialog(QWidget* owner, PropertyPresetManager* manager, Property* property,
+                      PropertyPresetType type) {
+    auto* input = new QInputDialog(owner, Qt::MSWindowsFixedSizeDialogHint);
+    input->setAttribute(Qt::WA_DeleteOnClose);
+    input->setWindowTitle(QObject::tr("Save Preset"));
+    input->setLabelText(QObject::tr("Name:"));
+    QObject::connect(input, &QInputDialog::textValueSelected, owner, [=](const QString& text) {
+        if (text.isEmpty()) return;
+        const auto name = text.toStdString();
+        if (!std::ranges::contains(manager->getAvailablePresets(property, type), name)) {
+            manager->savePreset(name, property, type);
+            return;
+        }
+
+        auto* confirm =
+            new QMessageBox(QMessageBox::Question, "Overwrite Preset?",
+                            QString("Preset named \"%1\" already exists.\n\nOverwrite?").arg(text),
+                            QMessageBox::Yes | QMessageBox::No, owner);
+        confirm->setTextFormat(Qt::PlainText);
+        confirm->setAttribute(Qt::WA_DeleteOnClose);
+        QObject::connect(confirm, &QDialog::finished, owner, [=](int result) {
+            if (result == QMessageBox::Yes) {
+                manager->savePreset(name, property, type);
+            } else {
+                savePresetDialog(owner, manager, property, type);
+            }
+        });
+        confirm->open();
+    });
+    input->open();
+}
+
+}  // namespace
 
 void PropertyWidgetQt::addPresetMenuActions(QMenu* menu, InviwoApplication* app) {
     if (!property_) return;
@@ -364,37 +401,6 @@ void PropertyWidgetQt::addPresetMenuActions(QMenu* menu, InviwoApplication* app)
                               presetManager->loadPreset(name, property, type);
                           });
         };
-        const auto savePreset = [presetManager, property = property_](QWidget* parent,
-                                                                      PropertyPresetType type) {
-            // will prompt the user to enter a preset name.
-            // returns false if a preset with the same name already exits
-            // and the user does not want to overwrite it.
-            bool ok = false;
-            const QString text =
-                QInputDialog::getText(parent, tr("Save Preset"), tr("Name:"), QLineEdit::Normal, "",
-                                      &ok, Qt::WindowFlags() | Qt::MSWindowsFixedSizeDialogHint);
-            if (ok && !text.isEmpty()) {
-                const auto presetName = text.toStdString();
-                bool actionExists = false;
-                for (const auto& p : presetManager->getAvailablePresets(property, type)) {
-                    if (p == presetName) {
-                        actionExists = true;
-                        break;
-                    }
-                }
-                if (actionExists &&
-                    (QMessageBox::question(
-                         parent, "Overwrite Preset?",
-                         QString("Preset named \"%1\" already exists.<br><br>Overwrite?")
-                             .arg(text)) == QMessageBox::No)) {
-                    return false;
-                }
-
-                // save current state as a preset
-                presetManager->savePreset(presetName, property, type);
-            }
-            return true;
-        };
         const auto clearPresets = [presetManager, property = property_](PropertyPresetType type) {
             switch (type) {
                 case PropertyPresetType::Property:
@@ -412,10 +418,8 @@ void PropertyWidgetQt::addPresetMenuActions(QMenu* menu, InviwoApplication* app)
         for (auto& type : types) {
             const auto* saveAction =
                 saveMenu->addAction(utilqt::toQString(fmt::format("{} Preset...", type)));
-            connect(saveAction, &QAction::triggered, [=]() {
-                while (!savePreset(saveMenu, type)) {
-                    ;
-                }
+            connect(saveAction, &QAction::triggered, this, [this, presetManager, type]() {
+                savePresetDialog(this, presetManager, property_, type);
             });
         }
 

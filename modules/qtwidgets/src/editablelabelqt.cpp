@@ -34,6 +34,7 @@
 #include <modules/qtwidgets/properties/propertywidgetqt.h>
 
 #include <memory>
+#include <utility>
 
 #include <QAction>
 #include <QEvent>
@@ -164,7 +165,8 @@ bool EditableLabelQt::event(QEvent* event) {
             if (auto menu = propertyWidget_->getContextMenu()) {
                 auto renameAction = menu->addAction(tr("&Rename"));
                 connect(renameAction, &QAction::triggered, this, &EditableLabelQt::edit);
-                menu->exec(mouseEvent->globalPosition().toPoint());
+                utilqt::showContextMenu(std::move(menu), this,
+                                        mouseEvent->globalPosition().toPoint());
                 mouseEvent->accept();
                 return true;
             }

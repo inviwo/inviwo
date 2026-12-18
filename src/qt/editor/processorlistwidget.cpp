@@ -30,6 +30,9 @@
 #include <inviwo/core/common/inviwoapplication.h>
 #include <inviwo/qt/editor/processorlistwidget.h>
 #include <inviwo/qt/editor/helpwidget.h>
+#ifndef Q_OS_WASM
+#include <inviwo/qt/editor/inviwomainwindow.h>
+#endif
 #include <inviwo/core/processors/processorstate.h>
 #include <inviwo/core/processors/processortags.h>
 #include <inviwo/core/processors/processordocs.h>
@@ -51,6 +54,7 @@
 
 #include <QApplication>
 #include <QLayout>
+#include <QMainWindow>
 #include <QLabel>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -72,12 +76,24 @@
 
 namespace inviwo {
 
+#ifndef Q_OS_WASM
 ProcessorListWidget::ProcessorListWidget(InviwoMainWindow* parent, HelpWidget* helpWidget)
+    : ProcessorListWidget(parent, *parent->getInviwoApplication(), helpWidget,
+                          [parent]() { return parent->getDocs(); }) {}
+#endif
+
+ProcessorListWidget::ProcessorListWidget(QWidget* parent, InviwoApplication& app,
+                                         HelpWidget* helpWidget, Docs docs, Insert insert)
     : InviwoDockWidget(tr("Processors"), parent, "ProcessorTreeWidget")
-    , app_{parent->getInviwoApplication()}
-    , win_{parent}
+    , app_{&app}
+    , docs_{std::move(docs)}
+    , insert_{std::move(insert)}
     , model_{new ProcessorListModel(this)}
+#ifdef Q_OS_WASM
+    , tagModel_{new TagModel(Tags::CPU | Tag{"WebGPU"}, this)}
+#else
     , tagModel_{new TagModel(util::getPlatformTags(), this)}
+#endif
     , filter_{new ProcessorListFilter(model_, app_->getProcessorNetwork(), this)}
     , view_{new ProcessorListView(filter_, this)}
     , helpWidget_{helpWidget} {
@@ -172,13 +188,24 @@ ProcessorListWidget::ProcessorListWidget(InviwoMainWindow* parent, HelpWidget* h
     connect(view_->selectionModel(), &QItemSelectionModel::currentRowChanged, this,
             [this](const QModelIndex& current, const QModelIndex&) {
                 if (const auto* item = utilqt::getData(current, Role::Item).value<const Item*>()) {
-                    if (!win_->tabifiedDockWidgets(this).contains(helpWidget_)) {
+                    if (auto* win = qobject_cast<QMainWindow*>(parentWidget());
+                        win && !win->tabifiedDockWidgets(this).contains(helpWidget_)) {
                         helpWidget_->raise();
                     }
                     helpWidget_->showDocForClassName(item->info.classIdentifier);
                 }
             });
 
+#ifdef Q_OS_WASM
+    connect(view_, &QTreeView::activated, this, [this](const QModelIndex& index) {
+        const auto id = utilqt::getData(index, Role::ClassIdentifier).toString();
+        if (!id.isEmpty()) addProcessor(id);
+    });
+    connect(lineEdit_, &QLineEdit::returnPressed, this, [this]() {
+        view_->setFocus(Qt::ShortcutFocusReason);
+        addSelectedProcessor();
+    });
+#endif
     vLayout->addWidget(view_);
     centralWidget->setLayout(vLayout);
     setWidget(centralWidget);
@@ -266,6 +293,10 @@ void ProcessorListWidget::addProcessor(const QString& className) {
     // create processor, add it to processor network
     auto* network = app_->getProcessorNetwork();
     if (const auto processor = createProcessor(className)) {
+        if (insert_) {
+            insert_(processor);
+            return;
+        }
         if (auto* target = filter_->currentStr("pre")
                                .transform([&](std::string_view id) {
                                    return network->getProcessorByIdentifier(id);
@@ -287,7 +318,7 @@ void ProcessorListWidget::addProcessor(const QString& className) {
 
 void ProcessorListWidget::buildList() {
     std::vector<ProcessorListModel::Item> items;
-    const auto docs = win_->getDocs();
+    const auto docs = docs_();
     for (const auto& inviwoModule : app_->getModuleManager().getInviwoModules()) {
         for (const auto& processor : inviwoModule.getProcessors()) {
             const auto* help = docs->get(processor->getClassIdentifier());
@@ -313,7 +344,7 @@ void ProcessorListWidget::buildList() {
 }
 
 void ProcessorListWidget::onRegister(ProcessorFactoryObject* pfo) {
-    const auto docs = win_->getDocs();
+    const auto docs = docs_();
     const auto* help = docs->get(pfo->getClassIdentifier());
 
     const auto moduleId =

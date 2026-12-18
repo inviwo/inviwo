@@ -250,7 +250,8 @@ private:
         histogramChangeCallbacks_.invoke(HistogramChange::Requested, nullptr);
         histogramResult_ = tfLike_->data().calculateHistograms(
             [this](std::shared_ptr<const std::vector<Histogram1D>> histograms) -> void {
-                histogramChangeCallbacks_.invoke(HistogramChange::NewData, histograms);
+                histogramChangeCallbacks_.invoke(
+                    histograms ? HistogramChange::NewData : HistogramChange::NoData, histograms);
             });
 
         if (histogramResult_.progress == HistogramCache::Progress::NoData) {

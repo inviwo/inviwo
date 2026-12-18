@@ -70,7 +70,7 @@ struct TransferStats {
 };
 
 enum class Backend { Automatic, Metal, Vulkan, D3D12 };
-enum class Status { Ready, Unavailable, Error, Lost };
+enum class Status { Ready, Unavailable, Error, Lost, Initializing };
 
 /** A snapshot of the selected adapter and the limits granted to this device. */
 struct DeviceInfo {
@@ -98,9 +98,9 @@ struct DeviceInfo {
 };
 
 /**
- * Owns one native WebGPU instance, device and queue. Initialization and dispatch
- * drive native events synchronously, including in applications without a GUI.
- * Adapter and device request failures are reported through info().
+ * Owns one WebGPU instance, device and queue. Native initialization is synchronous.
+ * In the browser, call info() from the event loop to advance initialization and
+ * deliver validation errors. Wait for Ready before evaluating a network.
  */
 class IVW_MODULE_WEBGPU_API Runtime {
 public:
@@ -117,7 +117,7 @@ public:
      * Its single read-write storage buffer is at group 0, binding 0. The byte
      * count must be nonzero and divisible by four. The caller supplies the WGSL
      * layout and bounds checks. Only replace data after successful readback.
-     * Throws inviwo::Exception on failure.
+     * Throws inviwo::Exception on failure or when synchronous readback is unavailable.
      */
     void dispatch(std::string_view wgsl, std::span<std::byte> data, std::uint32_t workgroups);
 

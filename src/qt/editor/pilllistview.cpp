@@ -30,6 +30,7 @@
 #include <inviwo/qt/editor/pilllistview.h>
 #include <modules/qtwidgets/inviwoqtutils.h>
 
+#include <QMouseEvent>
 #include <QStyledItemDelegate>
 #include <QPainter>
 
@@ -92,6 +93,22 @@ public:
     static constexpr int vPad = 2;
     static constexpr int radius = 8;
 
+    bool editorEvent(QEvent* event, QAbstractItemModel* model, const QStyleOptionViewItem& option,
+                     const QModelIndex& index) override {
+        // The entire tag represents the check state. The default delegate only
+        // handles clicks in the small checkbox area at the start of the row.
+        if (event->type() == QEvent::MouseButtonRelease) {
+            const auto* mouse = static_cast<QMouseEvent*>(event);
+            if (mouse->button() != Qt::LeftButton ||
+                !option.rect.contains(mouse->position().toPoint()))
+                return false;
+            const auto state = index.data(Qt::CheckStateRole).toInt();
+            return model->setData(index, state == Qt::Checked ? Qt::Unchecked : Qt::Checked,
+                                  Qt::CheckStateRole);
+        }
+        return QStyledItemDelegate::editorEvent(event, model, option, index);
+    }
+
     void paint(QPainter* painter, const QStyleOptionViewItem& option,
                const QModelIndex& index) const override {
         painter->save();
@@ -137,7 +154,11 @@ PillListView::PillListView(QWidget* parent)
     setFocusPolicy(Qt::StrongFocus);
     setSpacing(0);
     QFont f = font();
-    f.setPointSizeF(f.pointSizeF() * 0.8);
+    if (f.pixelSize() > 0) {
+        f.setPixelSize(qMax(1, qRound(f.pixelSize() * 0.8)));
+    } else {
+        f.setPointSizeF(f.pointSizeF() * 0.8);
+    }
     setFont(f);
 }
 

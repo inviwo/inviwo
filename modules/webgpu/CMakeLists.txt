@@ -1,11 +1,5 @@
 ivw_module(WebGPU)
 
-find_package(Dawn CONFIG QUIET)
-if(NOT TARGET dawn::webgpu_dawn)
-    message(FATAL_ERROR
-        "WebGPU requires Dawn. Add webgpu to VCPKG_MANIFEST_FEATURES or set Dawn_DIR.")
-endif()
-
 set(HEADER_FILES
     include/inviwo/webgpu/buffer/bufferwebgpu.h
     include/inviwo/webgpu/canvasprocessorwebgpu.h
@@ -50,8 +44,18 @@ ivw_add_unittest(
 
 ivw_create_module(${SOURCE_FILES} ${HEADER_FILES})
 target_sources(inviwo-module-webgpu PRIVATE src/allocation.h src/device.h)
-target_link_libraries(inviwo-module-webgpu PRIVATE dawn::webgpu_dawn)
-ivw_vcpkg_install(dawn MODULE WebGPU)
+if(EMSCRIPTEN)
+    target_compile_options(inviwo-module-webgpu PRIVATE --use-port=emdawnwebgpu)
+    target_link_options(inviwo-module-webgpu INTERFACE --use-port=emdawnwebgpu)
+else()
+    find_package(Dawn CONFIG QUIET)
+    if(NOT TARGET dawn::webgpu_dawn)
+        message(FATAL_ERROR
+            "WebGPU requires Dawn. Add webgpu to VCPKG_MANIFEST_FEATURES or set Dawn_DIR.")
+    endif()
+    target_link_libraries(inviwo-module-webgpu PRIVATE dawn::webgpu_dawn)
+    ivw_vcpkg_install(dawn MODULE WebGPU)
+endif()
 
 # Only the integration test needs a window system and a GL context.
 if(IVW_TEST_INTEGRATION_TESTS AND IVW_MODULE_GLFW)

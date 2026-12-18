@@ -34,7 +34,9 @@
 #include <inviwo/core/io/curlutils.h>
 #include <inviwo/core/io/inviwofileformattypes.h>
 
+#ifndef __EMSCRIPTEN__
 #include <bxzstr/bxzstr.hpp>
+#endif
 
 #include <fmt/format.h>
 #include <fmt/std.h>
@@ -99,6 +101,9 @@ void util::readBytesIntoBuffer(const std::filesystem::path& path, size_t offset,
 void util::readCompressedBytesIntoBuffer(const std::filesystem::path& path, size_t offset,
                                          size_t bytes, ByteOrder byteOrder, size_t elementSize,
                                          void* dest, std::stop_token stop) {
+#ifdef __EMSCRIPTEN__
+    throw DataReaderException("Compressed input is unavailable in the browser build");
+#else
     const auto filePath = net::downloadAndCacheIfUrl(path);
 
     auto fin = bxz::ifstream{filePath.generic_string(), std::ios::in | std::ios::binary};
@@ -119,6 +124,7 @@ void util::readCompressedBytesIntoBuffer(const std::filesystem::path& path, size
     if (byteOrder == ByteOrder::BigEndian && elementSize > 1) {
         util::reverseByteOrder(dest, bytes, elementSize);
     }
+#endif
 }
 
 }  // namespace inviwo

@@ -30,6 +30,8 @@
 #pragma once
 
 #include <inviwo/webgpu/webgpumoduledefine.h>
+#include <inviwo/core/datastructures/tfdata.h>
+#include <inviwo/core/ports/volumeport.h>
 #include <inviwo/core/util/glmvec.h>
 
 #include <cstddef>
@@ -57,6 +59,10 @@ IVW_MODULE_WEBGPU_API void dispatchVolume(std::string_view label, std::string_vi
 
 /** Reduce finite texels across logical channels, transferring only the final pair. */
 IVW_MODULE_WEBGPU_API std::optional<dvec2> volumeRange(const VolumeWebGPU& input);
+
+/** Bind a volume port to a transfer function. GPU volumes return just the histogram
+ * counts asynchronously, without materializing a VolumeRAM representation. */
+IVW_MODULE_WEBGPU_API TFData volumeTFData(VolumeInport& port);
 
 }  // namespace webgpu
 }  // namespace inviwo

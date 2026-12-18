@@ -61,7 +61,7 @@ void util::setThreadDescription(const std::string_view desc) {
     // Apple only supports setting the name on the same thread
     const std::string name(desc.substr(0, 15));  // limit to 15 + null characters
     pthread_setname_np(name.c_str());
-#else
+#elif !defined(__EMSCRIPTEN__)
     const std::string name(desc.substr(0, 15));  // limit to 15 + null characters
     pthread_setname_np(pthread_self(), name.c_str());
 #endif
@@ -89,6 +89,8 @@ std::string util::getThreadDescription() {
         }
     }
     return "";
+#elifdef __EMSCRIPTEN__
+    return {};
 #else
     std::array<char, 16> name = {0};
     pthread_getname_np(pthread_self(), name.data(), name.size());

@@ -68,6 +68,8 @@ struct IUnknown;  // Workaround for "combaseapi.h(229): error C2187: syntax erro
 #include <sysdir.h>
 #include <glob.h>
 
+#elifdef __EMSCRIPTEN__
+#include <unistd.h>
 #else
 #include <unistd.h>
 #include <fcntl.h>  // open
@@ -226,6 +228,8 @@ fs::path getExecutablePath() {
     }
     return std::string(executablePath.data());
 
+#elifdef __EMSCRIPTEN__
+    return "/inviwo.wasm";
 #else  // Linux
     std::array<char, FILENAME_MAX> executablePath;
     auto size = ::readlink("/proc/self/exe", executablePath.data(), executablePath.size() - 1);
@@ -241,7 +245,9 @@ fs::path getExecutablePath() {
 }
 
 fs::path getInviwoBinDir() {
-#ifdef WIN32
+#ifdef __EMSCRIPTEN__
+    return "/";
+#elifdef WIN32
     auto handle = GetModuleHandleA("inviwo-core");
 
     if (!handle) {
@@ -303,6 +309,8 @@ fs::path getInviwoUserSettingsPath() {
         throw Exception("Failed to get settings folder");
     }
 
+#elifdef __EMSCRIPTEN__
+    return "/home/web_user/.inviwo";
 #elifdef __unix__
     ss << std::getenv("HOME");
     ss << "/.inviwo";
@@ -634,7 +642,10 @@ std::optional<fs::path> getParentFolderWithChildren(const fs::path& path,
 const fs::path& findBasePath() {
     static const fs::path basePath = []() {
 
-#ifdef __APPLE__
+#ifdef __EMSCRIPTEN__
+        // The application embeds its workspace in the virtual filesystem.
+        return fs::path{"/"};
+#elifdef __APPLE__
         // We might be in a bundle
         // the executable will be in
         //    Inviwo.app/Contents/MacOS/Inviwo
@@ -877,6 +888,10 @@ std::vector<fs::path> getLoadedLibraries() {
     }
     return res;
 }
+
+#elifdef __EMSCRIPTEN__
+
+std::vector<fs::path> getLoadedLibraries() { return {}; }
 
 #else
 

@@ -153,12 +153,15 @@ include(cmake/globalconfig.cmake)
 option(IVW_APP_INVIWO       "Build Inviwo Qt network editor application" ON)
 option(IVW_APP_MINIMAL_GLFW "Build Inviwo Tiny GLFW Application" OFF)
 option(IVW_APP_MINIMAL_QT   "Build Inviwo Tiny QT Application" OFF)
+option(IVW_APP_MINIMAL_WEB  "Build the WebAssembly WebGPU viewer" OFF)
+option(IVW_WEB_NETWORK_EDITOR "Include the Qt network editor in the web viewer" OFF)
 option(IVW_APP_INVIWO_DOME  "Build Inviwo Dome Application" OFF)
 option(IVW_APP_PYTHON       "Build Inviwo Python Application" ON)
 
 ivw_enable_modules_if(IVW_APP_INVIWO QtWidgets)
 ivw_enable_modules_if(IVW_APP_MINIMAL_QT QtWidgets)
 ivw_enable_modules_if(IVW_APP_MINIMAL_GLFW GLFW)
+ivw_enable_modules_if(IVW_APP_MINIMAL_WEB BaseWebGPU)
 ivw_enable_modules_if(IVW_APP_INVIWO_DOME SGCT)
 ivw_enable_modules_if(IVW_APP_PYTHON Python3 Python3Qt QtWidgets)
 
@@ -168,7 +171,9 @@ ivw_enable_modules_if(IVW_TEST_INTEGRATION_TESTS GLFW Base)
 add_custom_target(uninstall COMMENT "Dummy target to prevent other uninstalls")
 
 add_subdirectory(ext)                        # Add external libraries.
-add_subdirectory(tools/meta)                 # Add inviwo meta library, used in the qt editor
+if(NOT EMSCRIPTEN)
+    add_subdirectory(tools/meta)             # Add inviwo meta library, used in the qt editor
+endif()
 add_subdirectory(tools/cloudfiles)           # Add cloud files helper (OneDrive/iCloud on-demand)
 add_subdirectory(tools/tracy)                # Add tracy wrapper, used for profiling
 if(IVW_TEST_INTEGRATION_TESTS OR IVW_TEST_UNIT_TESTS)
@@ -181,8 +186,10 @@ add_subdirectory(src/py)                     # Add inviwo python helper
 # Add all the applications, uses the modules.
 if(IVW_ENABLE_QT)
     add_subdirectory(src/qt/applicationbase)
-    if(IVW_APP_INVIWO)
+    if(IVW_APP_INVIWO OR IVW_WEB_NETWORK_EDITOR)
         add_subdirectory(src/qt/editor)
+    endif()
+    if(IVW_APP_INVIWO)
         add_subdirectory(apps/inviwo)
     endif()
     if(IVW_APP_PYTHON)
@@ -197,6 +204,9 @@ else()
 endif()
 if(IVW_APP_MINIMAL_GLFW)
     add_subdirectory(apps/inviwo_glfwminimum)
+endif()
+if(IVW_APP_MINIMAL_WEB)
+    add_subdirectory(apps/inviwo_webminimum)
 endif()
 if(IVW_APP_INVIWO_DOME)
     add_subdirectory(apps/inviwodome)

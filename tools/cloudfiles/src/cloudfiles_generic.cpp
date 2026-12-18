@@ -35,6 +35,7 @@
 #include <inviwo/cloudfiles/cloudfiles.hpp>
 
 #include <filesystem>
+#include <stdexcept>
 #include <system_error>
 
 #include <fmt/format.h>
@@ -47,7 +48,7 @@ bool isSupported() noexcept { return false; }
 Status status(const std::filesystem::path& path) {
     std::error_code ec;
     if (!std::filesystem::exists(path, ec)) {
-        throw CloudFilesError(fmt::format("File does not exist: {}", path));
+        throw std::runtime_error(fmt::format("File does not exist: {}", path));
     }
 
     Status result;
@@ -60,11 +61,11 @@ Status status(const std::filesystem::path& path) {
 }
 
 void download(const std::filesystem::path&) {
-    throw CloudFilesError("Cloud file operations are not supported on this platform");
+    throw std::runtime_error("Cloud file operations are not supported on this platform");
 }
 
 void offload(const std::filesystem::path&) {
-    throw CloudFilesError("Cloud file operations are not supported on this platform");
+    throw std::runtime_error("Cloud file operations are not supported on this platform");
 }
 
 }  // namespace inviwo::cloudfiles::detail

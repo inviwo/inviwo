@@ -47,6 +47,7 @@ class QLineEdit;
 
 namespace inviwo {
 class InviwoApplication;
+class NetworkEditor;
 class InviwoMainWindow;
 class Processor;
 
@@ -55,7 +56,10 @@ class Processor;
  */
 class IVW_QTEDITOR_API NetworkSearch : public QWidget {
 public:
+#ifndef Q_OS_WASM
     explicit NetworkSearch(InviwoMainWindow* win);
+#endif
+    NetworkSearch(NetworkEditor& editor, QWidget* parent);
 
     void updateSearch(const QString& str);
 
@@ -70,7 +74,7 @@ private:
 
     static std::unordered_map<std::string, std::string> getModuleMap(InviwoApplication* app);
     static bool find(std::string_view cont, std::string_view s);
-    InviwoMainWindow* win_;
+    NetworkEditor& editor_;
     QLineEdit* edit_;
 };
 

@@ -66,6 +66,7 @@ Detailed descriptions of how to use and develop new functionality can be found i
       - [Create C++ processors](https://inviwo.org/manual-devguide-build-processor.html) is the most flexible way of extending the Inviwo functionality.
       - [Create modules](https://inviwo.org/manual-devguide-meta.html) to organize your new functionality.
       - [Build instructions](https://inviwo.org/manual-gettingstarted-build.html) details how to setup your environment.  
+      - [WebAssembly viewers and network editor](apps/inviwo_webminimum/README.md) run and edit single-canvas WebGPU workspaces in a browser.
   - [API](https://inviwo.org/inviwo/doc) details all classes and functions in Inviwo.
   - [Changelog](/docs/changelog) contains info about new key functionalities and breaking changes, one file per change (see [CHANGELOG.md](/CHANGELOG.md) for how to add an entry).
 
@@ -111,6 +112,7 @@ The repository structure is organized as follows:
 │   ├── inviwo               <- Main GUI application for visual programming
 │   ├── inviwo_glfwminimum   <- Minimal GLFW/OpenGL example application
 │   ├── inviwo_qtminimum     <- Minimal Qt/OpenGL example application
+│   ├── inviwo_webminimum    <- WebAssembly/WebGPU viewers and network editor
 │   └── inviwopyapp          <- Python-based application
 │
 ├── cmake                <- CMake build configuration

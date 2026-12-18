@@ -104,9 +104,14 @@ class ProcessorItemDelegate : public QStyledItemDelegate {
         const QRegion clipRegion = p->hasClipping() ? (p->clipRegion() & opt.rect) : opt.rect;
         p->setClipRegion(clipRegion);
 
-        auto textRect = opt.rect.adjusted(32, 2, -2, -2);
+        // Leave space for the full WebGPU tag, including with pixel-sized Qt fonts.
+        auto font = opt.font;
+        font.setBold(true);
+        font.setPixelSize(std::max(8, opt.fontMetrics.height() - 7));
+        const int badgeWidth = std::max(28, QFontMetrics(font).horizontalAdvance("WebGPU") + 6);
+        auto textRect = opt.rect.adjusted(badgeWidth + 4, 2, -2, -2);
         auto iconRect = opt.rect.adjusted(2, 2, -2, -2);
-        iconRect.setWidth(28);
+        iconRect.setWidth(badgeWidth);
 
         // draw the background
         style->drawPrimitive(QStyle::PE_PanelItemViewItem, &opt, p, widget);
@@ -120,7 +125,7 @@ class ProcessorItemDelegate : public QStyledItemDelegate {
 
             p->setPen(getColor(opt, QPalette::HighlightedText));
             // Make the painter draw a bold font
-            p->setFont(QFont(opt.font.family(), opt.font.pointSize() - 4, QFont::Bold));
+            p->setFont(font);
             const auto tag = util::getPlatformTag(item->info.tags);
             p->drawText(iconRect, Qt::AlignCenter, utilqt::toQString(tag.getString()));
 
@@ -204,7 +209,7 @@ void ProcessorListView::mousePressEvent(QMouseEvent* e) {
 }
 
 void ProcessorListView::mouseMoveEvent(QMouseEvent* e) {
-    if ((e->buttons() & Qt::LeftButton) && dragStartPosition_) {
+    if (dragEnabled() && (e->buttons() & Qt::LeftButton) && dragStartPosition_) {
         if ((e->pos() - *dragStartPosition_).manhattanLength() <
             QApplication::startDragDistance()) {
             return;
@@ -263,34 +268,35 @@ void ProcessorListView::showContextMenu(const QPoint& p) {
         ((processorTreeWidget_->getGrouping() != ProcessorListModel::Grouping::LastUsed) &&
          (processorTreeWidget_->getGrouping() != ProcessorListModel::Grouping::MostUsed));
 
-    QMenu menu(this);
-    auto* addItem = menu.addAction("&Add Processor");
+    auto menu = std::make_unique<QMenu>();
+    auto* addItem = menu->addAction("&Add Processor");
     addItem->setEnabled(!id.isEmpty());
     QObject::connect(addItem, &QAction::triggered, this,
-                     [&, id]() { processorTreeWidget_->addProcessor(id); });
+                     [this, id]() { processorTreeWidget_->addProcessor(id); });
 
-    menu.addSeparator();
+    menu->addSeparator();
 
-    auto* expandAction = menu.addAction("&Expand All Categories");
+    auto* expandAction = menu->addAction("&Expand All Categories");
     expandAction->setEnabled(enableExpandCollapse);
     QObject::connect(expandAction, &QAction::triggered, this, [&]() { expandAll(); });
 
-    auto* collapseOtherAction = menu.addAction("C&ollapse Others");
+    auto* collapseOtherAction = menu->addAction("C&ollapse Others");
     collapseOtherAction->setEnabled(index.isValid() && enableExpandCollapse);
     // figure out top-level tree item, i.e. category
     while (index.isValid() && index.parent().isValid()) {
         index = index.parent();
     }
-    QObject::connect(collapseOtherAction, &QAction::triggered, this, [&, index]() {
-        collapseAll();
-        expand(index);
-    });
+    QObject::connect(collapseOtherAction, &QAction::triggered, this,
+                     [this, index = QPersistentModelIndex(index)]() {
+                         collapseAll();
+                         expand(index);
+                     });
 
-    auto* collapse = menu.addAction("&Collapse All Categories");
+    auto* collapse = menu->addAction("&Collapse All Categories");
     collapse->setEnabled(enableExpandCollapse);
     QObject::connect(collapse, &QAction::triggered, this, [&]() { collapseAll(); });
 
-    menu.exec(mapToGlobal(p));
+    utilqt::showContextMenu(std::move(menu), this, viewport()->mapToGlobal(p));
 }
 
 ProcessorDragObject::ProcessorDragObject(QWidget* source, std::shared_ptr<Processor> processor)

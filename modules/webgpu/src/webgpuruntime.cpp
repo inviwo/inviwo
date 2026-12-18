@@ -43,6 +43,7 @@ namespace inviwo::webgpu {
 
 namespace {
 
+#ifndef __EMSCRIPTEN__
 wgpu::BackendType backendType(Backend backend) {
     switch (backend) {
         case Backend::Automatic: return wgpu::BackendType::Undefined;
@@ -52,6 +53,7 @@ wgpu::BackendType backendType(Backend backend) {
     }
     throw Exception("Unknown WebGPU backend");
 }
+#endif
 
 std::string_view backendName(wgpu::BackendType backend) {
     switch (backend) {
@@ -77,6 +79,30 @@ std::string_view errorName(wgpu::ErrorType type) {
     }
 }
 
+#ifdef __EMSCRIPTEN__
+// ProcessEvents runs these callbacks on the browser thread. A pending request
+// must neither keep a discarded runtime alive nor throw through the JS callback.
+template <typename RequestStatus, typename Handle>
+auto onRequest(Device& state, void (Device::*next)(Handle), std::string_view operation) {
+    return [weak = state.weak_from_this(), next, operation](RequestStatus status, Handle value,
+                                                            wgpu::StringView message) {
+        const auto self = weak.lock();
+        if (!self || self->info.status != Status::Initializing) return;
+        if (status != RequestStatus::Success || !value) {
+            self->info.status = Status::Unavailable;
+            self->info.message =
+                fmt::format("WebGPU {} failed. {}", operation, std::string_view{message});
+            return;
+        }
+        try {
+            ((*self).*next)(std::move(value));
+        } catch (const std::exception& e) {
+            self->info.status = Status::Error;
+            self->info.message = e.what();
+        }
+    };
+}
+#else
 // WaitAnyOnly callbacks may be cancelled during teardown after a timeout. They
 // own their result and never borrow the calling stack or the runtime.
 constexpr auto callbackMode = wgpu::CallbackMode::WaitAnyOnly;
@@ -96,6 +122,7 @@ auto onRequest(std::shared_ptr<RequestResult<RequestStatus, Handle>> result) {
         result->message = std::string_view{message};
     };
 }
+#endif
 
 }  // namespace
 
@@ -118,6 +145,7 @@ void Device::processEvents() {
     }
 }
 
+#ifndef __EMSCRIPTEN__
 void Device::wait(wgpu::Future future, std::string_view operation) {
     constexpr std::uint64_t timeoutNs = 30'000'000'000;
     ++stats.waits;
@@ -134,8 +162,18 @@ void Device::wait(wgpu::Future future, std::string_view operation) {
         throw Exception(info.message);
     }
 }
+#endif
 
 void Device::initialize(Backend backend) {
+#ifdef __EMSCRIPTEN__
+    if (backend != Backend::Automatic) throw Exception("The browser selects the WebGPU backend");
+    instance = wgpu::CreateInstance();
+    if (!instance) throw Exception("Could not create the WebGPU instance");
+    info.status = Status::Initializing;
+    instance.RequestAdapter(
+        nullptr, wgpu::CallbackMode::AllowProcessEvents,
+        onRequest<wgpu::RequestAdapterStatus>(*this, &Device::requestDevice, "adapter request"));
+#else
     constexpr auto timedWait = wgpu::InstanceFeatureName::TimedWaitAny;
     if (!wgpu::HasInstanceFeature(timedWait)) {
         throw Exception("Native WebGPU requires timed WaitAny support");
@@ -152,23 +190,29 @@ void Device::initialize(Backend backend) {
         std::make_shared<RequestResult<wgpu::RequestAdapterStatus, wgpu::Adapter>>();
     wait(instance.RequestAdapter(&options, callbackMode, onRequest(adapterResult)),
          "adapter request");
-    const auto& adapter = adapterResult->value;
     if (adapterResult->status == wgpu::RequestAdapterStatus::Unavailable) {
         info.message = fmt::format("No WebGPU adapter available for {}. {}",
                                    backendName(options.backendType), adapterResult->message);
         return;
     }
-    if (adapterResult->status != wgpu::RequestAdapterStatus::Success || !adapter) {
+    if (adapterResult->status != wgpu::RequestAdapterStatus::Success || !adapterResult->value) {
         throw Exception(SourceContext{}, "WebGPU adapter request failed. {}",
                         adapterResult->message);
     }
 
+    requestDevice(std::move(adapterResult->value));
+#endif
+}
+
+void Device::requestDevice(wgpu::Adapter selected) {
+    adapter = std::move(selected);
     wgpu::AdapterInfo adapterInfo{};
     if (adapter.GetInfo(&adapterInfo) != wgpu::Status::Success) {
         throw Exception("Could not query WebGPU adapter information");
     }
     info.backend = backendName(adapterInfo.backendType);
     if (adapterInfo.backendType == wgpu::BackendType::Null) {
+        info.status = Status::Unavailable;
         info.message = "Dawn's null backend cannot execute WebGPU workloads";
         return;
     }
@@ -196,12 +240,22 @@ void Device::initialize(Backend backend) {
                                        std::string_view{message});
         },
         &diagnostics);
+#ifdef __EMSCRIPTEN__
+    adapter.RequestDevice(
+        &desc, wgpu::CallbackMode::AllowProcessEvents,
+        onRequest<wgpu::RequestDeviceStatus>(*this, &Device::setDevice, "device request"));
+#else
     auto deviceResult = std::make_shared<RequestResult<wgpu::RequestDeviceStatus, wgpu::Device>>();
     wait(adapter.RequestDevice(&desc, callbackMode, onRequest(deviceResult)), "device request");
     if (deviceResult->status != wgpu::RequestDeviceStatus::Success || !deviceResult->value) {
         throw Exception(SourceContext{}, "WebGPU device request failed. {}", deviceResult->message);
     }
-    device = std::move(deviceResult->value);
+    setDevice(std::move(deviceResult->value));
+#endif
+}
+
+void Device::setDevice(wgpu::Device created) {
+    device = std::move(created);
     queue = device.GetQueue();
     if (!queue) throw Exception("Could not obtain the WebGPU queue");
 
@@ -228,6 +282,22 @@ void Device::initialize(Backend backend) {
 }
 
 void Device::checkValidation(std::string_view operation) {
+#ifdef __EMSCRIPTEN__
+    device.PopErrorScope(
+        wgpu::CallbackMode::AllowProcessEvents,
+        [weak = weak_from_this(), label = std::string{operation}](
+            wgpu::PopErrorScopeStatus status, wgpu::ErrorType type, wgpu::StringView message) {
+            if (status == wgpu::PopErrorScopeStatus::Success && type == wgpu::ErrorType::NoError)
+                return;
+            if (auto self = weak.lock()) {
+                std::scoped_lock lock{self->diagnostics.mutex};
+                if (self->diagnostics.error.empty()) {
+                    self->diagnostics.error = fmt::format("WebGPU validation failed in {}. {}",
+                                                          label, std::string_view{message});
+                }
+            }
+        });
+#else
     auto error = std::make_shared<std::string>();
     wait(device.PopErrorScope(callbackMode,
                               [error](wgpu::PopErrorScopeStatus status, wgpu::ErrorType type,
@@ -240,6 +310,7 @@ void Device::checkValidation(std::string_view operation) {
                               }),
          operation);
     if (!error->empty()) throw Exception(SourceContext{}, "{}. {}", operation, *error);
+#endif
 }
 
 void Device::dispatch(std::string_view wgsl, std::span<std::byte> data, std::uint32_t workgroups) {
@@ -311,6 +382,9 @@ void Device::submit(const wgpu::CommandEncoder& encoder, std::string_view operat
 }
 
 const std::byte* Device::map(const wgpu::Buffer& readback, size_t size) {
+#ifdef __EMSCRIPTEN__
+    throw Exception("Synchronous WebGPU readback is unavailable in the browser");
+#else
     ++stats.mappings;
 
     auto error = std::make_shared<std::string>();
@@ -326,6 +400,7 @@ const std::byte* Device::map(const wgpu::Buffer& readback, size_t size) {
     const auto* mapped = readback.GetConstMappedRange(0, size);
     if (!mapped) throw Exception("WebGPU returned an empty mapped range");
     return static_cast<const std::byte*>(mapped);
+#endif
 }
 
 Runtime::Runtime(Backend backend) : impl_{std::make_shared<Device>()} {

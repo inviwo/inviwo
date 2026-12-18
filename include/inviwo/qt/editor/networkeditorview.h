@@ -51,7 +51,11 @@ class TextLabelOverlay;
 
 class IVW_QTEDITOR_API NetworkEditorView : public QGraphicsView, public NetworkEditorObserver {
 public:
+#ifdef Q_OS_WASM
+    explicit NetworkEditorView(NetworkEditor* networkEditor, QWidget* parent = nullptr);
+#else
     explicit NetworkEditorView(NetworkEditor* networkEditor, InviwoMainWindow* parent = nullptr);
+#endif
     ~NetworkEditorView();
 
     void hideNetwork(bool);
@@ -79,7 +83,6 @@ private:
     virtual void onSceneSizeChanged() override;
     QRectF growSceneRect(QRectF r) const;
 
-    InviwoMainWindow* mainwindow_;
     NetworkEditor* editor_;
     NetworkSearch* search_;
     TextLabelOverlay* overlay_;

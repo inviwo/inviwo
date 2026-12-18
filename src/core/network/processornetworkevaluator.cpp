@@ -34,6 +34,9 @@
 #include <inviwo/core/util/stdextensions.h>
 #include <inviwo/core/network/networkutils.h>
 #include <inviwo/core/network/networklock.h>
+#ifdef __EMSCRIPTEN__
+#include <inviwo/core/io/curlutils.h>
+#endif
 #include <inviwo/core/util/clock.h>
 
 #include <inviwo/tracy/tracy.h>
@@ -164,6 +167,10 @@ void ProcessorNetworkEvaluator::evaluate() {
                     // the evaluation by not setting the processor valid.
                     if (processor->isReady()) processor->setValid();
 
+#ifdef __EMSCRIPTEN__
+                } catch (const net::DownloadPending&) {
+                    // Leave the processor and its inputs invalid for the next evaluation.
+#endif
                 } catch (...) {
                     exceptionHandler_(processor, EvaluationType::Process, SourceContext{});
                 }

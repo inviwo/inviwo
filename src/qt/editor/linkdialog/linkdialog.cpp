@@ -186,7 +186,20 @@ LinkDialog::LinkDialog(Processor* srcProcessor, Processor* dstProcessor, QWidget
 
     mainLayout->addLayout(smartLinkPushButtonLayout);
 
+#ifdef Q_OS_WASM
+    // The WebGPU preview and the Qt screen occupy different parts of the
+    // page. Place both property trees inside the Qt window, in screen coordinates.
+    const auto* host = parent->window();
+    setFixedWidth(std::min(width(), host->width()));
+    const auto zoom = std::min(scale, (width() - 24.0) / linkdialog::dialogWidth);
+    view->setTransform(QTransform::fromScale(zoom, zoom));
+    view->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
+    scene->setSceneRect(0, 0, linkdialog::dialogWidth, linkdialog::dialogHeight);
+    resize(width(), std::min(host->height(), minimumHeight() + 80));
+    move(host->mapToGlobal(host->rect().center() - rect().center()));
+#else
     loadState();
+#endif
 }
 
 QSize LinkDialog::sizeHint() const {

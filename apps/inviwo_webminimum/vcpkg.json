@@ -1,0 +1,24 @@
+{
+  "name": "inviwo-webminimum",
+  "version-string": "0.1",
+  "vcpkg-configuration": {
+    "default-registry": {
+      "kind": "builtin",
+      "baseline": "d07e37a8b507a250a09696253b41e1a82df0240e"
+    },
+    "overlay-ports": ["../../tools/vcpkg"],
+    "overlay-triplets": ["triplets"]
+  },
+  "dependencies": [
+    "bext-sml",
+    "fast-float",
+    "fmt",
+    "glm",
+    "llnl-units",
+    "md4c",
+    "roaring",
+    "tclap",
+    "utfcpp",
+    "warn"
+  ]
+}

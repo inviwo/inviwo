@@ -4,8 +4,6 @@ project(inviwo-qteditor)
 # Add MOC files
 set(MOC_FILES
     ${IVW_INCLUDE_DIR}/inviwo/qt/editor/connectiondraghelper.h
-    ${IVW_INCLUDE_DIR}/inviwo/qt/editor/consolewidget.h
-    ${IVW_INCLUDE_DIR}/inviwo/qt/editor/inviwomainwindow.h
     ${IVW_INCLUDE_DIR}/inviwo/qt/editor/linkdialog/linkdialogscene.h
     ${IVW_INCLUDE_DIR}/inviwo/qt/editor/linkdraghelper.h
     ${IVW_INCLUDE_DIR}/inviwo/qt/editor/networkannotationgraphicsitem.h
@@ -13,13 +11,19 @@ set(MOC_FILES
     ${IVW_INCLUDE_DIR}/inviwo/qt/editor/processordraghelper.h
     ${IVW_INCLUDE_DIR}/inviwo/qt/editor/processorgraphicsitem.h
     ${IVW_INCLUDE_DIR}/inviwo/qt/editor/processormimedata.h
-    ${IVW_INCLUDE_DIR}/inviwo/qt/editor/subpropertyselectiondialog.h
-    ${IVW_INCLUDE_DIR}/inviwo/qt/editor/verticallabel.h
-    ${IVW_INCLUDE_DIR}/inviwo/qt/editor/welcomewidget.h
-    ${IVW_INCLUDE_DIR}/inviwo/qt/editor/workspacegridview.h
-    ${IVW_INCLUDE_DIR}/inviwo/qt/editor/workspacetreemodel.h
-    ${IVW_INCLUDE_DIR}/inviwo/qt/editor/workspacetreeview.h
 )
+if(NOT EMSCRIPTEN)
+    list(APPEND MOC_FILES
+        ${IVW_INCLUDE_DIR}/inviwo/qt/editor/consolewidget.h
+        ${IVW_INCLUDE_DIR}/inviwo/qt/editor/inviwomainwindow.h
+        ${IVW_INCLUDE_DIR}/inviwo/qt/editor/subpropertyselectiondialog.h
+        ${IVW_INCLUDE_DIR}/inviwo/qt/editor/verticallabel.h
+        ${IVW_INCLUDE_DIR}/inviwo/qt/editor/welcomewidget.h
+        ${IVW_INCLUDE_DIR}/inviwo/qt/editor/workspacegridview.h
+        ${IVW_INCLUDE_DIR}/inviwo/qt/editor/workspacetreemodel.h
+        ${IVW_INCLUDE_DIR}/inviwo/qt/editor/workspacetreeview.h
+    )
+endif()
 
 # Add header files
 set(HEADER_FILES
@@ -71,18 +75,11 @@ ivw_group("Header Files" BASE ${IVW_INCLUDE_DIR}/inviwo/qt/editor/ ${HEADER_FILE
 
 # Add source files
 set(SOURCE_FILES
-    annotationswidget.cpp
     connectiondraghelper.cpp
     connectiongraphicsitem.cpp
-    consolewidget.cpp
-    dataopener.cpp
     editorgraphicsitem.cpp
-    editorsettings.cpp
     editorutils.cpp
-    fileassociations.cpp
     helpwidget.cpp
-    inviwoaboutwindow.cpp
-    inviwomainwindow.cpp
     lineediteventfilter.cpp
     linkdialog/linkdialog.cpp
     linkdialog/linkdialogcurvegraphicsitems.cpp
@@ -112,47 +109,59 @@ set(SOURCE_FILES
     processormimedata.cpp
     processorportgraphicsitem.cpp
     processorpreview.cpp
-    resourcemanager/resourcemanagerdockwidget.cpp
-    settingswidget.cpp
-    sourcetools.cpp
-    subpropertyselectiondialog.cpp
-    toolsmenu.cpp
-    verticallabel.cpp
-    welcomewidget.cpp
-    workspaceannotationsqt.cpp
-    workspacegridview.cpp
-    workspacemodelroles.cpp
-    workspacetreemodel.cpp
-    workspacetreeview.cpp
 )
+if(NOT EMSCRIPTEN)
+    list(APPEND SOURCE_FILES
+        annotationswidget.cpp
+        consolewidget.cpp
+        dataopener.cpp
+        editorsettings.cpp
+        fileassociations.cpp
+        inviwoaboutwindow.cpp
+        inviwomainwindow.cpp
+        resourcemanager/resourcemanagerdockwidget.cpp
+        settingswidget.cpp
+        sourcetools.cpp
+        subpropertyselectiondialog.cpp
+        toolsmenu.cpp
+        verticallabel.cpp
+        welcomewidget.cpp
+        workspaceannotationsqt.cpp
+        workspacegridview.cpp
+        workspacemodelroles.cpp
+        workspacetreemodel.cpp
+        workspacetreeview.cpp
+    )
+endif()
 if(TARGET inviwo::meta)
     list(APPEND SOURCE_FILES toolsmetamenu.cpp)
 endif()
 
 ivw_group("Source Files" ${SOURCE_FILES})
 
-# Embed the changelog entries (docs/changelog/*.md and their images) as Qt resources
-# under ":/changelog/", used by the welcome page when the source tree is not available.
-# The qrc file is generated so that new entries only require a reconfigure.
-set(IVW_CHANGELOG_DIR ${IVW_ROOT_DIR}/docs/changelog)
-file(GLOB CHANGELOG_FILES CONFIGURE_DEPENDS 
-    ${IVW_CHANGELOG_DIR}/*.md 
-    ${IVW_CHANGELOG_DIR}/images/*
-)
-set(CHANGELOG_QRC_CONTENT "<!DOCTYPE RCC>\n<RCC version=\"1.0\">\n    <qresource prefix=\"/changelog\">\n")
-foreach(file IN LISTS CHANGELOG_FILES)
-    file(RELATIVE_PATH alias ${IVW_CHANGELOG_DIR} ${file})
-    string(APPEND CHANGELOG_QRC_CONTENT "        <file alias=\"${alias}\">${file}</file>\n")
-endforeach()
-string(APPEND CHANGELOG_QRC_CONTENT "    </qresource>\n</RCC>\n")
-set(CHANGELOG_QRC ${CMAKE_CURRENT_BINARY_DIR}/changelog.qrc)
-file(CONFIGURE OUTPUT ${CHANGELOG_QRC} CONTENT "${CHANGELOG_QRC_CONTENT}" @ONLY)
-qt_add_resources(QRC_FILE ${CHANGELOG_QRC})
-source_group("Resource Files" FILES ${CHANGELOG_QRC} ${QRC_FILE})
+if(NOT EMSCRIPTEN)
+    # Embed the changelog entries (docs/changelog/*.md and their images) as Qt resources
+    # under ":/changelog/", used by the welcome page when the source tree is not available.
+    # The qrc file is generated so that new entries only require a reconfigure.
+    set(IVW_CHANGELOG_DIR ${IVW_ROOT_DIR}/docs/changelog)
+    file(GLOB CHANGELOG_FILES CONFIGURE_DEPENDS
+        ${IVW_CHANGELOG_DIR}/*.md
+        ${IVW_CHANGELOG_DIR}/images/*
+    )
+    set(CHANGELOG_QRC_CONTENT "<!DOCTYPE RCC>\n<RCC version=\"1.0\">\n    <qresource prefix=\"/changelog\">\n")
+    foreach(file IN LISTS CHANGELOG_FILES)
+        file(RELATIVE_PATH alias ${IVW_CHANGELOG_DIR} ${file})
+        string(APPEND CHANGELOG_QRC_CONTENT "        <file alias=\"${alias}\">${file}</file>\n")
+    endforeach()
+    string(APPEND CHANGELOG_QRC_CONTENT "    </qresource>\n</RCC>\n")
+    set(CHANGELOG_QRC ${CMAKE_CURRENT_BINARY_DIR}/changelog.qrc)
+    file(CONFIGURE OUTPUT ${CHANGELOG_QRC} CONTENT "${CHANGELOG_QRC_CONTENT}" @ONLY)
+    qt_add_resources(QRC_FILE ${CHANGELOG_QRC})
+    source_group("Resource Files" FILES ${CHANGELOG_QRC} ${QRC_FILE})
+endif()
 source_group("CMake Files" FILES CMakeLists.txt)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg SvgWidgets)
-find_package(md4c CONFIG REQUIRED)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg)
 qt_wrap_cpp(MOCED_FILES ${MOC_FILES})
 
 source_group("MOC Files" FILES ${MOCED_FILES})
@@ -178,9 +187,12 @@ target_link_libraries(inviwo-qteditor PUBLIC
     Qt6::Gui 
     Qt6::Widgets 
     Qt6::Svg
-    Qt6::SvgWidgets
-    md4c::md4c-html
 )
+if(NOT EMSCRIPTEN)
+    find_package(Qt6 REQUIRED COMPONENTS SvgWidgets)
+    find_package(md4c CONFIG REQUIRED)
+    target_link_libraries(inviwo-qteditor PUBLIC Qt6::SvgWidgets md4c::md4c-html)
+endif()
 
 if(TARGET inviwo::meta)
     target_link_libraries(inviwo-qteditor PUBLIC inviwo::meta)

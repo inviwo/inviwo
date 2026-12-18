@@ -976,11 +976,16 @@ target_include_directories(inviwo-core PUBLIC
     $<BUILD_INTERFACE:${IVW_INCLUDE_DIR}>
 )
 
-find_package(ZLIB REQUIRED)
-find_package(BZip2 REQUIRED)
-find_package(liblzma CONFIG REQUIRED)
-find_path(BXZSTR_INCLUDE_DIRS "bxzstr.hpp" PATH_SUFFIXES "include/bxzstr")
-target_include_directories(inviwo-core SYSTEM PRIVATE ${BXZSTR_INCLUDE_DIRS})
+if(NOT EMSCRIPTEN)
+    find_package(ZLIB REQUIRED)
+    find_package(BZip2 REQUIRED)
+    find_package(liblzma CONFIG REQUIRED)
+    find_package(curlcpp CONFIG REQUIRED)
+    find_path(BXZSTR_INCLUDE_DIRS "bxzstr.hpp" PATH_SUFFIXES "include/bxzstr")
+    target_include_directories(inviwo-core SYSTEM PRIVATE ${BXZSTR_INCLUDE_DIRS})
+    target_link_libraries(inviwo-core PUBLIC curlcpp::curlcpp
+        PRIVATE BZip2::BZip2 ZLIB::ZLIB liblzma::liblzma)
+endif()
 
 # Add core dependencies to this list
 find_package(fmt REQUIRED)
@@ -996,7 +1001,6 @@ find_package(sml CONFIG REQUIRED)
 find_package(flags CONFIG REQUIRED)
 find_package(tracywrap CONFIG REQUIRED)
 find_package(FastFloat CONFIG REQUIRED)
-find_package(curlcpp CONFIG REQUIRED)
 find_package(InviwoCloudFiles CONFIG REQUIRED)
 
 if(APPLE)
@@ -1027,14 +1031,10 @@ target_link_libraries(inviwo-core
         $<$<BOOL:${APPLE}>:${CORESERVICES_LIBRARY}>
         llnl-units::units
         FastFloat::fast_float
-        curlcpp::curlcpp
         utf8cpp::utf8cpp
     PRIVATE
         roaring::roaring
         md4c::md4c
-        BZip2::BZip2
-        ZLIB::ZLIB
-        liblzma::liblzma
         inviwo::cloudfiles
 )
 
@@ -1121,10 +1121,10 @@ install(DIRECTORY ${IVW_ROOT_DIR}/cmake/templates
     COMPONENT Development
 )
 
-set(packages
-    ZLIB BZip2 liblzma fmt glm tclap roaring llnl-units utf8cpp
-    warn ticpp md4c sml flags tracywrap FastFloat curlcpp
-)
+set(packages fmt glm tclap roaring llnl-units utf8cpp warn ticpp md4c sml flags tracywrap FastFloat)
+if(NOT EMSCRIPTEN)
+    list(APPEND packages ZLIB BZip2 liblzma curlcpp)
+endif()
 
 set(preconfig [=[
 file(GLOB configs LIST_DIRECTORIES true ${IVW_SHARE_DIR}/*)
@@ -1206,7 +1206,9 @@ ivw_register_license_file(NAME "Inviwo" MODULE Core
 )
 get_property(core_license_list TARGET inviwo-core PROPERTY IVW_LICENSE_LIST)
 get_property(ext_license_list DIRECTORY ${IVW_ROOT_DIR}/ext PROPERTY IVW_LICENSE_LIST)
-get_property(meta_license_list DIRECTORY ${IVW_ROOT_DIR}/tools/meta PROPERTY IVW_LICENSE_LIST)
+if(TARGET inviwo::meta)
+    get_property(meta_license_list DIRECTORY ${IVW_ROOT_DIR}/tools/meta PROPERTY IVW_LICENSE_LIST)
+endif()
 list(APPEND core_license_list ${ext_license_list} ${meta_license_list})
 set_property(TARGET inviwo-core PROPERTY IVW_LICENSE_LIST ${core_license_list})
 

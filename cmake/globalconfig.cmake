@@ -51,7 +51,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_STANDARD 23)
 
-if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+if(EMSCRIPTEN)
+    add_compile_options(-fwasm-exceptions -pthread)
+    add_link_options(-fwasm-exceptions -pthread)
+elseif(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Inviwo is only supported for 64-bit architectures. Resolve the error by deleting "
 	        "the cache (File->Delete Cache) and selecting 64-bit architecture when configuring.")
 endif()
@@ -225,7 +228,7 @@ endif()
 option(IVW_CFG_RUNTIME_MODULE_LOADING 
        "Load modules from dynamic libraries (dll/so) at application startup" OFF)
 
-if(UNIX AND NOT APPLE)
+if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
     set(CMAKE_POSITION_INDEPENDENT_CODE ON) # Will add -fPIC under linux.
     set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--as-needed") # Only link to libs as needed.
 endif()

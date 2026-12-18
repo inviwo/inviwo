@@ -48,6 +48,10 @@ class TransferFunctionProperty;
 
 namespace util {
 
+/// Add the same transfer function file actions to the preview and the editor.
+IVW_MODULE_QTWIDGETS_API void addTFFileActions(QWidget* parent, QMenu* menu,
+                                               TransferFunctionProperty* property);
+
 /**
  * @brief Shows an InviwoFileDialog to import a TransferFunction from a file.
  *

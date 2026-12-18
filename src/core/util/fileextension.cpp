@@ -29,6 +29,7 @@
 
 #include <inviwo/core/util/fileextension.h>
 
+#include <inviwo/core/io/curlutils.h>
 #include <inviwo/core/io/serialization/serialization.h>
 #include <inviwo/core/util/singleton.h>
 #include <inviwo/core/util/stringconversion.h>
@@ -96,8 +97,14 @@ bool FileExtension::matches(const std::filesystem::path& path) const {
         return true;  // wildcard '*' matches everything
     }
 
+    // Keep signed URLs intact for the request, but match the path without
+    // its query string or fragment. Local filenames can contain '?' and '#'.
+    std::basic_string_view<std::filesystem::path::value_type> name = path.native();
+    if (net::isUrl(path)) {
+        name = name.substr(0, std::min(name.find('?'), name.find('#')));
+    }
     return util::ends_with(
-        path.native() | views::codePoints,
+        name | views::codePoints,
         views::concat(std::string_view{"."}, extension.view()) | views::codePoints,
         std::ranges::equal_to{}, detail::codePointToLower, detail::codePointToLower);
 }

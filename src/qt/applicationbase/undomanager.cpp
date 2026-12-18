@@ -186,8 +186,15 @@ UndoManager::UndoManager(WorkspaceManager* wm, ProcessorNetwork* network,
                          std::function<int()> restoreFrequency)
     : network_{network}
     , manager_{wm}
-    , refPath_{filesystem::findBasePath()}
-    , autoSaver_{std::make_unique<AutoSaver>(numRestoreFiles, restoreFrequency)} {
+    , refPath_{filesystem::findBasePath()} {
+
+#ifndef Q_OS_WASM
+    autoSaver_ = std::make_unique<AutoSaver>(numRestoreFiles, restoreFrequency);
+#else
+    // The browser filesystem is session-local. Keep undo in memory without an autosave thread.
+    (void)numRestoreFiles;
+    (void)restoreFrequency;
+#endif
 
     QApplication::instance()->installEventFilter(this);
 
@@ -247,7 +254,14 @@ void UndoManager::pushState() {
     undoBuffer_.erase(undoBuffer_.begin() + offset, undoBuffer_.end());
     undoBuffer_.push_back(str);
 
-    if (!network_->empty()) {
+#ifdef Q_OS_WASM
+    constexpr size_t maxStates = 64;
+    if (undoBuffer_.size() > maxStates) {
+        undoBuffer_.erase(undoBuffer_.begin());
+        --head_;
+    }
+#endif
+    if (autoSaver_ && !network_->empty()) {
         autoSaver_->save(str);
     }
 
@@ -289,6 +303,7 @@ QAction* UndoManager::getUndoAction() const { return undoAction_; }
 QAction* UndoManager::getRedoAction() const { return redoAction_; }
 
 bool UndoManager::hasRestore() const {
+    if (!autoSaver_) return false;
     if (const auto& str = autoSaver_->getRestored()) {
         return !str->empty();
     }
@@ -296,6 +311,7 @@ bool UndoManager::hasRestore() const {
 }
 
 void UndoManager::restore() {
+    if (!autoSaver_) return;
     if (const auto& str = autoSaver_->getRestored()) {
         if (!str->empty()) {
             manager_->load(*str, refPath_);

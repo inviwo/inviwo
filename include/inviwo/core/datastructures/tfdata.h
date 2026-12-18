@@ -115,6 +115,9 @@ public:
 
     TFData() = default;
 
+    // A backend may supply a port adapter that computes histograms in place.
+    explicit TFData(std::unique_ptr<Base> implementation) : base_{std::move(implementation)} {}
+
     // NOLINTBEGIN(google-explicit-constructor
     template <typename T>
     TFData(T* data) : base_{data ? std::make_unique<Implementation<T>>(data) : nullptr} {}
