@@ -29,9 +29,12 @@
 
 #include <inviwo/core/util/caseconversion.h>
 #include <inviwo/core/util/strbuffer.h>
-
 #include <inviwo/core/util/stringconversion.h>
+
 #include <cctype>
+#include <algorithm>
+#include <ranges>
+#include <array>
 
 namespace inviwo {
 
@@ -69,5 +72,79 @@ std::string camelCaseToHeader(std::string_view s) {
     camelCaseToHeader(s, res);
     return res;
 }
+
+namespace {
+struct SameWhitespaceClass {
+    bool operator()(char lhs, char rhs) const noexcept {
+        return std::isspace(lhs) == std::isspace(rhs);
+    }
+};
+
+struct IsAsciiAlpha {
+    bool operator()(char c) const noexcept { return std::isalpha(c) != 0; }
+};
+
+struct IsAsciiUpperAlpha {
+    bool operator()(char c) const noexcept { return std::isupper(c) != 0; }
+};
+
+using namespace std::string_view_literals;
+constexpr std::array minorWords = {"a"sv,   "an"sv,  "the"sv, "for"sv, "and"sv, "nor"sv, "but"sv,
+                                   "or"sv,  "yet"sv, "so"sv,  "as"sv,  "at"sv,  "by"sv,  "ere"sv,
+                                   "in"sv,  "mid"sv, "of"sv,  "off"sv, "on"sv,  "out"sv, "per"sv,
+                                   "qua"sv, "to"sv,  "up"sv,  "via"sv};
+
+}  // namespace
+
+namespace util {
+
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
+std::string titleCase(std::string_view s) {
+    std::string result{s};
+    bool firstLetterInInput = true;
+
+    for (auto chunk : result | std::views::chunk_by(SameWhitespaceClass{})) {
+        if (std::isspace(*chunk.begin())) continue;
+
+        const auto first = std::ranges::find_if(chunk, IsAsciiAlpha{});
+        if (first == chunk.end()) continue;
+
+        const auto last = std::ranges::find_if(chunk | std::views::reverse, IsAsciiAlpha{});
+        const auto letters = std::ranges::subrange(first, last.base());
+
+        std::string word;
+        for (const char c : letters) {
+            if (std::isalpha(c) == 0) break;
+            word += static_cast<char>(std::tolower(c));
+        }
+
+        const bool minorWord = std::ranges::all_of(letters, IsAsciiAlpha{}) &&
+                               std::ranges::find(minorWords, word) != minorWords.end();
+        const bool allUppercase = std::ranges::all_of(letters, IsAsciiUpperAlpha{});
+
+        if (allUppercase && !minorWord) continue;
+
+        bool firstLetterInWord = true;
+        char previous = '\0';
+        for (char& c : chunk) {
+            if (std::isalpha(c)) {
+                if (firstLetterInInput) {
+                    c = static_cast<char>(std::toupper(c));
+                    firstLetterInInput = false;
+                } else if (minorWord) {
+                    c = static_cast<char>(std::tolower(c));
+                } else if (previous != '\'' && previous != '-') {
+                    c = static_cast<char>(firstLetterInWord ? std::toupper(c) : std::tolower(c));
+                }
+                firstLetterInWord = false;
+            }
+            previous = c;
+        }
+    }
+
+    return result;
+}
+
+}  // namespace util
 
 }  // namespace inviwo

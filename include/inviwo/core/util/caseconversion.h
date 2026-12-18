@@ -39,4 +39,20 @@ IVW_CORE_API std::string dotSeparatedToPascalCase(std::string_view s);
 IVW_CORE_API std::string camelCaseToHeader(std::string_view s);
 IVW_CORE_API void camelCaseToHeader(std::string_view s, std::string& dest);
 
+namespace util {
+
+/**
+ * @brief Converts text @p s to title case.
+ *
+ * The first ASCII letter is uppercased; articles ("the", "a", "an") and prepositions of three
+ * letters and less (to, on, up, ...) are lowercased elsewhere, while all-uppercase words are
+ * preserved.
+ *
+ * @param s text to convert.
+ * @return the title-cased text.
+ */
+IVW_CORE_API std::string titleCase(std::string_view s);
+
+}  // namespace util
+
 }  // namespace inviwo
