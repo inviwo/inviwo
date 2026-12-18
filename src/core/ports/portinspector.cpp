@@ -67,7 +67,7 @@ PortInspector::PortInspector(std::string_view portClassIdentifier,
         for (const auto& processor : processors_) {
             // Set Identifiers
             const std::string newIdentifier =
-                fmt::format("{}PortInspector{}", dotSeperatedToPascalCase(getPortClassName()),
+                fmt::format("{}PortInspector{}", dotSeparatedToPascalCase(getPortClassName()),
                             processor->getIdentifier());
             processor->setIdentifier(newIdentifier);
 
