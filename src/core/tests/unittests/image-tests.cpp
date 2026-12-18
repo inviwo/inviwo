@@ -33,11 +33,22 @@
 #include <warn/pop>
 
 #include <inviwo/core/datastructures/image/layer.h>
+#include <inviwo/core/datastructures/image/layerconfig.h>
 #include <inviwo/core/datastructures/image/layerram.h>
 #include <inviwo/core/datastructures/image/layerramprecision.h>
 #include <inviwo/core/datastructures/image/image.h>
 
 namespace inviwo {
+
+TEST(ImageTests, layerConfigPreservesLayerType) {
+    EXPECT_FALSE(LayerConfig{}.reprConfig().type.has_value());
+    EXPECT_EQ(LayerConfig{}.orDefault().type, LayerConfig::defaultType);
+    for (const auto type : {LayerType::Color, LayerType::Depth, LayerType::Picking}) {
+        const LayerConfig config{.type = type};
+        EXPECT_EQ(config.reprConfig().type, type);
+        EXPECT_EQ(config.orDefault().reprConfig().type, type);
+    }
+}
 
 TEST(ImageTests, constructFromLayers) {
 
