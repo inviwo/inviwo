@@ -327,6 +327,22 @@ void BitSet::readData(std::istream& is) {
     }
 }
 
+std::vector<std::byte> BitSet::toBytes() const {
+    std::vector<std::byte> buf(getSizeInBytes());
+    const size_t numBytes = roaring_->write(reinterpret_cast<char*>(buf.data()), true);
+    buf.resize(numBytes);
+    return buf;
+}
+
+BitSet BitSet::fromBytes(std::span<const std::byte> bytes) {
+    try {
+        return BitSet(roaring::Roaring::readSafe(reinterpret_cast<const char*>(bytes.data()),
+                                                  bytes.size()));
+    } catch (const std::runtime_error&) {
+        throw Exception("Error reading BitSet from binary buffer");
+    }
+}
+
 void BitSet::optimize() { roaring_->runOptimize(); }
 
 void BitSet::removeRLECompression() { roaring_->removeRunCompression(); }

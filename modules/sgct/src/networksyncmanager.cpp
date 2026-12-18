@@ -30,12 +30,18 @@
 #include <inviwo/sgct/networksyncmanager.h>
 
 #include <inviwo/core/processors/processor.h>
+#include <inviwo/core/processors/canvasprocessor.h>
 #include <inviwo/core/network/networkedge.h>
 #include <inviwo/core/network/processornetwork.h>
 #include <inviwo/sgct/io/communication.h>
+#include <inviwo/sgct/sgctutil.h>
 #include <inviwo/core/common/inviwoapplication.h>
 #include <inviwo/core/network/workspacemanager.h>
 #include <inviwo/core/util/rendercontext.h>
+#include <inviwo/core/util/logcentral.h>
+#include <inviwo/core/datastructures/bitset.h>
+#include <modules/brushingandlinking/datastructures/brushingaction.h>
+#include <modules/brushingandlinking/ports/brushingandlinkingports.h>
 
 namespace inviwo {
 
@@ -84,12 +90,18 @@ void NetworkSyncServer::onProcessorNetworkDidAddProcessor(Processor* processor) 
     std::stringstream ss;
     s.writeFile(ss, false);
 
-    const std::scoped_lock lock{commandsMutex_};
-    commands_.emplace_back(command::AddProcessor{std::move(ss).str()});
+    {
+        const std::scoped_lock lock{commandsMutex_};
+        commands_.emplace_back(command::AddProcessor{std::move(ss).str()});
+    }
+
+    observeBrushingManagers(processor);
 }
 void NetworkSyncServer::onProcessorNetworkDidRemoveProcessor(Processor* processor) {
     processor->ProcessorObservable::removeObserver(this);
     collectPropertyChanges();
+
+    brushingSyncHandles_.erase(processor);
 
     const std::scoped_lock lock{commandsMutex_};
     commands_.emplace_back(command::RemoveProcessor{std::string{processor->getIdentifier()}});
@@ -118,6 +130,49 @@ void NetworkSyncServer::onProcessorNetworkDidRemoveLink(const PropertyLink& link
 void NetworkSyncServer::showStats(bool show) {
     const std::scoped_lock lock{commandsMutex_};
     commands_.emplace_back(command::Stats{show});
+}
+
+void NetworkSyncServer::selectCanvas(std::string_view identifier) {
+    const std::scoped_lock lock{commandsMutex_};
+    commands_.emplace_back(command::SelectCanvas{std::string{identifier}});
+}
+
+void NetworkSyncServer::observeBrushingManagers(Processor* processor) {
+    std::vector<DispatcherHandle<void(const BrushingAndLinkingManager::BrushingSyncEvent&)>>
+        handles;
+
+    const auto registerManager = [&](Port* port, BrushingAndLinkingManager& manager) {
+        handles.push_back(
+            manager.onBrushingSync([this, port](const BrushingAndLinkingManager::BrushingSyncEvent& e) {
+                const std::scoped_lock lock{commandsMutex_};
+                if (e.op == BrushingAndLinkingManager::BrushingSyncOp::Brush) {
+                    commands_.emplace_back(command::Brush{port->getPath(),
+                                                           static_cast<int>(e.action),
+                                                           std::string{e.target.getString()},
+                                                           std::string{e.source},
+                                                           e.indices->toBytes()});
+                } else {
+                    commands_.emplace_back(command::ClearBrush{port->getPath(),
+                                                                static_cast<int>(e.action),
+                                                                std::string{e.target.getString()}});
+                }
+            }));
+    };
+
+    for (auto* inport : processor->getInports()) {
+        if (auto* bnl = dynamic_cast<BrushingAndLinkingInport*>(inport)) {
+            registerManager(inport, bnl->getManager());
+        }
+    }
+    for (auto* outport : processor->getOutports()) {
+        if (auto* bnl = dynamic_cast<BrushingAndLinkingOutport*>(outport)) {
+            registerManager(outport, bnl->getManager());
+        }
+    }
+
+    if (!handles.empty()) {
+        brushingSyncHandles_[processor] = std::move(handles);
+    }
 }
 
 void NetworkSyncServer::onAboutPropertyChange(Property* property) {
@@ -221,6 +276,19 @@ void NetworkSyncServer::collectPropertyChanges() {
 NetworkSyncClient::NetworkSyncClient(ProcessorNetwork& net)
     : net_{net}, wm_{*net_.getApplication()->getWorkspaceManager()} {}
 
+namespace {
+BrushingAndLinkingManager* resolveBrushingManager(ProcessorNetwork& net, std::string_view path) {
+    auto* port = net.getPort(path);
+    if (auto* inport = dynamic_cast<BrushingAndLinkingInport*>(port)) {
+        return &inport->getManager();
+    }
+    if (auto* outport = dynamic_cast<BrushingAndLinkingOutport*>(port)) {
+        return &outport->getManager();
+    }
+    return nullptr;
+}
+}  // namespace
+
 void NetworkSyncClient::applyCommands(const std::vector<SgctCommand>& commands) {
     RenderContext::getPtr()->activateDefaultRenderContext();
 
@@ -280,7 +348,50 @@ void NetworkSyncClient::applyCommands(const std::vector<SgctCommand>& commands) 
                                             }
                                             d.deserialize("modified", modifiedProps);
                                         },
-                                        [&](const command::Stats& stats) { onStats(stats.show); }},
+                                        [&](const command::Stats& stats) { onStats(stats.show); },
+                                        [&](const command::SelectCanvas& selection) {
+                                            if (selection.identifier.empty()) {
+                                                util::clearSGCTCanvas(net_);
+                                                return;
+                                            }
+                                            auto* canvas = dynamic_cast<CanvasProcessor*>(
+                                                net_.getProcessorByIdentifier(selection.identifier));
+                                            if (!canvas) {
+                                                throw Exception(SourceContext{},
+                                                                "SGCT canvas '{}' not found",
+                                                                selection.identifier);
+                                            }
+                                            util::selectSGCTCanvas(net_, *canvas);
+                                        },
+                                        [&](const command::Brush& brush) {
+                                            auto* manager = resolveBrushingManager(
+                                                net_, brush.managerPath);
+                                            if (!manager) {
+                                                log::warn(
+                                                    "SGCT brush sync: manager not found for "
+                                                    "port '{}'",
+                                                    brush.managerPath);
+                                                return;
+                                            }
+                                            manager->brush(
+                                                static_cast<BrushingAction>(brush.action),
+                                                BrushingTarget{brush.target},
+                                                BitSet::fromBytes(brush.bitmap), brush.source);
+                                        },
+                                        [&](const command::ClearBrush& clear) {
+                                            auto* manager = resolveBrushingManager(
+                                                net_, clear.managerPath);
+                                            if (!manager) {
+                                                log::warn(
+                                                    "SGCT brush sync: manager not found for "
+                                                    "port '{}'",
+                                                    clear.managerPath);
+                                                return;
+                                            }
+                                            manager->clearIndices(
+                                                static_cast<BrushingAction>(clear.action),
+                                                BrushingTarget{clear.target});
+                                        }},
 
                        command);
         } catch (const Exception& e) {

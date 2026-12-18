@@ -86,6 +86,14 @@ void BrushingAndLinkingManager::brush(BrushingAction action, BrushingTarget targ
         throw Exception("BrushingAction::Filter requires a source");
     }
 
+    brushingSyncDispatcher_.invoke(BrushingSyncEvent{
+        .op = BrushingSyncOp::Brush, .action = action, .target = target, .indices = &indices,
+        .source = source});
+    brushImpl(action, target, indices, source);
+}
+
+void BrushingAndLinkingManager::brushImpl(BrushingAction action, BrushingTarget target,
+                                          const BitSet& indices, std::string_view source) {
     const int actionIdx = getActionIndex(action);
 
     const bool changed =
@@ -182,6 +190,15 @@ void BrushingAndLinkingManager::clearIndices(BrushingAction action, BrushingTarg
                         action);
     }
 
+    brushingSyncDispatcher_.invoke(BrushingSyncEvent{.op = BrushingSyncOp::Clear,
+                                                      .action = action,
+                                                      .target = target,
+                                                      .indices = nullptr,
+                                                      .source = {}});
+    clearIndicesImpl(action, target);
+}
+
+void BrushingAndLinkingManager::clearIndicesImpl(BrushingAction action, BrushingTarget target) {
     const auto clearMap = [target, index = getActionIndex(action)](auto& selections) {
         return std::visit(
             [target](auto& map) {
@@ -437,6 +454,12 @@ void BrushingAndLinkingManager::onBrush(
     onBrushCallback_ = std::move(callback);
 }
 
+DispatcherHandle<void(const BrushingAndLinkingManager::BrushingSyncEvent&)>
+BrushingAndLinkingManager::onBrushingSync(
+    std::function<void(const BrushingSyncEvent&)> callback) {
+    return brushingSyncDispatcher_.add(std::move(callback));
+}
+
 const std::vector<BrushingTargetsInvalidationLevel>&
 BrushingAndLinkingManager::getInvalidationLevels() const {
     return invalidationLevels_;
@@ -526,9 +549,9 @@ void BrushingAndLinkingManager::propagate(BrushingAction action, BrushingTarget 
     } else {
         const std::string source = std::visit([](auto* p) { return p->getPath(); }, owner_);
         if (const auto* localIndices = getBitSet(action, target); localIndices) {
-            parent_->brush(action, target, *localIndices, source);
+            parent_->brushImpl(action, target, *localIndices, source);
         } else {
-            parent_->brush(action, target, {}, source);
+            parent_->brushImpl(action, target, {}, source);
         }
     }
 }
@@ -557,7 +580,7 @@ void BrushingAndLinkingManager::propagate(BrushingAction action,
             const auto* localIndices = getBitSet(action, target);
 
             if (localIndices) {
-                parent_->brush(action, target, *localIndices, source);
+                parent_->brushImpl(action, target, *localIndices, source);
             }
         }
     }

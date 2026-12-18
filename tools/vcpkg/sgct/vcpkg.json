@@ -1,8 +1,9 @@
 {
   "name": "sgct",
-  "version-string" : "3.0.0",
+  "version" : "4.0.0",
   "homepage" : "https://github.com/sgct/sgct/",
   "license": "BSD-3-Clause",
+  "supports": "!(osx | uwp | android)",
   "dependencies" :
   [
     {
@@ -13,33 +14,31 @@
       "name": "vcpkg-cmake-config",
       "host": true
     },
-    "catch2",
+    "freetype",
     "glfw3",
     "glm",
     "libpng",
     "minizip",
     "nlohmann-json",
     "json-schema-validator",
+    "openxr-loader",
     "scnlib",
-    "stb",
+    "stbimage",
     "tinyxml2",
     "zlib",
+    {
+      "name": "vulkan",
+      "platform": "windows"
+    },
     {
        "name": "glad",
        "features" : [{"name": "wgl", "platform": "windows"}, "loader", "extensions"]
     }
   ],
   "features" : {
-    "freetype" : {
-      "description": "Build SGCT with Freetype support", 
-      "dependencies": ["freetype"]
-    },
-     "openvr" : {
-      "description": "Build SGCT with OpenVR support", 
-      "dependencies": ["openvr"]
-    },
      "spout2" : {
       "description": "Build SGCT with Spout2 support", 
+      "supports": "windows & !arm64",
       "dependencies": ["spout2"]
     },
     "tracy": { 

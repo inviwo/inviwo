@@ -34,6 +34,7 @@
 #include <inviwo/core/datastructures/bitset.h>
 #include <inviwo/core/io/serialization/serializable.h>
 #include <inviwo/core/properties/invalidationlevel.h>
+#include <inviwo/core/util/dispatcher.h>
 #include <modules/brushingandlinking/datastructures/brushingaction.h>
 #include <modules/brushingandlinking/datastructures/indexlist.h>
 
@@ -340,6 +341,36 @@ public:
             callback);
 
     /**
+     * Distinguishes the two externally triggered brushing operations that onBrushingSync() can
+     * report.
+     */
+    enum class BrushingSyncOp { Brush, Clear };
+    /**
+     * Represents a single externally triggered brushing operation, i.e. a direct call to brush()
+     * or clearIndices() on this manager, as opposed to the propagation of that operation to/from
+     * a parent or child manager. Used by onBrushingSync(), e.g. to replicate brushing state over
+     * a network.
+     */
+    struct BrushingSyncEvent {
+        BrushingSyncOp op;
+        BrushingAction action;
+        BrushingTarget target;
+        const BitSet* indices;  ///< nullptr when op == BrushingSyncOp::Clear
+        std::string_view source;
+    };
+
+    /**
+     * Register a \p callback that is invoked exactly once for every externally triggered brush()
+     * or clearIndices() call on this particular manager, i.e. not for state changes caused by
+     * propagation to/from a parent or child manager. Unlike onBrush, multiple callbacks can be
+     * registered at the same time; the returned handle keeps the registration alive.
+     *
+     * @see brush(BrushingAction, BrushingTarget, const BitSet&, std::string_view), clearIndices()
+     */
+    DispatcherHandle<void(const BrushingSyncEvent&)> onBrushingSync(
+        std::function<void(const BrushingSyncEvent&)> callback);
+
+    /**
      * Returns the highest InvalidationLevel for the currently modified targets and actions, or
      * Valid if no matching target/action was found.
      * @see setInvalidationLevels, getInvalidationLevels
@@ -393,6 +424,12 @@ public:
 
 private:
     static int getActionIndex(BrushingAction action);
+    //! Mutates state and propagates to parent/children, without notifying onBrushingSync.
+    //! Used internally by propagate() so that upward/downward propagation does not re-trigger
+    //! synchronization for every manager along the path.
+    void brushImpl(BrushingAction action, BrushingTarget target, const BitSet& indices,
+                   std::string_view source);
+    void clearIndicesImpl(BrushingAction action, BrushingTarget target);
     void propagate(BrushingAction action, BrushingTarget target);
     void propagate(BrushingAction action, const std::vector<BrushingTarget>& targets);
     void addChild(BrushingAndLinkingManager* child);
@@ -425,6 +462,7 @@ private:
 
     std::function<void(BrushingAction, BrushingTarget, const BitSet&, std::string_view)>
         onBrushCallback_;
+    Dispatcher<void(const BrushingSyncEvent&)> brushingSyncDispatcher_;
 };
 
 }  // namespace inviwo
