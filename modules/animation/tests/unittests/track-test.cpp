@@ -630,6 +630,70 @@ TEST(AnimationTests, AnimationSerializationTest) {
     processorFactory.unRegisterObject(&testPFO);
 }
 
+TEST(AnimationTests, MissingPropertyTrackIsIgnored) {
+    PropertyFactory propertyFactory;
+    PropertyFactoryObjectTemplate<FloatProperty> floatPFO;
+    propertyFactory.registerObject(&floatPFO);
+
+    ProcessorFactory processorFactory{nullptr};
+    ProcessorFactoryObjectTemplate<TestProcessor> testPFO;
+    processorFactory.registerObject(&testPFO);
+
+    const std::filesystem::path refPath = "/tmp";
+    std::stringstream ss;
+    ProcessorNetwork net{nullptr};
+    Animation animation;
+
+    {
+        TrackFactory trackFactory{&net};
+        TrackFactoryObjectTemplate<PropertyTrack<FloatProperty, ValueKeyframe<float>>> floatTFO;
+        trackFactory.registerObject(&floatTFO);
+
+        auto* floatProcessor = static_cast<TestProcessor*>(
+            net.addProcessor(std::make_unique<TestProcessor>("float", "Float")));
+        auto floatTrack = std::make_unique<PropertyTrack<FloatProperty, ValueKeyframe<float>>>(
+            &floatProcessor->floatProperty);
+        animation.add(std::move(floatTrack));
+
+        Serializer s(refPath);
+        s.serialize("Network", net);
+        s.serialize("animation", animation);
+        s.writeFile(ss);
+        trackFactory.unRegisterObject(&floatTFO);
+    }
+
+    auto serialized = ss.str();
+    const auto propertyStart = serialized.find("<property content=\"");
+    ASSERT_NE(std::string::npos, propertyStart);
+    const auto contentStart = propertyStart + std::string_view{"<property content=\""}.size();
+    const auto contentEnd = serialized.find('"', contentStart);
+    ASSERT_NE(std::string::npos, contentEnd);
+    serialized.erase(contentStart, contentEnd - contentStart);
+
+    std::stringstream invalidTrackStream{serialized};
+    ProcessorNetwork net2{nullptr};
+    Animation animation2;
+    {
+        TrackFactory trackFactory{&net2};
+        TrackFactoryObjectTemplate<PropertyTrack<FloatProperty, ValueKeyframe<float>>> floatTFO;
+        trackFactory.registerObject(&floatTFO);
+
+        Deserializer d(invalidTrackStream, refPath);
+        d.setExceptionHandler([](SourceContext) { throw; });
+        d.registerFactory(&propertyFactory);
+        d.registerFactory(&processorFactory);
+        d.registerFactory(&trackFactory);
+
+        d.deserialize("Network", net2);
+        d.deserialize("animation", animation2);
+        EXPECT_TRUE(animation2.empty());
+        trackFactory.unRegisterObject(&floatTFO);
+    }
+
+    propertyFactory.unRegisterObject(&floatPFO);
+    processorFactory.unRegisterObject(&testPFO);
+}
+
 namespace {
 
 OptionPropertyInt makeOptionProperty() {

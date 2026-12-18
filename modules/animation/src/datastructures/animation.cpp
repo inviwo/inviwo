@@ -337,6 +337,12 @@ void Animation::deserialize(Deserializer& d) {
                                    size_t) { trackAddedInternal(track.get()); },
                       .onRemove = [&](std::unique_ptr<Track>& track,
                                       size_t) { trackRemovedInternal(track.get()); }});
+    for (size_t i = tracks_.size(); i > 0; --i) {
+        if (const auto* propertyTrack = dynamic_cast<BasePropertyTrack*>(tracks_[i - 1].get());
+            propertyTrack && !propertyTrack->getProperty()) {
+            remove(i - 1);
+        }
+    }
 }
 
 void Animation::onWillRemoveProperty(Property* property, size_t) {
@@ -351,8 +357,10 @@ void Animation::trackAddedInternal(Track* track) {
     doPrioritySort();
     track->addObserver(this);
     if (auto* propertyTrack = dynamic_cast<BasePropertyTrack*>(track)) {
-        if (auto* propertyOwner = propertyTrack->getProperty()->getOwner()) {
-            propertyOwner->addObserver(this);
+        if (auto* property = propertyTrack->getProperty()) {
+            if (auto* propertyOwner = property->getOwner()) {
+                propertyOwner->addObserver(this);
+            }
         }
     }
     notifyTrackAdded(track);
@@ -361,18 +369,21 @@ void Animation::trackAddedInternal(Track* track) {
 void Animation::trackRemovedInternal(Track* track) {
     std::erase(priorityTracks_, track);
     if (auto* propertyTrack = dynamic_cast<BasePropertyTrack*>(track)) {
-        if (auto* owner = propertyTrack->getProperty()->getOwner()) {
-            // Only stop observing property owner if no other track needs it
-            const auto sameOwnerIt =
-                std::find_if(tracks_.begin(), tracks_.end(), [owner](const auto& elem) {
-                    if (auto* ptrck = dynamic_cast<BasePropertyTrack*>(elem.get())) {
-                        return ptrck->getProperty()->getOwner() == owner;
-                    } else {
-                        return false;
-                    }
-                });
-            if (sameOwnerIt == tracks_.end()) {
-                owner->removeObserver(this);
+        if (auto* property = propertyTrack->getProperty(); property) {
+            if (auto* owner = property->getOwner()) {
+                // Only stop observing property owner if no other track needs it
+                const auto sameOwnerIt =
+                    std::find_if(tracks_.begin(), tracks_.end(), [owner](const auto& elem) {
+                        if (auto* ptrck = dynamic_cast<BasePropertyTrack*>(elem.get());
+                            ptrck && ptrck->getProperty()) {
+                            return ptrck->getProperty()->getOwner() == owner;
+                        } else {
+                            return false;
+                        }
+                    });
+                if (sameOwnerIt == tracks_.end()) {
+                    owner->removeObserver(this);
+                }
             }
         }
     }
