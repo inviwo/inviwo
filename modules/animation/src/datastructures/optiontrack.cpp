@@ -39,6 +39,7 @@
 #include <inviwo/core/properties/propertyowner.h>
 #include <inviwo/core/util/assertion.h>
 #include <inviwo/core/util/exception.h>
+#include <inviwo/core/util/logcentral.h>
 
 #include <modules/animation/datastructures/optionkeyframe.h>
 #include <modules/animation/datastructures/optionkeyframesequence.h>
@@ -213,7 +214,8 @@ void OptionTrack::deserialize(Deserializer& d) {
     IVW_ASSERT(network_, "Option track deserialization requires a ProcessorNetwork");
     property_ = dynamic_cast<BaseOptionProperty*>(network_->getProperty(propertyId));
     if (!property_) {
-        throw SerializationException(SourceContext{}, "Could not find property {}", propertyId);
+        log::warn("Could not find property '{}' for animation track '{}'", propertyId,
+                  this->getName());
     }
 }
 

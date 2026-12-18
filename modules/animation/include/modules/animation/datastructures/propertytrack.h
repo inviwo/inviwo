@@ -36,6 +36,7 @@
 #include <inviwo/core/properties/property.h>
 #include <inviwo/core/util/assertion.h>
 #include <inviwo/core/util/exception.h>
+#include <inviwo/core/util/logcentral.h>
 #include <modules/animation/datastructures/animationstate.h>
 #include <modules/animation/datastructures/animationtime.h>
 #include <modules/animation/datastructures/basetrack.h>
@@ -493,7 +494,8 @@ void PropertyTrack<Prop, Key, Seq>::deserialize(Deserializer& d) {
     IVW_ASSERT(network_, "Property track deserialization requires a ProcessorNetwork");
     property_ = dynamic_cast<Prop*>(detail::getPropertyFromNetwork(network_, propertyId));
     if (!property_) {
-        throw SerializationException(SourceContext{}, "Could not find property {}", propertyId);
+        log::warn("Could not find property '{}' for animation track '{}'", propertyId,
+                  this->getName());
     }
 }
 
