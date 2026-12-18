@@ -155,7 +155,7 @@ public:
 }  // namespace
 
 TEST(SerializationTest, IvwSerializableClassTest) {
-    const MinimumSerializableClass inValue(12);
+    const MinimumSerializableClass inValue(12.0f);
     MinimumSerializableClass outValue;
     const auto& refpath = filesystem::findBasePath();
     std::pmr::string xml;
@@ -170,7 +170,7 @@ TEST(SerializationTest, IvwSerializableClassTest) {
 }
 
 TEST(SerializationTest, IvwSerializableClassAsPointerTest) {
-    auto inValue = std::make_unique<MinimumSerializableClass>(12);
+    auto inValue = std::make_unique<MinimumSerializableClass>(12.0f);
     std::unique_ptr<MinimumSerializableClass> outValue;
     const auto& refpath = filesystem::findBasePath();
     std::pmr::string xml;

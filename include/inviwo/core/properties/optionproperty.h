@@ -37,7 +37,7 @@
 #include <inviwo/core/util/enumtraits.h>
 #include <inviwo/core/util/exception.h>
 #include <inviwo/core/util/docutils.h>
-#include <inviwo/core/util/caseconvertion.h>
+#include <inviwo/core/util/caseconversion.h>
 
 #include <type_traits>
 #include <iterator>

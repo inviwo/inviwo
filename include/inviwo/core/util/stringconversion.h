@@ -35,7 +35,7 @@
 #include <inviwo/core/util/transparentmaps.h>
 #include <inviwo/core/util/utfutils.h>
 #include <inviwo/core/util/strbuffer.h>
-#include <inviwo/core/util/caseconvertion.h>
+#include <inviwo/core/util/caseconversion.h>
 
 #include <algorithm>
 #include <string>
