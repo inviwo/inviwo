@@ -573,56 +573,6 @@ QuantilePoint transportedQuantilePointCursor(const TransportContext& ctx, double
     return QuantilePoint{x, q, color};
 }
 
-// Knot-induced quantile levels: sorted union of normalized CDF values F(x)/m at
-// every input knot of A and B. Equivalent to mergedQuantileLevels(..., 1).
-std::vector<double> knotInducedQuantileLevels(const Cdf& a, const Cdf& b) {
-    return mergedQuantileLevels(a, b, 1);
-}
-
-void insertQuantileLevel(std::vector<double>& levels, double q) {
-    q = std::clamp(q, 0.0, 1.0);
-    auto it = std::lower_bound(levels.begin(), levels.end(), q);
-    if (it != levels.end() && std::abs(*it - q) <= eps) return;
-    levels.insert(it, q);
-}
-
-// ---------------------------------------------------------------------------
-// Shared OT interpolation context and pipeline stages
-// ---------------------------------------------------------------------------
-
-struct TransportContext {
-    std::span<const TFPrimitiveData> aspan;
-    std::span<const TFPrimitiveData> bspan;
-    const Cdf& cdfA;
-    const Cdf& cdfB;
-    double t = 0.0;
-    double targetMass = 0.0;
-};
-
-QuantilePoint transportedQuantilePoint(const TransportContext& ctx, double q) {
-    const auto qa = quantilePoint(ctx.aspan, ctx.cdfA, q);
-    const auto qb = quantilePoint(ctx.bspan, ctx.cdfB, q);
-    const double x = (1.0 - ctx.t) * qa.pos + ctx.t * qb.pos;
-    const vec3 color = glm::mix(qa.color, qb.color, static_cast<float>(ctx.t));
-    return QuantilePoint{x, q, color};
-}
-
-QuantilePoint transportedQuantilePointCursor(const TransportContext& ctx, double q,
-                                              InvertCdfCursor& cursorA, InvertCdfCursor& cursorB,
-                                              EvaluationCursor& evalCursorA, EvaluationCursor& evalCursorB) {
-    const double xA = invertCdfCursor(ctx.cdfA, q, cursorA);
-    const vec4 colorA = evaluateCursor(ctx.aspan, xA, evalCursorA);
-    const QuantilePoint qa{xA, q, vec3{colorA}};
-
-    const double xB = invertCdfCursor(ctx.cdfB, q, cursorB);
-    const vec4 colorB = evaluateCursor(ctx.bspan, xB, evalCursorB);
-    const QuantilePoint qb{xB, q, vec3{colorB}};
-
-    const double x = (1.0 - ctx.t) * qa.pos + ctx.t * qb.pos;
-    const vec3 color = glm::mix(qa.color, qb.color, static_cast<float>(ctx.t));
-    return QuantilePoint{x, q, color};
-}
-
 // ---------------------------------------------------------------------------
 // Structural vertex insertion
 // ---------------------------------------------------------------------------
