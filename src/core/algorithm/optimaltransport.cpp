@@ -531,13 +531,6 @@ std::vector<double> mergedQuantileLevels(const Cdf& a, const Cdf& b,
     return levels;
 }
 
-// Evaluate the quantile function: invert the CDF and sample the TF color at that position.
-QuantilePoint quantilePoint(std::span<const TFPrimitiveData> tf, const Cdf& cdf, double q) {
-    const double x = invertCdf(cdf, q);
-    const vec4 color = evaluate(tf, x);
-    return QuantilePoint{.pos = x, .q = q, .color = vec3{color}};
-}
-
 // Knot-induced quantile levels: sorted union of normalized CDF values F(x)/m at
 // every input knot of A and B. Equivalent to mergedQuantileLevels(..., 1).
 std::vector<double> knotInducedQuantileLevels(const Cdf& a, const Cdf& b) {
@@ -563,14 +556,6 @@ struct TransportContext {
     double t = 0.0;
     double targetMass = 0.0;
 };
-
-QuantilePoint transportedQuantilePoint(const TransportContext& ctx, double q) {
-    const auto qa = quantilePoint(ctx.aspan, ctx.cdfA, q);
-    const auto qb = quantilePoint(ctx.bspan, ctx.cdfB, q);
-    const double x = (1.0 - ctx.t) * qa.pos + ctx.t * qb.pos;
-    const vec3 color = glm::mix(qa.color, qb.color, static_cast<float>(ctx.t));
-    return QuantilePoint{x, q, color};
-}
 
 QuantilePoint transportedQuantilePointCursor(const TransportContext& ctx, double q,
                                               InvertCdfCursor& cursorA, InvertCdfCursor& cursorB,
@@ -610,33 +595,57 @@ void addStructuralVertices(std::span<const TFPrimitiveData> aspan,
                            std::span<const TFPrimitiveData> bspan, const Cdf& cdfA, const Cdf& cdfB,
                            double t, std::vector<QuantilePoint>& interpolatedCdf) {
 
-    const auto addKnotsFrom = [&](std::span<const TFPrimitiveData> span, const Cdf& cdf) {
-        for (const auto& p : span) {
-            // Find the quantile of this knot by interpolating within its CDF segment.
-            double q = 0.0;
-            bool found = false;
-            for (std::size_t si = 0; si + 1 < cdf.points.size(); ++si) {
-                if (p.pos >= cdf.points[si].pos - eps && p.pos <= cdf.points[si + 1].pos + eps) {
-                    const double dx = cdf.points[si + 1].pos - cdf.points[si].pos;
-                    const double q0 = cdf.points[si].mass / cdf.totalMass;
-                    const double q1 = cdf.points[si + 1].mass / cdf.totalMass;
-                    if (dx > eps) {
-                        const double frac = std::clamp((p.pos - cdf.points[si].pos) / dx, 0.0, 1.0);
-                        q = q0 + frac * (q1 - q0);
-                    } else {
-                        q = q1;
-                    }
-                    found = true;
-                    break;
-                }
+    // Returns the position of the plateauIndex-th CDF point of `other` whose normalized
+    // mass equals q (within eps). Returns NaN if no such point exists, signalling a
+    // fall-back to invertCdf.
+    const auto matchPlateauKnot = [](const Cdf& other, double q,
+                                     std::size_t plateauIndex) -> double {
+        if (other.totalMass <= eps) return std::numeric_limits<double>::quiet_NaN();
+        std::size_t count = 0;
+        for (const auto& pt : other.points) {
+            const double pq = pt.mass / other.totalMass;
+            if (std::abs(pq - q) <= eps) {
+                if (count == plateauIndex) return pt.pos;
+                ++count;
             }
-            if (!found || q <= 0.0 || q >= 1.0) continue;
+        }
+        return std::numeric_limits<double>::quiet_NaN();
+    };
 
-            // Compute the OT-interpolated position for this quantile.
-            const auto qa = quantilePoint(aspan, cdfA, q);
-            const auto qb = quantilePoint(bspan, cdfB, q);
-            const double x = (1.0 - t) * qa.pos + t * qb.pos;
-            const vec3 color = glm::mix(qa.color, qb.color, static_cast<float>(t));
+    const auto addKnotsFrom = [&](std::span<const TFPrimitiveData> selfSpan, const Cdf& selfCdf,
+                                  std::span<const TFPrimitiveData> otherSpan, const Cdf& otherCdf,
+                                  double weightSelf, double weightOther) {
+        if (selfCdf.totalMass <= eps) return;
+        // Knot k of selfSpan corresponds to selfCdf.points[k] when both have been sanitized
+        // (computeCdf preserves the knot ordering modulo zero-width duplicates that
+        // sanitize already removed).
+        const std::size_t n = std::min(selfSpan.size(), selfCdf.points.size());
+        // Plateau-index counter keyed by the quantile of the previous knot, so duplicates
+        // in q get successive indices 0, 1, 2, ...
+        double prevQ = std::numeric_limits<double>::quiet_NaN();
+        std::size_t plateauIndex = 0;
+        EvaluationCursor selfCursor;
+        EvaluationCursor otherCursor;
+        InvertCdfCursor invertCursor;
+        for (std::size_t k = 0; k < n; ++k) {
+            const double q = selfCdf.points[k].mass / selfCdf.totalMass;
+            if (!std::isnan(prevQ) && std::abs(q - prevQ) <= eps) {
+                ++plateauIndex;
+            } else {
+                plateauIndex = 0;
+            }
+            prevQ = q;
+            if (q <= 0.0 || q >= 1.0) continue;
+
+            const double xSelf = selfSpan[k].pos;
+            double xOther = matchPlateauKnot(otherCdf, q, plateauIndex);
+            if (std::isnan(xOther)) xOther = invertCdfCursor(otherCdf, q, invertCursor);
+
+            const double x = weightSelf * xSelf + weightOther * xOther;
+            const vec3 color =
+                glm::mix(vec3{evaluateCursor(selfSpan, xSelf, selfCursor)},
+                         vec3{evaluateCursor(otherSpan, xOther, otherCursor)},
+                         static_cast<float>(weightOther));
             interpolatedCdf.push_back(QuantilePoint{.pos = x, .q = q, .color = color});
         }
     };
@@ -649,14 +658,6 @@ void addStructuralVertices(std::span<const TFPrimitiveData> aspan,
 // Output TF construction helper
 // ---------------------------------------------------------------------------
 
-// Append a zero-alpha boundary point with interpolated color.
-void appendZeroAlphaBoundary(std::vector<TFPrimitiveData>& result,
-                             std::span<const TFPrimitiveData> a, std::span<const TFPrimitiveData> b,
-                             double x, double t) {
-    const vec3 color = glm::mix(vec3{evaluate(a, x)}, vec3{evaluate(b, x)}, static_cast<float>(t));
-    result.push_back({.pos = x, .color = vec4{color, 0.0f}});
-}
-
 // Sample X_t(q) at every level in L, add structural knot vertices, sort and deduplicate in x.
 std::vector<QuantilePoint> buildInterpolatedVertices(const TransportContext& ctx,
                                                      const std::vector<double>& levels) {
@@ -668,9 +669,17 @@ std::vector<QuantilePoint> buildInterpolatedVertices(const TransportContext& ctx
     EvaluationCursor evalCursorA;
     EvaluationCursor evalCursorB;
 
-    for (double q : levels) {
-        interpolatedCdf.push_back(transportedQuantilePoint(ctx, q));
+    for (const double q : levels) {
+        interpolatedCdf.push_back(
+            transportedQuantilePointCursor(ctx, q, cursorA, cursorB, evalCursorA, evalCursorB));
     }
+
+    // The transported levels are already sorted by position since quantile transport is
+    // monotone. addStructuralVertices appends a much smaller, unsorted batch of knot vertices.
+    // Rather than re-sorting the whole array in
+    // O(M log M), sort only the appended suffix and merge it into the sorted prefix in
+    // O(M), which dominates for large samplesPerSegment.
+    const std::size_t sortedPrefix = interpolatedCdf.size();
 
     addStructuralVertices(ctx.aspan, ctx.bspan, ctx.cdfA, ctx.cdfB, ctx.t, interpolatedCdf);
 
@@ -901,7 +910,7 @@ std::vector<TFPrimitiveData> buildOutputTransferFunction(const std::vector<Quant
     }
 
     for (std::size_t idx = 0; idx < n; ++idx) {
-        const auto alphaVal = static_cast<float>(alpha[idx]);
+        const auto alphaVal = static_cast<float>(reconstruction.alpha[idx]);
         result.push_back({.pos = vertices[idx].pos, .color = vec4{vertices[idx].color, alphaVal}});
     }
 

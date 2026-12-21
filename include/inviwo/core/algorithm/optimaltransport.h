@@ -86,7 +86,7 @@ IVW_CORE_API std::vector<TFPrimitiveData> optimalTransportInterpolationAdaptiveQ
  * @param t    Interpolation parameter in [0, 1]. t=0 returns tfA, t=1 returns tfB.
  * @param opts Refinement tolerance and limits for the quantile level set.
  * @return     Interpolated transfer function as a vector of TFPrimitiveData.
- * 
+ *
  * @see optimalTransportInterpolationOpacityOptimalQExact
  */
 IVW_CORE_API std::vector<TFPrimitiveData> optimalTransportInterpolationAdaptiveQExact(

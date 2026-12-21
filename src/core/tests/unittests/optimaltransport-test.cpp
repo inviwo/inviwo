@@ -138,7 +138,7 @@ TEST(OptimalTransport, MassConservationUniform) {
     const double massB = totalMass(b);
 
     for (const double t : {0.1, 0.25, 0.5, 0.75, 0.9}) {
-        auto result = algorithm::optimalTransportInterpolation(a, b, t);
+        auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, t);
         const double expected = (1.0 - t) * massA + t * massB;
         const double actual = totalMass(result);
         EXPECT_NEAR(actual, expected, 1e-3)
@@ -154,7 +154,7 @@ TEST(OptimalTransport, MassConservationSpikes) {
     const double massB = totalMass(b);
 
     for (const double t : {0.1, 0.25, 0.5, 0.75, 0.9}) {
-        auto result = algorithm::optimalTransportInterpolation(a, b, t);
+        auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, t);
         const double expected = (1.0 - t) * massA + t * massB;
         const double actual = totalMass(result);
         EXPECT_NEAR(actual, expected, 1e-2) << "Mass not conserved for spikes at t=" << t;
@@ -171,7 +171,7 @@ TEST(OptimalTransport, SpikeTranslation) {
     TF a = spikeTF(0.2, 0.05, vec4{1.0f, 0.0f, 0.0f, 1.0f});
     TF b = spikeTF(0.8, 0.05, vec4{1.0f, 0.0f, 0.0f, 1.0f});
 
-    const auto result = algorithm::optimalTransportInterpolation(a, b, 0.5);
+    const auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, 0.5);
 
     // At t=0.5, the spike should be centered around 0.5.
     // Find position of maximum alpha.
@@ -195,7 +195,7 @@ TEST(OptimalTransport, SpikeTranslationMonotone) {
     double prevCenter = 0.0;
     for (int step = 0; step <= 10; ++step) {
         const double t = step / 10.0;
-        auto result = algorithm::optimalTransportInterpolation(a, b, t);
+        auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, t);
 
         // Compute center of mass.
         double massWeighted = 0.0;
@@ -235,8 +235,8 @@ TEST(OptimalTransport, Symmetry) {
             {.pos = 1.0, .color = vec4{0.0f, 0.0f, 1.0f, 0.0f}}};
 
     const double t = 0.3;
-    auto resultAB = algorithm::optimalTransportInterpolation(a, b, t);
-    auto resultBA = algorithm::optimalTransportInterpolation(b, a, 1.0 - t);
+    auto resultAB = algorithm::optimalTransportInterpolationUniformQ(a, b, t);
+    auto resultBA = algorithm::optimalTransportInterpolationUniformQ(b, a, 1.0 - t);
 
     // Total mass should be the same.
     const double massAB = totalMass(resultAB);
@@ -253,7 +253,7 @@ TEST(OptimalTransport, EmptyAReturnsB) {
     TF b = {{.pos = 0.0, .color = vec4{0.0f, 0.0f, 1.0f, 1.0f}},
             {.pos = 1.0, .color = vec4{0.0f, 0.0f, 1.0f, 1.0f}}};
 
-    const auto result = algorithm::optimalTransportInterpolation(a, b, 0.5);
+    const auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, 0.5);
     ASSERT_EQ(result.size(), b.size());
 }
 
@@ -262,7 +262,7 @@ TEST(OptimalTransport, EmptyBReturnsA) {
             {.pos = 1.0, .color = vec4{1.0f, 0.0f, 0.0f, 1.0f}}};
     TF b;
 
-    const auto result = algorithm::optimalTransportInterpolation(a, b, 0.5);
+    const auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, 0.5);
     ASSERT_EQ(result.size(), a.size());
 }
 
@@ -270,7 +270,7 @@ TEST(OptimalTransport, BothEmpty) {
     TF a;
     TF b;
 
-    const auto result = algorithm::optimalTransportInterpolation(a, b, 0.5);
+    const auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, 0.5);
     EXPECT_TRUE(result.empty());
 }
 
@@ -280,7 +280,7 @@ TEST(OptimalTransport, SinglePointTF) {
 
     // Single-point TFs have zero mass (need at least two points for area).
     // Should fall back to linear blend or handle gracefully.
-    const auto result = algorithm::optimalTransportInterpolation(a, b, 0.5);
+    const auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, 0.5);
     EXPECT_FALSE(result.empty());
 }
 
@@ -315,7 +315,7 @@ TEST(OptimalTransport, NonNegativeAlpha) {
             {.pos = 1.0, .color = vec4{0.0f, 0.0f, 1.0f, 0.0f}}};
 
     for (const double t : {0.1, 0.25, 0.5, 0.75, 0.9}) {
-        const auto result = algorithm::optimalTransportInterpolation(a, b, t);
+        const auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, t);
         for (const auto& p : result) {
             EXPECT_GE(p.color.a, 0.0f) << "Negative alpha at pos=" << p.pos << " t=" << t;
         }
@@ -334,7 +334,7 @@ TEST(OptimalTransport, PositionsWithinDomain) {
             {.pos = 0.9, .color = vec4{0.0f, 0.0f, 1.0f, 1.0f}}};
 
     for (const double t : {0.0, 0.25, 0.5, 0.75, 1.0}) {
-        const auto result = algorithm::optimalTransportInterpolation(a, b, t);
+        const auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, t);
         for (const auto& p : result) {
             EXPECT_GE(p.pos, 0.1 - 1e-6) << "Position below domain min at t=" << t;
             EXPECT_LE(p.pos, 0.9 + 1e-6) << "Position above domain max at t=" << t;
@@ -357,7 +357,7 @@ TEST(OptimalTransport, MonotonePositions) {
             {.pos = 1.0, .color = vec4{0.0f, 0.0f, 1.0f, 0.0f}}};
 
     for (const double t : {0.1, 0.25, 0.5, 0.75, 0.9}) {
-        auto result = algorithm::optimalTransportInterpolation(a, b, t);
+        auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, t);
         for (std::size_t i = 1; i < result.size(); ++i) {
             EXPECT_GE(result[i].pos, result[i - 1].pos - 1e-12)
                 << "Non-monotone positions at index " << i << " t=" << t;
@@ -443,7 +443,7 @@ TEST(OptimalTransport, ColorInterpolation) {
     TF b = {{.pos = 0.0, .color = vec4{0.0f, 0.0f, 1.0f, 1.0f}},
             {.pos = 1.0, .color = vec4{0.0f, 0.0f, 1.0f, 1.0f}}};
 
-    const auto result = algorithm::optimalTransportInterpolation(a, b, 0.5);
+    const auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, 0.5);
 
     // Check that result colors are approximately purple (0.5, 0, 0.5).
     for (const auto& p : result) {
@@ -474,7 +474,7 @@ TEST(OptimalTransport, ContinuityInT) {
 
     for (int i = 1; i <= steps; ++i) {
         const double t = static_cast<double>(i) / steps;
-        auto result = algorithm::optimalTransportInterpolation(a, b, t);
+        auto result = algorithm::optimalTransportInterpolationUniformQ(a, b, t);
         const double mass = totalMass(result);
 
         // Mass should change smoothly (bounded by total mass difference / steps + tolerance).

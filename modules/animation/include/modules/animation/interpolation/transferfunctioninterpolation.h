@@ -79,10 +79,10 @@ public:
 class IVW_MODULE_ANIMATION_API TFInterpolationOTUniformQExact
     : public InterpolationTyped<ValueKeyframe<TransferFunction>, TransferFunction> {
 public:
-    explicit TFInterpolationOptimalTransport(InviwoApplication* app = nullptr);
-    TFInterpolationOptimalTransport(const TFInterpolationOptimalTransport&);
-    virtual ~TFInterpolationOptimalTransport() = default;
-    virtual TFInterpolationOptimalTransport* clone() const override;
+    TFInterpolationOTUniformQExact(InviwoApplication* app = nullptr);
+    TFInterpolationOTUniformQExact(const TFInterpolationOTUniformQExact&);
+    virtual ~TFInterpolationOTUniformQExact() = default;
+    virtual TFInterpolationOTUniformQExact* clone() const override;
 
     virtual std::string_view getDisplayName() const override;
     virtual std::string_view getIdentifier() const override {
