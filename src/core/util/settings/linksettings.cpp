@@ -66,7 +66,7 @@ void LinkSettings::onRegister(PropertyFactoryObject* p) {
 void LinkSettings::registerProperty(std::string_view property) {
     const bool enabled = (property == PropertyTraits<CameraProperty>::classIdentifier()) != 0;
     // Have to check we already have a property from deserialization.
-    const auto ids = "link" + dotSeperatedToPascalCase(property);
+    const auto ids = "link" + dotSeparatedToPascalCase(property);
 
     const auto it = propertyMap_.find(ids);
     if (it != propertyMap_.end()) {
@@ -80,7 +80,7 @@ void LinkSettings::registerProperty(std::string_view property) {
 }
 
 void LinkSettings::onUnRegister(PropertyFactoryObject* p) {
-    const auto ids = "link" + dotSeperatedToPascalCase(p->getClassIdentifier());
+    const auto ids = "link" + dotSeparatedToPascalCase(p->getClassIdentifier());
     const auto it = propertyMap_.find(ids);
     if (it != propertyMap_.end()) {
         it->second->setVisible(false);
@@ -88,7 +88,7 @@ void LinkSettings::onUnRegister(PropertyFactoryObject* p) {
 }
 
 bool LinkSettings::isLinkable(const Property* property) const {
-    const auto ids = "link" + dotSeperatedToPascalCase(property->getClassIdentifier());
+    const auto ids = "link" + dotSeparatedToPascalCase(property->getClassIdentifier());
     const auto it = propertyMap_.find(ids);
     if (it != propertyMap_.end()) {
         return it->second->get();

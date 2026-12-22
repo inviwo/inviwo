@@ -327,7 +327,7 @@ set(HEADER_FILES
     ${IVW_INCLUDE_DIR}/inviwo/core/util/callback.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/canvas.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/capabilities.h
-    ${IVW_INCLUDE_DIR}/inviwo/core/util/caseconvertion.h
+    ${IVW_INCLUDE_DIR}/inviwo/core/util/caseconversion.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/charconv.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/chronoutils.h
     ${IVW_INCLUDE_DIR}/inviwo/core/util/clock.h
@@ -740,7 +740,7 @@ set(SOURCE_FILES
     util/bufferutils.cpp
     util/canvas.cpp
     util/capabilities.cpp
-    util/caseconvertion.cpp
+    util/caseconversion.cpp
     util/charconv.cpp
     util/chronoutils.cpp
     util/clock.cpp
@@ -876,6 +876,7 @@ set(TEST_FILES
     tests/unittests/bitset-test.cpp
     tests/unittests/boundingbox-test.cpp
     tests/unittests/brickiterator-test.cpp
+    tests/unittests/caseconversion-test.cpp
     tests/unittests/colorconversion-test.cpp
     tests/unittests/commandlineparser-test.cpp
     tests/unittests/compositeproperty-test.cpp

@@ -26,48 +26,33 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  *********************************************************************************/
+#pragma once
 
-#include <inviwo/core/util/caseconvertion.h>
-#include <inviwo/core/util/strbuffer.h>
+#include <inviwo/core/common/inviwocoredefine.h>
 
-#include <inviwo/core/util/stringconversion.h>
-#include <cctype>
+#include <string>
+#include <string_view>
 
 namespace inviwo {
 
-std::string dotSeperatedToPascalCase(std::string_view s) {
-    std::string res;
-    res.reserve(s.size());
-    util::forEachStringPart(s, ".", [&](std::string_view elem) {
-        if (!elem.empty()) res += static_cast<char>(std::toupper(elem[0]));
-        if (elem.size() > 1) res += elem.substr(1);
-    });
-    return res;
-}
+IVW_CORE_API std::string dotSeparatedToPascalCase(std::string_view s);
+IVW_CORE_API std::string camelCaseToHeader(std::string_view s);
+IVW_CORE_API void camelCaseToHeader(std::string_view s, std::string& dest);
 
-void camelCaseToHeader(std::string_view s, std::string& dest) {
-    if (s.empty()) return;
+namespace util {
 
-    const auto first = dest.size();
-    char previous = ' ';
-    for (const auto c : s) {
-        if (previous != ' ' && std::isalpha(c) && std::tolower(previous) == previous &&
-            std::toupper(c) == c) {
-            dest.push_back(' ');
-        }
-        dest.push_back(c);
-        previous = c;
-    }
-    dest[first] = static_cast<char>(std::toupper(dest[first]));
-}
+/**
+ * @brief Converts text @p s to title case.
+ *
+ * The first ASCII letter is uppercased; articles ("the", "a", "an") and prepositions of three
+ * letters and less (to, on, up, ...) are lowercased elsewhere, while all-uppercase words are
+ * preserved.
+ *
+ * @param s text to convert.
+ * @return the title-cased text.
+ */
+IVW_CORE_API std::string titleCase(std::string_view s);
 
-std::string camelCaseToHeader(std::string_view s) {
-    if (s.empty()) return {};
-
-    std::string res;
-    res.reserve(s.size() + 3);
-    camelCaseToHeader(s, res);
-    return res;
-}
+}  // namespace util
 
 }  // namespace inviwo

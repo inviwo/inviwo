@@ -53,6 +53,7 @@
 #include <inviwo/core/util/glmvec.h>
 #include <inviwo/core/util/staticstring.h>
 #include <inviwo/core/util/stringconversion.h>
+#include <inviwo/core/util/caseconversion.h>
 
 #include <modules/base/datavisualizer/imageinformationvisualizer.h>
 #include <modules/base/datavisualizer/meshinformationvisualizer.h>
@@ -460,12 +461,12 @@ bool updateV0(TxElement* root) {
         const xml::IdentifierReplacement ir1 = {
             {xml::Kind::processor("org.inviwo.OrdinalPropertyAnimator"), xml::Kind::property(id)},
             id,
-            dotSeperatedToPascalCase(id)};
+            dotSeparatedToPascalCase(id)};
         repl.push_back(ir1);
         const xml::IdentifierReplacement ir2 = {
             {xml::Kind::processor("org.inviwo.OrdinalPropertyAnimator"), xml::Kind::property(id)},
             std::string(id) + "-Delta",
-            dotSeperatedToPascalCase(id) + "-Delta"};
+            dotSeparatedToPascalCase(id) + "-Delta"};
         repl.push_back(ir2);
     }
 

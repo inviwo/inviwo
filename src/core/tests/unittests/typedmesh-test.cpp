@@ -198,7 +198,7 @@ TEST(typedmesh, compilationChecks) {
     t.addVertex(1.0f, vec4(1.0f));
     t.setVertex(0, 1.5f, vec4(1.0f));
 
-    t.addVertex(TestMesh::Vertex{2.0, vec4(0.5f)});
+    t.addVertex(TestMesh::Vertex{2.0f, vec4(0.5f)});
     t.setVertex(1, {2.5f, vec4(0.5f)});
 }
 
