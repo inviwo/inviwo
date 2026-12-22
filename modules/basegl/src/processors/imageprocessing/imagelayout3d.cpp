@@ -83,7 +83,7 @@ std::unique_ptr<OptionPropertyInt> makeBlendMode() {
     return std::make_unique<OptionPropertyInt>(
         "blendMode", "Blend with Input",
         std::vector<OptionPropertyIntOption>{
-            {"behind", "Behind", 0}, {"front", "In Front", 1}, {"depth", "Depth Based", 2}},
+            {"behind", "Behind", 0}, {"front", "In Front", 1}, {"depth", "Depth-Based", 2}},
         1);
 }
 
@@ -227,11 +227,16 @@ namespace detail {
 
 bool ImageLayoutPortList::move(Property* property, size_t newIndex) {
     struct ResetMoving {
-        bool& moving;
-        ~ResetMoving() { moving = false; }
+        bool* moving;
+        explicit ResetMoving(bool* moving) : moving{moving} {}
+        ~ResetMoving() { *moving = false; }
+        ResetMoving(const ResetMoving&) = delete;
+        ResetMoving& operator=(const ResetMoving&) = delete;
+        ResetMoving(ResetMoving&&) = delete;
+        ResetMoving& operator=(ResetMoving&&) = delete;
     };
     moving_ = true;
-    const ResetMoving reset{moving_};
+    const ResetMoving reset{&moving_};
     return ListProperty::move(property, newIndex);
 }
 
@@ -338,7 +343,8 @@ void ImageLayout3D::onDidAddProperty(Property* property, size_t index) {
             return port.port->getIdentifier() == property->getIdentifier();
         });
         IVW_ASSERT(it != vecPorts_.end(), "moved property should have a port");
-        const auto target = vecPorts_.begin() + index;
+        const auto target =
+            vecPorts_.begin() + static_cast<decltype(vecPorts_)::difference_type>(index);
         if (it < target) {
             std::rotate(it, it + 1, target + 1);
         } else if (target < it) {
@@ -347,23 +353,27 @@ void ImageLayout3D::onDidAddProperty(Property* property, size_t index) {
         return;
     }
 
-    auto comp = dynamic_cast<CompositeProperty*>(property);
+    auto* comp = dynamic_cast<CompositeProperty*>(property);
     IVW_ASSERT(comp, "comp should always exist");
-    auto transform = dynamic_cast<TransformationList*>(comp->getPropertyByIdentifier("transform"));
+    auto* transform =
+        dynamic_cast<TransformationList*>(comp->getPropertyByIdentifier("transform"));
     IVW_ASSERT(transform, "transform should always exist");
-    auto size = dynamic_cast<FloatVec2Property*>(comp->getPropertyByIdentifier("size"));
+    auto* size =
+        dynamic_cast<FloatVec2Property*>(comp->getPropertyByIdentifier("size"));
     IVW_ASSERT(size, "size should always exist");
-    auto imageSize = dynamic_cast<IntSize2Property*>(comp->getPropertyByIdentifier("imageSize"));
+    auto* imageSize =
+        dynamic_cast<IntSize2Property*>(comp->getPropertyByIdentifier("imageSize"));
     IVW_ASSERT(imageSize, "imageSize should always exist");
-    auto blendMode = comp->getProperty<OptionPropertyInt>("blendMode");
+    auto* blendMode = comp->getProperty<OptionPropertyInt>("blendMode");
     if (!blendMode) {
         auto newBlendMode = makeBlendMode();
         blendMode = newBlendMode.get();
         comp->addProperty(std::move(newBlendMode));
     }
 
-    vecPorts_.emplace(vecPorts_.begin() + index, this, property->getIdentifier(), transform, size,
-                      imageSize, blendMode);
+    vecPorts_.emplace(vecPorts_.begin() +
+                          static_cast<decltype(vecPorts_)::difference_type>(index),
+                      this, property->getIdentifier(), transform, size, imageSize, blendMode);
 }
 
 void ImageLayout3D::onWillRemoveProperty(Property*, size_t index) {
@@ -376,10 +386,12 @@ void ImageLayout3D::onWillRemoveProperty(Property*, size_t index) {
     if (gestureCapture_ == port) gestureCapture_ = nullptr;
     std::erase_if(pickingPorts_, [port](const auto& entry) { return entry.second == port; });
     std::erase_if(touchCapture_, [port](const auto& entry) { return entry.second == port; });
-    vecPorts_.erase(vecPorts_.begin() + index);
+    vecPorts_.erase(vecPorts_.begin() +
+                    static_cast<decltype(vecPorts_)::difference_type>(index));
     invalidate(InvalidationLevel::InvalidResources);
 }
 
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 void ImageLayout3D::propagateEvent(Event* event, Outport* source) {
     if (!event->markAsVisited(this)) return;
     invokeEvent(event);
@@ -406,7 +418,7 @@ void ImageLayout3D::propagateEvent(Event* event, Outport* source) {
         return it == vecPorts_.end() ? nullptr : &*it;
     };
     const auto map = [&](detail::DynImagePort& port, dvec2 position) {
-        Plane plane{port.transform->getMatrix(), port.size->get()};
+        const Plane plane{port.transform->getMatrix(), port.size->get()};
         return intersectPlane(plane.getCoordinateTransformer(camera_.get()).getDataToClipMatrix(),
                               position);
     };
@@ -432,7 +444,8 @@ void ImageLayout3D::propagateEvent(Event* event, Outport* source) {
             throw Exception("Invalid ImageLayout3D interaction source");
         }
         const auto id = static_cast<size_t>(pixel.x);
-        const SourceSample sample{id, id == 0 ? nullptr : interactionPorts_[id - 1], pixel.y};
+        const SourceSample sample{
+            .id = id, .port = id == 0 ? nullptr : interactionPorts_[id - 1], .depth = pixel.y};
         lastSample = std::pair{position, sample};
         return sample;
     };
@@ -611,13 +624,23 @@ void ImageLayout3D::propagateEvent(Event* event, Outport* source) {
         return;
     }
     if (auto* touch = event->getAs<TouchEvent>()) {
-        std::unordered_map<ImageInport*, std::vector<TouchPoint>> grouped;
+        std::vector<std::pair<ImageInport*, std::vector<TouchPoint>>> grouped;
         for (const auto& point : touch->touchPoints()) {
             if (point.state() == TouchState::Started) {
                 touchCapture_[point.id()] = targetAt(point.posNormalized());
             }
             if (const auto it = touchCapture_.find(point.id()); it != touchCapture_.end()) {
-                if (it->second) grouped[it->second].push_back(point);
+                if (it->second) {
+                    const auto group = std::ranges::find_if(
+                        grouped, [&port = it->second](const auto& entry) {
+                            return entry.first == port;
+                        });
+                    if (group == grouped.end()) {
+                        grouped.emplace_back(it->second, std::vector<TouchPoint>{point});
+                    } else {
+                        group->second.push_back(point);
+                    }
+                }
                 if (point.state() == TouchState::Finished) touchCapture_.erase(it);
             }
         }
@@ -714,7 +737,7 @@ void ImageLayout3D::process() {
         glDisablei(GL_BLEND, 2);
         const auto drawInsets = [&](bool front) {
             shader_.activate();
-            TextureUnit inputDepthUnit;
+            const TextureUnit inputDepthUnit;
             const bool hasInput = inport_.isReady();
             if (hasInput) {
                 utilgl::bindDepthTexture(inport_, inputDepthUnit);
@@ -729,7 +752,7 @@ void ImageLayout3D::process() {
                 TextureUnitContainer units;
                 utilgl::bindAndSetUniforms(shader_, units, *port.port->getData(), "image",
                                            ImageType::ColorDepthPicking);
-                Plane p{port.transform->getMatrix(), port.size->get()};
+                const Plane p{port.transform->getMatrix(), port.size->get()};
                 const auto dataToClip =
                     p.getCoordinateTransformer(camera_.get()).getDataToClipMatrix();
                 shader_.setUniform("dataToClip", dataToClip);
@@ -737,7 +760,7 @@ void ImageLayout3D::process() {
                 shader_.setUniform("sourceId", static_cast<float>(i + 1));
                 utilgl::singleDrawImagePlaneRect();
             }
-            shader_.deactivate();
+            Shader::deactivate();
         };
 
         drawInsets(false);
@@ -747,7 +770,7 @@ void ImageLayout3D::process() {
             utilgl::bindAndSetUniforms(shaderInput_, units, *inport_.getData(), "image",
                                        ImageType::ColorDepthPicking);
             utilgl::singleDrawImagePlaneRect();
-            shaderInput_.deactivate();
+            Shader::deactivate();
         }
         drawInsets(true);
     }

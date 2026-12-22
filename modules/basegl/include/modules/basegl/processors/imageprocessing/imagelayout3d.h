@@ -98,6 +98,10 @@ class IVW_MODULE_BASEGL_API ImageLayout3D : public Processor, public PropertyOwn
 public:
     ImageLayout3D();
     virtual ~ImageLayout3D();
+    ImageLayout3D(const ImageLayout3D&) = delete;
+    ImageLayout3D& operator=(const ImageLayout3D&) = delete;
+    ImageLayout3D(ImageLayout3D&&) = delete;
+    ImageLayout3D& operator=(ImageLayout3D&&) = delete;
 
     virtual void process() override;
 
@@ -106,10 +110,10 @@ public:
     virtual const ProcessorInfo& getProcessorInfo() const override;
     static const ProcessorInfo processorInfo_;
 
-private:
     void onDidAddProperty(Property* property, size_t index) override;
     void onWillRemoveProperty(Property* property, size_t index) override;
 
+private:
     ImageOutport outport_;
     ImageInport inport_;
 
