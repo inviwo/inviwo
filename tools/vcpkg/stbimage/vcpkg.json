@@ -1,0 +1,13 @@
+{
+  "name": "stbimage",
+  "version-date": "2026-09-15",
+  "port-version": 4,
+  "description": "A shared implementation of stb_image and stb_image_write",
+  "homepage": "https://github.com/sgct/stbimage",
+  "license": "MIT",
+  "dependencies": [
+    "stb",
+    { "name": "vcpkg-cmake", "host": true },
+    { "name": "vcpkg-cmake-config", "host": true }
+  ]
+}

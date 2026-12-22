@@ -29,4 +29,43 @@
 
 #include <inviwo/sgct/sgctutil.h>
 
-namespace inviwo {}  // namespace inviwo
+#include <inviwo/core/metadata/metadata.h>
+#include <inviwo/core/network/processornetwork.h>
+#include <inviwo/core/processors/canvasprocessor.h>
+#include <inviwo/core/util/exception.h>
+
+#include <algorithm>
+
+namespace inviwo::util {
+
+namespace {
+constexpr std::string_view canvasKey = "org.inviwo.sgct.selectedCanvas";
+}
+
+bool isSGCTCanvas(const CanvasProcessor& canvas) {
+    return canvas.getMetaData<BoolMetaData>(canvasKey, false);
+}
+
+CanvasProcessor* getSGCTCanvas(std::span<CanvasProcessor* const> canvases) {
+    const auto selected = std::ranges::find_if(
+        canvases, [](const CanvasProcessor* canvas) { return isSGCTCanvas(*canvas); });
+    return selected != canvases.end() ? *selected : (canvases.empty() ? nullptr : canvases.front());
+}
+
+void selectSGCTCanvas(ProcessorNetwork& network, CanvasProcessor& canvas) {
+    if (canvas.getNetwork() != &network) {
+        throw Exception("The SGCT canvas must belong to the synchronized processor network");
+    }
+    clearSGCTCanvas(network);
+    canvas.setMetaData<BoolMetaData>(canvasKey, true);
+}
+
+void clearSGCTCanvas(ProcessorNetwork& network) {
+    for (auto& processor : network.processorRange()) {
+        if (auto* other = dynamic_cast<CanvasProcessor*>(&processor)) {
+            other->unsetMetaData<BoolMetaData>(canvasKey);
+        }
+    }
+}
+
+}  // namespace inviwo::util

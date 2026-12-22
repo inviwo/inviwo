@@ -64,6 +64,7 @@
 #include <modules/glfw/glfwwindoweventmanager.h>
 
 #include <inviwo/sgct/datastructures/sgctcamera.h>
+#include <inviwo/sgct/sgctutil.h>
 
 #include <sgct/engine.h>
 
@@ -112,19 +113,13 @@ void SGCTManager::onProcessorNetworkDidAddProcessor(Processor* processor) {
     if (!processor) return;
 
     if (auto* cp = dynamic_cast<CanvasProcessor*>(processor)) {
-        if (canvases.empty()) {
-            eventTarget = cp;
-            cp->setEvaluateWhenHidden(true);
-            if (auto* widget = cp->getProcessorWidget()) {
-                widget->setVisible(false);
-            }
-        }
         canvases.push_back(cp);
     }
     for (auto* camera : processor->getPropertiesByType<CameraProperty>(true)) {
         if (cameras.empty()) {
-            sgct::Engine::instance().setNearAndFarClippingPlanes(camera->getNearPlaneDist(),
-                                                                 camera->getFarPlaneDist());
+            sgct::Engine::instance().setNearAndFarClippingPlanes(
+                static_cast<float>(camera->getNearPlaneDist()),
+                static_cast<float>(camera->getFarPlaneDist()));
         }
         cameras.push_back(camera);
     }
@@ -134,6 +129,7 @@ void SGCTManager::onProcessorNetworkWillRemoveProcessor(Processor* processor) {
     if (!processor) return;
 
     if (auto* cp = dynamic_cast<CanvasProcessor*>(processor)) {
+        if (eventTarget == cp) eventTarget = nullptr;
         if (auto it = std::find(canvases.begin(), canvases.end(), cp); it != canvases.end()) {
             canvases.erase(it);
         }
@@ -141,6 +137,26 @@ void SGCTManager::onProcessorNetworkWillRemoveProcessor(Processor* processor) {
     for (auto* camera : processor->getPropertiesByType<CameraProperty>(true)) {
         if (auto it = std::find(cameras.begin(), cameras.end(), camera); it != cameras.end()) {
             cameras.erase(it);
+        }
+    }
+}
+
+CanvasProcessor* SGCTManager::getCanvas() const {
+    return util::getSGCTCanvas(canvases);
+}
+
+void SGCTManager::updateCanvas() {
+    auto* canvas = getCanvas();
+    if (canvas == eventTarget) return;
+
+    if (eventTarget) {
+        eventTarget->setEvaluateWhenHidden(eventTarget->evaluateWhenHidden_.get());
+    }
+    eventTarget = canvas;
+    if (eventTarget) {
+        eventTarget->setEvaluateWhenHidden(true);
+        if (auto* widget = eventTarget->getProcessorWidget()) {
+            widget->setVisible(false);
         }
     }
 }
@@ -169,8 +185,8 @@ void SGCTManager::setupInteraction(GLFWwindow* win) {
                     return;
                 }
             }
-            if (eventTarget) {
-                eventTarget->propagateEvent(e, nullptr);
+            if (auto* canvas = getCanvas()) {
+                canvas->propagateEvent(e, nullptr);
             }
         },
         // Todo figure out proper depth.
@@ -185,10 +201,11 @@ void SGCTManager::evaluate(const ::sgct::RenderData& renderData) {
     TRACY_ZONE_SCOPED_NC("Evaluate", 0xAA0000);
     TRACY_GPU_ZONE_C("Evaluate", 0xAA0000);
 
+    updateCanvas();
     CanvasGL::defaultGLState();
     {
         TRACY_ZONE_SCOPED_NC("Update cameras", 0x770000);
-        const auto size = renderData.window.resolution();
+        const auto size = renderData.bufferSize;
         const size2_t newSize{size.x, size.y};
         if (auto* canvas = getCanvas(); canvas != nullptr && canvas->getCanvasSize() != newSize) {
             canvas->setCanvasSize(newSize);

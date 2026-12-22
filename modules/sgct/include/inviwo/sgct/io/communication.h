@@ -69,12 +69,28 @@ struct Update {
 struct Stats {
     bool show = false;
 };
+struct SelectCanvas {
+    std::string identifier;
+};
+struct Brush {
+    std::string managerPath;  ///< Port path, see Port::getPath(), identifying the manager
+    int action{};              ///< BrushingAction
+    std::string target;       ///< BrushingTarget::getString()
+    std::string source;       ///< filter source, empty for Select/Highlight
+    std::vector<std::byte> bitmap;  ///< BitSet::toBytes()
+};
+struct ClearBrush {
+    std::string managerPath;
+    int action{};
+    std::string target;
+};
 }  // namespace command
 
 using SgctCommand =
     std::variant<command::Nop, command::AddProcessor, command::RemoveProcessor,
                  command::AddConnection, command::RemoveConnection, command::AddLink,
-                 command::RemoveLink, command::Update, command::Stats>;
+                 command::RemoveLink, command::Update, command::Stats, command::SelectCanvas,
+                 command::Brush, command::ClearBrush>;
 
 namespace util {
 
@@ -102,7 +118,22 @@ inline auto encode(const std::vector<SgctCommand>& commands) -> std::vector<std:
                     sgct::serializeObject(bytes, update.data);
                 },
                 [&](const command::Update& update) { sgct::serializeObject(bytes, update.data); },
-                [&](const command::Stats& stats) { sgct::serializeObject(bytes, stats.show); }},
+                [&](const command::Stats& stats) { sgct::serializeObject(bytes, stats.show); },
+                [&](const command::SelectCanvas& canvas) {
+                    sgct::serializeObject(bytes, canvas.identifier);
+                },
+                [&](const command::Brush& brush) {
+                    sgct::serializeObject(bytes, brush.managerPath);
+                    sgct::serializeObject(bytes, brush.action);
+                    sgct::serializeObject(bytes, brush.target);
+                    sgct::serializeObject(bytes, brush.source);
+                    sgct::serializeObject(bytes, brush.bitmap);
+                },
+                [&](const command::ClearBrush& clear) {
+                    sgct::serializeObject(bytes, clear.managerPath);
+                    sgct::serializeObject(bytes, clear.action);
+                    sgct::serializeObject(bytes, clear.target);
+                }},
             command);
     }
     return bytes;
@@ -164,6 +195,30 @@ inline void decode(const std::vector<std::byte>& bytes, std::vector<SgctCommand>
                 bool show = false;
                 sgct::deserializeObject(bytes, pos, show);
                 commands.emplace_back(command::Stats{show});
+                break;
+            }
+            case 9: {  // SelectCanvas
+                std::string identifier;
+                sgct::deserializeObject(bytes, pos, identifier);
+                commands.emplace_back(command::SelectCanvas{std::move(identifier)});
+                break;
+            }
+            case 10: {  // Brush
+                command::Brush brush;
+                sgct::deserializeObject(bytes, pos, brush.managerPath);
+                sgct::deserializeObject(bytes, pos, brush.action);
+                sgct::deserializeObject(bytes, pos, brush.target);
+                sgct::deserializeObject(bytes, pos, brush.source);
+                sgct::deserializeObject(bytes, pos, brush.bitmap);
+                commands.emplace_back(std::move(brush));
+                break;
+            }
+            case 11: {  // ClearBrush
+                command::ClearBrush clear;
+                sgct::deserializeObject(bytes, pos, clear.managerPath);
+                sgct::deserializeObject(bytes, pos, clear.action);
+                sgct::deserializeObject(bytes, pos, clear.target);
+                commands.emplace_back(std::move(clear));
                 break;
             }
             default: {
